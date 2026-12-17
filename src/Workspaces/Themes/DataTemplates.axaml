@@ -1,0 +1,20 @@
+<DataTemplates
+  xmlns="https://github.com/avaloniaui"
+  xmlns:controls="clr-namespace:Meringue.Workspaces.Controls"
+  xmlns:managers="clr-namespace:Meringue.Workspaces.Managers"
+  xmlns:viewModels="clr-namespace:Meringue.Workspaces.ViewModels"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <DataTemplate DataType="managers:WorkspaceManager">
+    <controls:WorkspaceControl />
+  </DataTemplate>
+
+  <DataTemplate DataType="viewModels:WindowPaneViewModel">
+    <controls:WindowPane Title="{Binding Title}" Content="{Binding Context}" />
+  </DataTemplate>
+
+  <DataTemplate DataType="viewModels:WorkspaceWindowViewModel">
+    <controls:WorkspaceWindow />
+  </DataTemplate>
+
+</DataTemplates>

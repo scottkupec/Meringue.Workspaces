@@ -1,0 +1,406 @@
+// Copyright (C) Scott Kupec. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using Avalonia;
+using Meringue.Workspaces.Events;
+using Shouldly;
+using Xunit;
+
+namespace Meringue.Workspaces.ViewModels.UnitTests
+{
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+    public sealed class WorkspaceWindowViewModelTests
+    {
+        [Fact]
+        public void AddTab_AddsToTabs()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowPaneViewModel item = new() { Id = "item1" };
+
+            window.AddTab(item);
+
+            window.Tabs
+                .ShouldContain(item, $"{nameof(window.AddTab)} should add the item to {nameof(window.Tabs)}");
+        }
+
+        [Fact]
+        public void AddTab_SetsItemWindow()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowPaneViewModel item = new() { Id = "item1" };
+
+            window.AddTab(item);
+
+            item.Window
+                .ShouldBe(window, $"{nameof(window.AddTab)} should set {nameof(WindowPaneViewModel.Window)} to the containing window");
+        }
+
+        [Fact]
+        public void RemoveTab_ClearsItemWindow()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowPaneViewModel item = new() { Id = "item1" };
+            window.AddTab(item);
+
+            _ = window.RemoveTab(item);
+
+            item.Window
+                .ShouldBeNull($"{nameof(window.RemoveTab)} should clear {nameof(WindowPaneViewModel.Window)}");
+        }
+
+        [Fact]
+        public void Constructor_SetsDefaults()
+        {
+            WorkspaceWindowViewModel window = new();
+
+            window.X
+                .ShouldBe(0, $"The default value for {nameof(WorkspaceWindowViewModel.X)} should be correct");
+
+            window.Y
+                .ShouldBe(0, $"The default value for {nameof(WorkspaceWindowViewModel.Y)} should be correct");
+
+            window.Width
+                .ShouldBe(0.5, $"The default value for {nameof(WorkspaceWindowViewModel.Width)} should be correct");
+
+            window.Height
+                .ShouldBe(0.5, $"The default value for {nameof(WorkspaceWindowViewModel.Height)} should be correct");
+
+            window.ZIndex
+                .ShouldBe(0, $"The default value for {nameof(WorkspaceWindowViewModel.ZIndex)} should be correct");
+
+            window.State
+                .ShouldBe(WindowState.Normal, $"The default value for {nameof(WorkspaceWindowViewModel.State)} should be correct");
+
+            window.Selected
+                .ShouldBeNull($"The default value for {nameof(WorkspaceWindowViewModel.Selected)} should be correct");
+
+            Guid.TryParse(window.Id, out _)
+                .ShouldBeTrue($"The default value for {nameof(WorkspaceWindowViewModel.Id)} should be a valid guid");
+        }
+
+        [Fact]
+        public void RemoveTab_RemovesFromTabs()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowPaneViewModel item = new() { Id = "item1" };
+            window.AddTab(item);
+
+            Boolean removed = window.RemoveTab(item);
+
+            removed
+                .ShouldBeTrue($"{nameof(window.RemoveTab)} should return true when the item is present");
+
+            window.Tabs
+                .ShouldNotContain(item, $"{nameof(window.RemoveTab)} should remove the item from {nameof(window.Tabs)}");
+        }
+
+        [Fact]
+        public void AddTab_SetsSelectedWhenNoSelectionExists()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowPaneViewModel item = new() { Id = "item1" };
+
+            window.AddTab(item);
+
+            window.Selected
+                .ShouldBe(item, $"{nameof(window.AddTab)} should set {nameof(window.Selected)} when the window has no selection");
+        }
+
+        [Fact]
+        public void AddTab_PreservesExistingSelection()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowPaneViewModel first = new() { Id = "item1" };
+            WindowPaneViewModel second = new() { Id = "item2" };
+            window.AddTab(first);
+            window.AddTab(second);
+
+            window.Selected
+                .ShouldBe(first, $"{nameof(window.AddTab)} should not change {nameof(window.Selected)} when a selection already exists");
+        }
+
+        [Fact]
+        public void RemoveTab_FallsBackToFirstTabWhenSelectionRemoved()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowPaneViewModel first = new() { Id = "item1" };
+            WindowPaneViewModel second = new() { Id = "item2" };
+            window.AddTab(first);
+            window.AddTab(second);
+            window.Selected = second;
+
+            _ = window.RemoveTab(second);
+
+            window.Selected
+                .ShouldBe(first, $"{nameof(window.RemoveTab)} should fall back to the first tab when the selected tab is removed");
+        }
+
+        [Fact]
+        public void RemoveTab_ClearsSelectedWhenLastTabRemoved()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowPaneViewModel item = new() { Id = "item1" };
+            window.AddTab(item);
+
+            _ = window.RemoveTab(item);
+
+            window.Selected
+                .ShouldBeNull($"{nameof(window.RemoveTab)} should clear {nameof(window.Selected)} when the last tab is removed");
+        }
+
+        [Fact]
+        public void RequestActivate_RaisesActivateRequested()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowActivateRequestedEventArgs? received = null;
+
+            window.ActivateRequested += (_, args) => received = args;
+            window.RequestActivate();
+
+            received
+                .ShouldNotBeNull($"{nameof(window.ActivateRequested)} should be raised by {nameof(window.RequestActivate)}");
+
+            received.Window
+                .ShouldBe(window, $"{nameof(WindowActivateRequestedEventArgs.Window)} should reference the requesting window");
+        }
+
+        [Fact]
+        public void RequestClose_RaisesCloseRequested()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowCloseRequestedEventArgs? received = null;
+
+            window.CloseRequested += (_, args) => received = args;
+            window.RequestClose();
+
+            received
+                .ShouldNotBeNull($"{nameof(window.CloseRequested)} should be raised by {nameof(window.RequestClose)}");
+        }
+
+        [Fact]
+        public void RequestMaximize_RaisesMaximizeRequested()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowMaximizeRequestedEventArgs? received = null;
+
+            window.MaximizeRequested += (_, args) => received = args;
+            window.RequestMaximize();
+
+            received
+                .ShouldNotBeNull($"{nameof(window.MaximizeRequested)} should be raised by {nameof(window.RequestMaximize)}");
+        }
+
+        [Fact]
+        public void RequestMinimize_RaisesMinimizeRequested()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowMinimizeRequestedEventArgs? received = null;
+
+            window.MinimizeRequested += (_, args) => received = args;
+            window.RequestMinimize();
+
+            received
+                .ShouldNotBeNull($"{nameof(window.MinimizeRequested)} should be raised by {nameof(window.RequestMinimize)}");
+        }
+
+        [Fact]
+        public void MinimizeCommand_RaisesMinimizeRequested()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowMinimizeRequestedEventArgs? received = null;
+
+            window.MinimizeRequested += (_, args) => received = args;
+
+            Boolean canExecute = window.MinimizeCommand.CanExecute(null);
+            window.MinimizeCommand.Execute(null);
+
+            canExecute
+                .ShouldBeTrue($"{nameof(window.MinimizeCommand)} should be executable");
+
+            received
+                .ShouldNotBeNull($"{nameof(window.MinimizeRequested)} should be raised by {nameof(window.MinimizeCommand)}");
+
+            received.Window
+                .ShouldBe(window, $"{nameof(WindowMinimizeRequestedEventArgs.Window)} should reference the requesting window");
+        }
+
+        [Fact]
+        public void PresentedSelected_ReturnsSelected_WhenNotMinimized()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowPaneViewModel item = new() { Id = "item1" };
+            window.AddTab(item);
+
+            window.PresentedSelected
+                .ShouldBe(item, $"{nameof(WorkspaceWindowViewModel.PresentedSelected)} should return the selected item while the window is not minimized");
+        }
+
+        [Fact]
+        public void PresentedSelected_ReturnsNull_WhenMinimized()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowPaneViewModel item = new() { Id = "item1" };
+            window.AddTab(item);
+
+            window.State = WindowState.Minimized;
+
+            window.PresentedSelected
+                .ShouldBeNull($"{nameof(WorkspaceWindowViewModel.PresentedSelected)} should be null while the window is minimized");
+
+            window.Selected
+                .ShouldBe(item, $"{nameof(WorkspaceWindowViewModel.Selected)} should be preserved while the window is minimized");
+        }
+
+        [Fact]
+        public void PresentedSelected_RaisesPropertyChanged_WhenStateChanges()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowPaneViewModel item = new() { Id = "item1" };
+            window.AddTab(item);
+
+            List<String> changed = [];
+            window.PropertyChanged += (_, args) => changed.Add(args.PropertyName!);
+
+            window.State = WindowState.Minimized;
+            window.State = WindowState.Normal;
+
+            changed.ShouldContain(
+                nameof(WorkspaceWindowViewModel.PresentedSelected),
+                $"{nameof(WorkspaceWindowViewModel.PresentedSelected)} should raise a change notification when the state changes");
+        }
+
+        [Fact]
+        public void RequestMove_RaisesMoveRequestedWithCoordinates()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowMoveRequestedEventArgs? received = null;
+
+            window.MoveRequested += (_, args) => received = args;
+            window.RequestMove(0.25, 0.75);
+
+            received
+                .ShouldNotBeNull($"{nameof(window.MoveRequested)} should be raised by {nameof(window.RequestMove)}");
+
+            received.X
+                .ShouldBe(0.25, $"{nameof(WindowMoveRequestedEventArgs.X)} should carry the requested X");
+
+            received.Y
+                .ShouldBe(0.75, $"{nameof(WindowMoveRequestedEventArgs.Y)} should carry the requested Y");
+        }
+
+        [Fact]
+        public void RequestResize_RaisesResizeRequestedWithSize()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowResizeRequestedEventArgs? received = null;
+
+            window.ResizeRequested += (_, args) => received = args;
+            window.RequestResize(0.6, 0.4);
+
+            received
+                .ShouldNotBeNull($"{nameof(window.ResizeRequested)} should be raised by {nameof(window.RequestResize)}");
+
+            received.Width
+                .ShouldBe(0.6, $"{nameof(WindowResizeRequestedEventArgs.Width)} should carry the requested width");
+
+            received.Height
+                .ShouldBe(0.4, $"{nameof(WindowResizeRequestedEventArgs.Height)} should carry the requested height");
+        }
+
+        [Fact]
+        public void RequestRestore_RaisesRestoreRequested()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowRestoreRequestedEventArgs? received = null;
+
+            window.RestoreRequested += (_, args) => received = args;
+            window.RequestRestore();
+
+            received
+                .ShouldNotBeNull($"{nameof(window.RestoreRequested)} should be raised by {nameof(window.RequestRestore)}");
+        }
+
+        [Fact]
+        public void RequestUnstack_RaisesUnstackRequestedWithLocationAndSize()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowUnstackRequestedEventArgs? received = null;
+            PixelPoint location = new(10, 20);
+            Size size = new(300, 200);
+
+            window.UnstackRequested += (_, args) => received = args;
+            window.RequestUnstack(location, size);
+
+            received
+                .ShouldNotBeNull($"{nameof(window.UnstackRequested)} should be raised by {nameof(window.RequestUnstack)}");
+
+            received.Window
+                .ShouldBe(window, $"{nameof(WindowUnstackRequestedEventArgs.Window)} should reference the requesting window");
+
+            received.ScreenLocation
+                .ShouldBe(location, $"{nameof(WindowUnstackRequestedEventArgs.ScreenLocation)} should carry the requested location");
+
+            received.WindowSize
+                .ShouldBe(size, $"{nameof(WindowUnstackRequestedEventArgs.WindowSize)} should carry the requested size");
+        }
+
+        [Fact]
+        public void RequestStack_RaisesStackRequestedWithTargetWindowId()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowStackRequestedEventArgs? received = null;
+
+            window.StackRequested += (_, args) => received = args;
+            window.RequestStack("target-id");
+
+            received
+                .ShouldNotBeNull($"{nameof(window.StackRequested)} should be raised by {nameof(window.RequestStack)}");
+
+            received.Window
+                .ShouldBe(window, $"{nameof(WindowStackRequestedEventArgs.Window)} should reference the requesting window");
+
+            received.TargetWindowId
+                .ShouldBe("target-id", $"{nameof(WindowStackRequestedEventArgs.TargetWindowId)} should carry the target window id");
+        }
+
+        [Fact]
+        public void SetBounds_UpdatesAllGeometry()
+        {
+            WorkspaceWindowViewModel window = new();
+
+            window.SetBounds(0.1, 0.2, 0.3, 0.4);
+
+            window.X
+                .ShouldBe(0.1, $"{nameof(window.SetBounds)} should update {nameof(WorkspaceWindowViewModel.X)}");
+
+            window.Y
+                .ShouldBe(0.2, $"{nameof(window.SetBounds)} should update {nameof(WorkspaceWindowViewModel.Y)}");
+
+            window.Width
+                .ShouldBe(0.3, $"{nameof(window.SetBounds)} should update {nameof(WorkspaceWindowViewModel.Width)}");
+
+            window.Height
+                .ShouldBe(0.4, $"{nameof(window.SetBounds)} should update {nameof(WorkspaceWindowViewModel.Height)}");
+        }
+
+        [Fact]
+        public void Bounds_ReflectsCurrentGeometry()
+        {
+            WorkspaceWindowViewModel window = new();
+            window.SetBounds(0.1, 0.2, 0.3, 0.4);
+
+            window.Bounds.X
+                .ShouldBe(0.1, $"{nameof(WorkspaceWindowViewModel.Bounds)} should reflect {nameof(WorkspaceWindowViewModel.X)}");
+
+            window.Bounds.Y
+                .ShouldBe(0.2, $"{nameof(WorkspaceWindowViewModel.Bounds)} should reflect {nameof(WorkspaceWindowViewModel.Y)}");
+
+            window.Bounds.Width
+                .ShouldBe(0.3, $"{nameof(WorkspaceWindowViewModel.Bounds)} should reflect {nameof(WorkspaceWindowViewModel.Width)}");
+
+            window.Bounds.Height
+                .ShouldBe(0.4, $"{nameof(WorkspaceWindowViewModel.Bounds)} should reflect {nameof(WorkspaceWindowViewModel.Height)}");
+        }
+    }
+}

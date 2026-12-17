@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/Samples/">
+    <Project Path="Samples/HelloWorkspace/HelloWorkspace.csproj" DefaultStartup="true"/>
+    <Project Path="Samples/LayoutMonitor/LayoutMonitor.csproj" />
+    <Project Path="Samples/ThemeTest/ThemeTest.csproj" />
+  </Folder>
+  <Project Path="Workspaces.UnitTests/Meringue.Workspaces.UnitTests.csproj" />
+  <Project Path="Workspaces/Meringue.Workspaces.csproj" />
+</Solution>

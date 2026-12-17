@@ -1,0 +1,28 @@
+<Styles
+  xmlns="https://github.com/avaloniaui"
+  xmlns:controls="using:Meringue.Workspaces.Controls"
+  xmlns:managers="using:Meringue.Workspaces.Managers"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <Style Selector=":is(controls|WorkspaceControl)">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid RowDefinitions="*,Auto">
+          <controls:Workspace
+            x:DataType="managers:WorkspaceManager"
+            Windows="{Binding Path=Manager.Windows, RelativeSource={RelativeSource TemplatedParent}}"
+            Grid.Row="0" />
+
+          <controls:Taskbar
+            x:Name="PART_Taskbar"
+            DockEdge="Bottom"
+            Grid.Row="1"
+            HorizontalAlignment="Stretch"
+            IsVisible="{Binding Path=Manager.ShouldShowMinimizedWindows, RelativeSource={RelativeSource TemplatedParent}}"
+            VerticalAlignment="Bottom"
+            Windows="{Binding Path=Manager.MinimizedWindows, RelativeSource={RelativeSource TemplatedParent}}" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+</Styles>
