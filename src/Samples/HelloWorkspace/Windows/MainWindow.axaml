@@ -6,6 +6,8 @@
         x:DataType="viewModels:MainWindowViewModel"
         Title="Hello Workspace!">
 
-  <meringue:WorkspaceControl Manager="{Binding WorkspaceManager}" />
-
+  <Grid ColumnDefinitions="*,*">
+    <meringue:WorkspaceControl Grid.Column="0" Manager="{Binding WorkspaceManager}" />
+    <meringue:WorkspaceControl Grid.Column="1" Manager="{Binding WorkspaceManagerToo}" />
+  </Grid>
 </Window>

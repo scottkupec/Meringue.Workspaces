@@ -6,7 +6,6 @@ using Shouldly;
 namespace Meringue.Workspaces.Controls.UnitTests
 {
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
-    // TODO: Render() tests.
     public sealed class TabReorderAdornerTests
     {
         [AvaloniaFact]

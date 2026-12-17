@@ -71,6 +71,15 @@ namespace Meringue.Workspaces.Services
             }
         }
 
+        /// <summary>Stops monitoring all collections of windows.</summary>
+        public void Unmonitor()
+        {
+            foreach (IReadOnlyList<WorkspaceWindowViewModel> windows in this.monitoredCollections.ToList())
+            {
+                this.UnmonitorCollection(windows);
+            }
+        }
+
         /// <summary>
         /// Stops monitoring a single collection of windows, leaving any other monitored collections untouched.
         /// </summary>
@@ -90,15 +99,6 @@ namespace Meringue.Workspaces.Services
             foreach (WorkspaceWindowViewModel window in windows)
             {
                 this.UnhookWindow(window);
-            }
-        }
-
-        /// <summary>Stops monitoring all collections of windows.</summary>
-        public void Unmonitor()
-        {
-            foreach (IReadOnlyList<WorkspaceWindowViewModel> windows in this.monitoredCollections.ToList())
-            {
-                this.UnmonitorCollection(windows);
             }
         }
 

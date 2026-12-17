@@ -83,7 +83,7 @@ namespace Meringue.Workspaces.Managers
         public event EventHandler<WindowClosedEventArgs>? WindowClosed;
 
         /// <summary>Occurs when a <see cref="WorkspaceWindowViewModel"/> is being closed.</summary>
-        public event EventHandler<Workspaces.Events.WindowClosingEventArgs>? WindowClosing;
+        public event EventHandler<WindowClosingEventArgs>? WindowClosing;
 
         /// <summary>Occurs when a <see cref="WorkspaceWindowViewModel"/> is created and added to the workspace.</summary>
         public event EventHandler<WindowCreatedEventArgs>? WindowCreated;
@@ -125,7 +125,7 @@ namespace Meringue.Workspaces.Managers
         public event EventHandler<WindowRestoringEventArgs>? WindowRestoring;
 
         /// <summary>Occurs when a <see cref="WorkspaceWindowViewModel"/> is resized.</summary>
-        public event EventHandler<Workspaces.Events.WindowResizedEventArgs>? WindowResized;
+        public event EventHandler<WindowResizedEventArgs>? WindowResized;
 
         /// <summary>
         /// Occurs when a <see cref="WorkspaceWindowViewModel"/> requests to be resized to a new

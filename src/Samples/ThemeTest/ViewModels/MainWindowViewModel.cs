@@ -40,6 +40,9 @@ namespace ThemeTest.ViewModels
 
             this.WorkspaceManager = WorkspaceBuilder.Workspace(
                 WorkspaceBuilder.Window(
+                    id: "gallery-pane",
+                    WorkspaceBuilder.Position(),
+                    WorkspaceBuilder.Size(),
                     WorkspaceBuilder.Pane(
                         context: new ControlGallery(),
                         id: "gallery-pane",

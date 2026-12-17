@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <PackageId>Meringue.Workspaces</PackageId>  
-    <Version>0.0.1</Version>
+    <Version>0.0.2</Version>
 
     <Authors>Scott Kupec</Authors>
     <Copyright>Copyright © 2026 Scott Kupec</Copyright>    

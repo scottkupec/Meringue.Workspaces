@@ -4,6 +4,10 @@
   xmlns:managers="using:Meringue.Workspaces.Managers"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+  <Style Selector=":is(controls|Workspace)">
+    <Setter Property="Background" Value="{DynamicResource WorkspaceBackgroundColor}" />
+  </Style>
+
   <Style Selector=":is(controls|WorkspaceControl)">
     <Setter Property="Template">
       <ControlTemplate>

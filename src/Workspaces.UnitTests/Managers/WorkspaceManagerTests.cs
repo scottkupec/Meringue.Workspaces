@@ -898,6 +898,214 @@ namespace Meringue.Workspaces.Managers.UnitTests
                 .ShouldBeFalse($"{nameof(manager.PaneClosed)} should not be raised when closing is cancelled.");
         }
 
+        [AvaloniaFact]
+        public void MoveWindow_AttachesFloatingWindowBeforeMoving()
+        {
+            WorkspaceManager source = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+            WorkspaceManager target = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+
+            WindowPaneViewModel pane = new() { Id = "pane", Title = "Pane" };
+            _ = source.AddPane(pane);
+
+            source.FloatWindow(pane, null, null);
+            Dispatcher.UIThread.RunJobs();
+
+            WorkspaceWindowViewModel? window = pane.Window;
+            window
+                .ShouldNotBeNull($"Sanity: the floated pane should be in a {nameof(pane.Window)}.");
+
+            window.IsFloating
+                .ShouldBeTrue($"Sanity: the window should be {nameof(window.IsFloating)} before the move.");
+
+            Boolean result = source.MoveWindow(window, target);
+            Dispatcher.UIThread.RunJobs();
+
+            result
+                .ShouldBeTrue($"{nameof(WorkspaceManager.MoveWindow)} should succeed when moving a floating window.");
+
+            window.IsFloating
+                .ShouldBeFalse($"The window should be attached (not {nameof(window.IsFloating)}) after the move.");
+
+            target.Windows
+                .ShouldContain(window, $"The {nameof(target.Windows)} should contain the moved window.");
+        }
+
+        [Fact]
+        public void MoveWindow_ReturnsFalseWhenWindowIsNotInSource()
+        {
+            WorkspaceManager source = new();
+            WorkspaceManager target = new();
+            WorkspaceWindowViewModel window = new();
+            _ = target.AddWindow(window);
+
+            Boolean result = source.MoveWindow(window, target);
+            result
+                .ShouldBeFalse($"{nameof(WorkspaceManager.MoveWindow)} should fail when the window is not owned by the source manager.");
+        }
+
+        [AvaloniaFact]
+        public void MoveWindow_RestoresMinimizedWindowBeforeMoving()
+        {
+            WorkspaceManager source = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+            WorkspaceManager target = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+
+            WindowPaneViewModel pane = new() { Id = "pane", Title = "Pane" };
+            _ = source.AddPane(pane);
+            WorkspaceWindowViewModel? window = pane.Window;
+            window
+                .ShouldNotBeNull($"Sanity: the pane should be in a {nameof(pane.Window)}.");
+
+            window.State = WindowState.Minimized;
+
+            Boolean result = source.MoveWindow(window, target);
+            Dispatcher.UIThread.RunJobs();
+
+            result
+                .ShouldBeTrue($"{nameof(WorkspaceManager.MoveWindow)} should succeed when moving a minimized window.");
+
+            window.State
+                .ShouldBe(WindowState.Normal, $"The window should be restored to {nameof(WindowState.Normal)} before the move.");
+
+            target.Windows
+                .ShouldContain(window, $"The {nameof(target.Windows)} should contain the moved window.");
+        }
+
+        [Fact]
+        public void MoveWindow_ReturnsFalseWhenWindowIsAlreadyInTarget()
+        {
+            WorkspaceManager source = new();
+            WorkspaceManager target = new();
+            WorkspaceWindowViewModel window = new();
+            _ = source.AddWindow(window);
+            _ = target.AddWindow(window);
+
+            Boolean result = source.MoveWindow(window, target);
+            result
+                .ShouldBeFalse($"{nameof(WorkspaceManager.MoveWindow)} should fail when the window is already owned by the target manager.");
+        }
+
+        [Fact]
+        public void MoveWindow_ReturnsFalseWhenSourceAndTargetAreTheSame()
+        {
+            WorkspaceManager manager = new();
+            WorkspaceWindowViewModel window = new();
+            _ = manager.AddWindow(window);
+
+            Boolean result = manager.MoveWindow(window, manager);
+            result
+                .ShouldBeFalse($"{nameof(WorkspaceManager.MoveWindow)} should fail when the source and target are the same manager.");
+
+            manager.Windows
+                .ShouldContain(window, $"The window should remain in the manager when the move is rejected.");
+        }
+
+        [AvaloniaFact]
+        public void MoveWindow_TransfersWindowAndPanesToTarget()
+        {
+            WorkspaceManager source = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+            WorkspaceManager target = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+
+            WindowPaneViewModel firstPane = new() { Id = "first", Title = "First" };
+            WindowPaneViewModel secondPane = new() { Id = "second", Title = "Second" };
+            WorkspaceWindowViewModel window = new();
+            _ = source.AddWindow(window);
+            window.AddTab(firstPane);
+            window.AddTab(secondPane);
+
+            Boolean result = source.MoveWindow(window, target);
+            Dispatcher.UIThread.RunJobs();
+
+            result
+                .ShouldBeTrue($"{nameof(WorkspaceManager.MoveWindow)} should succeed when moving to a different manager.");
+
+            source.Windows
+                .ShouldNotContain(window, $"The {nameof(source.Windows)} should no longer contain the moved window.");
+
+            target.Windows
+                .ShouldContain(window, $"The {nameof(target.Windows)} should contain the moved window.");
+
+            window.Tabs
+                .ShouldContain(firstPane, $"The first pane should remain in the moved window's {nameof(window.Tabs)}.");
+
+            window.Tabs
+                .ShouldContain(secondPane, $"The second pane should remain in the moved window's {nameof(window.Tabs)}.");
+
+            window.Manager
+                .ShouldBe(target, $"The moved window's {nameof(window.Manager)} should reference the target manager.");
+        }
+
+        [Fact]
+        public void ReleaseWindow_HonorsWindowClosingCancellation()
+        {
+            WorkspaceManager manager = new();
+            WorkspaceWindowViewModel window = new();
+            _ = manager.AddWindow(window);
+            manager.WindowClosing += (_, eventArgs) => eventArgs.Cancel = true;
+
+            Boolean result = manager.ReleaseWindow(window);
+            result
+                .ShouldBeFalse($"{nameof(WorkspaceManager.ReleaseWindow)} should fail when {nameof(manager.WindowClosing)} is cancelled.");
+
+            manager.Windows
+                .ShouldContain(window, $"The window should remain in the manager when {nameof(manager.WindowClosing)} is cancelled.");
+        }
+
+        [Fact]
+        public void ReleaseWindow_RemovesWindowWithoutClosingPanes()
+        {
+            WorkspaceManager manager = new();
+            WindowPaneViewModel pane = new() { Id = "pane", Title = "Pane" };
+            WorkspaceWindowViewModel window = new();
+            _ = manager.AddWindow(window);
+            window.AddTab(pane);
+
+            Boolean result = manager.ReleaseWindow(window);
+
+            result
+                .ShouldBeTrue($"{nameof(WorkspaceManager.ReleaseWindow)} should succeed when the window is owned by the manager.");
+
+            manager.Windows
+                .ShouldNotContain(window, $"The {nameof(manager.Windows)} should no longer contain the released window.");
+
+            window.Tabs
+                .ShouldContain(pane, $"The pane should remain in the released window's {nameof(window.Tabs)}.");
+
+            pane.Window
+                .ShouldBe(window, $"The pane's {nameof(pane.Window)} should still reference the released window.");
+
+            window.Manager
+                .ShouldBeNull($"The released window's {nameof(window.Manager)} should be cleared.");
+        }
+
+        [Fact]
+        public void ReleaseWindow_ReturnsFalseWhenWindowIsNotInSource()
+        {
+            WorkspaceManager manager = new();
+            WorkspaceWindowViewModel window = new();
+
+            Boolean result = manager.ReleaseWindow(window);
+            result
+                .ShouldBeFalse($"{nameof(WorkspaceManager.ReleaseWindow)} should fail when the window is not owned by the manager.");
+        }
+
         [Fact]
         public void RemovePane_RemovesPaneFromPrimaryWorkspace()
         {

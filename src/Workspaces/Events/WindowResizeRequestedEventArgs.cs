@@ -12,20 +12,20 @@ namespace Meringue.Workspaces.Events
     {
         /// <summary>Initializes a new instance of the <see cref="WindowResizeRequestedEventArgs"/> class.</summary>
         /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> that is requesting to be resized.</param>
-        /// <param name="width">The requested workspace-relative width.</param>
-        /// <param name="height">The requested workspace-relative height.</param>
-        public WindowResizeRequestedEventArgs(WorkspaceWindowViewModel window, Double width, Double height)
+        /// <param name="width">The requested workspace-relative width, or <c>null</c> for <c>auto</c>.</param>
+        /// <param name="height">The requested workspace-relative height, or <c>null</c> for <c>auto</c>.</param>
+        public WindowResizeRequestedEventArgs(WorkspaceWindowViewModel window, Double? width, Double? height)
             : base(window)
         {
             this.Width = width;
             this.Height = height;
         }
 
-        /// <summary>Gets the requested workspace-relative width.</summary>
-        public Double Width { get; }
+        /// <summary>Gets the requested workspace-relative width, or <c>null</c> for <c>auto</c>.</summary>
+        public Double? Width { get; }
 
-        /// <summary>Gets the requested workspace-relative height.</summary>
-        public Double Height { get; }
+        /// <summary>Gets the requested workspace-relative height, or <c>null</c> for <c>auto</c>.</summary>
+        public Double? Height { get; }
 
         /// <summary>Gets or sets a value indicating whether the resize should be cancelled.</summary>
         /// <remarks>

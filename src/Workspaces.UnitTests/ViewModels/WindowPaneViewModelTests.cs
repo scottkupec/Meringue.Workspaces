@@ -132,14 +132,6 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
         }
 
         [Fact]
-        public void Window_DefaultsToNull()
-        {
-            WindowPaneViewModel viewModel = new();
-            viewModel.Window
-                .ShouldBeNull($"{nameof(WindowPaneViewModel.Window)} should be null until the pane is added to a window");
-        }
-
-        [Fact]
         public void Window_AssignmentPreservesValue()
         {
             WindowPaneViewModel viewModel = new();
@@ -148,6 +140,14 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
 
             viewModel.Window
                 .ShouldBe(window, $"Assignment of {nameof(viewModel.Window)} should preserve the value set");
+        }
+
+        [Fact]
+        public void Window_DefaultsToNull()
+        {
+            WindowPaneViewModel viewModel = new();
+            viewModel.Window
+                .ShouldBeNull($"{nameof(WindowPaneViewModel.Window)} should be null until the pane is added to a window");
         }
     }
 }

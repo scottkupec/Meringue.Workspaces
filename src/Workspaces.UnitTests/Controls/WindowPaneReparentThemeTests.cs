@@ -86,6 +86,62 @@ namespace Meringue.Workspaces.Controls.UnitTests
         }
 
         [AvaloniaFact]
+        public void AttachWindow_SurvivesSynchronousLayoutPassDuringActivation()
+        {
+            TestVariables testVariables = new();
+
+            TextBox textBox = new() { Text = "hello", };
+            WindowPaneViewModel pane = new() { Id = "t1", Title = "Tab 1", Context = textBox, };
+
+            testVariables.Manager.AddPane(pane);
+
+            testVariables.MainWindow.Content = new WorkspaceControl
+            {
+                Manager = testVariables.Manager,
+                DataContext = testVariables.Manager,
+            };
+
+            WindowPaneReparentThemeTests.LayoutWindow(testVariables.MainWindow);
+
+            // Float the window and materialize the floating host's template so the pane content
+            // is hosted by the host's ContentPresenter.
+            testVariables.Manager.FloatWindow(pane, null, null);
+            Dispatcher.UIThread.RunJobs();
+
+            FloatingWindowHost? floatWindow = testVariables.WindowFactory.LastCreated;
+            floatWindow
+                .ShouldNotBeNull($"{nameof(floatWindow)} should have been created.");
+
+            WorkspaceWindowViewModel? window = floatWindow.DataContext as WorkspaceWindowViewModel;
+            window
+                .ShouldNotBeNull($"DataContext should be a {nameof(WorkspaceWindowViewModel)}.");
+
+            WindowPaneReparentThemeTests.LayoutWindow(floatWindow);
+
+            // A WindowActivating subscriber that forces a synchronous layout pass (mirroring an
+            // ItemsControl.ScrollIntoView in the sample) used to throw because the canvas's new
+            // WorkspaceWindow template applied while the pane content still had a visual parent.
+            testVariables.Manager.WindowActivating += (_, _) =>
+            {
+                WindowPaneReparentThemeTests.LayoutWindow(testVariables.MainWindow);
+            };
+
+            testVariables.Manager.AttachWindow(window);
+            Dispatcher.UIThread.RunJobs();
+
+            window.IsFloating
+                .ShouldBeFalse($"The {nameof(window.IsFloating)} should be false after re-attaching.");
+
+            testVariables.MainWindow.GetSelfAndVisualDescendants().OfType<TextBox>().Count()
+                .ShouldBe(
+                    1,
+                    $"{nameof(testVariables.MainWindow)} should host the {nameof(textBox)} content exactly once after re-attaching.");
+
+            textBox.Template
+                .ShouldNotBeNull($"{nameof(textBox)} should remain templated after re-attaching.");
+        }
+
+        [AvaloniaFact]
         public void FloatWindow_ContentRemainsTemplated()
         {
             TestVariables testVariables = new();
@@ -139,6 +195,56 @@ namespace Meringue.Workspaces.Controls.UnitTests
 
             ((ILogical)textBox).IsAttachedToLogicalTree
                 .ShouldBeTrue($"{nameof(textBox)} should remain in the logical tree after floating.");
+        }
+
+        [AvaloniaFact]
+        public void MoveWindow_ContentReparentsToTargetCanvas()
+        {
+            Window mainWindow = new() { Width = 800, Height = 600 };
+            mainWindow.Show();
+
+            WorkspaceManager source = new()
+            {
+                WindowManager = new WindowManager(new FloatingWindowFactory(mainWindow)),
+            };
+            WorkspaceManager target = new()
+            {
+                WindowManager = new WindowManager(new FloatingWindowFactory(mainWindow)),
+            };
+
+            TextBox textBox = new() { Text = "hello", };
+            WindowPaneViewModel pane = new() { Id = "t1", Title = "Tab 1", Context = textBox, };
+            source.AddPane(pane);
+
+            WorkspaceControl sourceControl = new() { Manager = source, DataContext = source };
+            WorkspaceControl targetControl = new() { Manager = target, DataContext = target };
+            Grid.SetColumn(targetControl, 1);
+
+            mainWindow.Content = new Grid
+            {
+                ColumnDefinitions = new ColumnDefinitions("*,*"),
+                Children = { sourceControl, targetControl },
+            };
+
+            WindowPaneReparentThemeTests.LayoutWindow(mainWindow);
+
+            WorkspaceWindowViewModel? window = pane.Window;
+            window
+                .ShouldNotBeNull($"Sanity: the pane should be in a {nameof(pane.Window)}.");
+
+            source.MoveWindow(window, target);
+            Dispatcher.UIThread.RunJobs();
+
+            WindowPaneReparentThemeTests.LayoutWindow(mainWindow);
+
+            targetControl.GetSelfAndVisualDescendants().OfType<TextBox>().Count()
+                .ShouldBe(1, $"The target {nameof(WorkspaceControl)} should host the {nameof(textBox)} content exactly once after the move.");
+
+            sourceControl.GetSelfAndVisualDescendants()
+                .ShouldNotContain(textBox, $"The source {nameof(WorkspaceControl)} should no longer host the {nameof(textBox)} content after the move.");
+
+            textBox.Template
+                .ShouldNotBeNull($"{nameof(textBox)} should remain templated after the move.");
         }
 
         private static void LayoutWindow(Window window)

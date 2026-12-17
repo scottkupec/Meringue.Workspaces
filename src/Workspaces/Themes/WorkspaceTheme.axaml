@@ -11,14 +11,20 @@
 
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
-          <Color x:Key="WorkspaceAccentColor">SlateGray</Color>
+          <Color x:Key="WindowBackgroundColor">White</Color>
+          <Color x:Key="WindowBorderColor">#E4E4E7</Color>
+          <Color x:Key="WindowButtonColor">#E4E4E7</Color>
+          <Color x:Key="WindowTitleBarColor">#E4E4E7</Color>
+          <Color x:Key="WorkspaceAccentColor">White</Color>
           <Color x:Key="WorkspaceBackgroundColor">White</Color>
-          <Color x:Key="WorkspaceChromeColor">White</Color>
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
-          <Color x:Key="WorkspaceAccentColor">SlateGray</Color>
+          <Color x:Key="WindowBackgroundColor">Black</Color>
+          <Color x:Key="WindowBorderColor">#1F1F1F</Color>
+          <Color x:Key="WindowButtonColor">#1F1F1F</Color>
+          <Color x:Key="WindowTitleBarColor">#1F1F1F</Color>
+          <Color x:Key="WorkspaceAccentColor">Black</Color>
           <Color x:Key="WorkspaceBackgroundColor">Black</Color>
-          <Color x:Key="WorkspaceChromeColor">White</Color>
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
     </ResourceDictionary>

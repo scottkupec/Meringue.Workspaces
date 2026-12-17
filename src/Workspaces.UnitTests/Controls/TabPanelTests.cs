@@ -71,7 +71,8 @@ namespace Meringue.Workspaces.Controls.UnitTests
             hostWindow.UpdateLayout();
 
             TabItem? hoveredTab = panel.GetVisualDescendants().OfType<TabItem>().Last();
-            hoveredTab.ShouldNotBeNull("Sanity: a second tab container should exist.");
+            hoveredTab
+                .ShouldNotBeNull("Sanity: a second tab container should exist.");
 
             // Point over the hovered tab's header, in panel space.
             Point headerCenter = hoveredTab.Presenter!.Bounds.Center;
@@ -109,10 +110,17 @@ namespace Meringue.Workspaces.Controls.UnitTests
                 .ShouldNotBeNull("Sanity: the adorner should be in the same visual tree as the panel.");
 
             Matrix matrix = panelToAdorner.Value;
-            matrix.M11.ShouldBe(1.0, $"Transform must be a pure translation, but {nameof(matrix.M11)} is {matrix.M11}.");
-            matrix.M22.ShouldBe(1.0, $"Transform must be a pure translation, but {nameof(matrix.M22)} is {matrix.M22}.");
-            matrix.M12.ShouldBe(0.0, $"Transform must be a pure translation, but {nameof(matrix.M12)} is {matrix.M12}.");
-            matrix.M21.ShouldBe(0.0, $"Transform must be a pure translation, but {nameof(matrix.M21)} is {matrix.M21}.");
+            matrix.M11
+                .ShouldBe(1.0, $"Transform must be a pure translation, but {nameof(matrix.M11)} is {matrix.M11}.");
+
+            matrix.M22
+                .ShouldBe(1.0, $"Transform must be a pure translation, but {nameof(matrix.M22)} is {matrix.M22}.");
+
+            matrix.M12
+                .ShouldBe(0.0, $"Transform must be a pure translation, but {nameof(matrix.M12)} is {matrix.M12}.");
+
+            matrix.M21
+                .ShouldBe(0.0, $"Transform must be a pure translation, but {nameof(matrix.M21)} is {matrix.M21}.");
 
             // Verify the line would be drawn within the tab strip's vertical range.
             // Replicate the Render logic: transform header and presenter to adorner space.
