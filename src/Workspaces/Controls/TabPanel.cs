@@ -511,6 +511,9 @@ namespace Meringue.Workspaces.Controls
             /// </summary>
             private void EnsureAdorners()
             {
+                // In Avalonia 12 the AdornerLayer is hosted by the VisualLayerManager in the
+                // Window template. GetAdornerLayer walks ancestors (and, as a fallback, the
+                // top-level's descendants) to locate it.
                 AdornerLayer? layer = AdornerLayer.GetAdornerLayer(this.Owner);
 
                 if (layer is not null && this.ReorderAdorner == null)

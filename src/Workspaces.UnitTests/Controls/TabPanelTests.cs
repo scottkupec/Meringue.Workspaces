@@ -150,6 +150,77 @@ namespace Meringue.Workspaces.Controls.UnitTests
         }
 
         [AvaloniaFact]
+        public void DragOver_ShouldPositionAdornerOverHoveredTab()
+        {
+            WindowPaneViewModel draggedItem = new() { Title = "Dragged" };
+            WorkspaceWindowViewModel window = new();
+            window.AddTab(new WindowPaneViewModel { Title = "Item 1" });
+            window.AddTab(new WindowPaneViewModel { Title = "Item 2" });
+
+            TabPanel panel = new() { ItemsSource = window.Tabs };
+            Border container = new() { DataContext = window, Child = panel };
+            Window hostWindow = new() { Content = container };
+            hostWindow.Show();
+            hostWindow.Width = 400;
+            hostWindow.Height = 300;
+            hostWindow.UpdateLayout();
+
+            TabItem? hoveredTab = panel.GetVisualDescendants().OfType<TabItem>().Last();
+            hoveredTab.ShouldNotBeNull("Sanity: a second tab container should exist.");
+
+            // Point over the hovered tab's header, in panel space.
+            Point headerCenter = hoveredTab.Presenter!.Bounds.Center;
+            Matrix? headerToPanel = hoveredTab.Presenter!.TransformToVisual(panel);
+            headerCenter = headerToPanel!.Value.Transform(headerCenter);
+
+            DataTransferItem itemData = new();
+            itemData.Set(WindowContext.WindowPaneDragFormat, draggedItem);
+
+#pragma warning disable CA2000 // Avalonia disposes the DataTransfer. See remarks on https://github.com/AvaloniaUI/Avalonia/blob/main/src/Avalonia.Base/Input/IDataTransfer.cs
+            DataTransfer dataTransfer = new();
+            dataTransfer.Add(itemData);
+#pragma warning restore CA2000 // Dispose objects before losing scope
+
+            DragEventArgs enterArgs = new(
+                DragDrop.DragEnterEvent,
+                dataTransfer,
+                panel,
+                headerCenter,
+                KeyModifiers.None);
+            panel.RaiseEvent(enterArgs);
+
+            DragEventArgs overArgs = new(
+                DragDrop.DragOverEvent,
+                dataTransfer,
+                panel,
+                headerCenter,
+                KeyModifiers.None);
+            panel.RaiseEvent(overArgs);
+
+            // In Avalonia 12 the AdornerLayer is hosted by the VisualLayerManager in the Window
+            // template, so the adorner is a cousin (not a descendant) of the panel.
+            TabReorderAdorner? adorner = hostWindow.GetVisualDescendants().OfType<TabReorderAdorner>().FirstOrDefault();
+            adorner
+                .ShouldNotBeNull("A reorder adorner should be in the visual tree while dragging over the tab strip.");
+
+            adorner!.IsVisible
+                .ShouldBeTrue("The adorner should be visible while the pointer is over a tab header.");
+
+            // The adorner lives in the window's AdornerLayer, so the panel-to-adorner transform
+            // is a pure translation (no rotation or scale). This guarantees the insert line
+            // lands on the tab strip rather than elsewhere in the window.
+            Matrix? panelToAdorner = panel.TransformToVisual(adorner);
+            panelToAdorner
+                .ShouldNotBeNull("Sanity: the adorner should be in the same visual tree as the panel.");
+
+            Matrix m = panelToAdorner!.Value;
+            m.M11.ShouldBe(1.0, $"Transform must be a pure translation, but M11 is {m.M11}.");
+            m.M22.ShouldBe(1.0, $"Transform must be a pure translation, but M22 is {m.M22}.");
+            m.M12.ShouldBe(0.0, $"Transform must be a pure translation, but M12 is {m.M12}.");
+            m.M21.ShouldBe(0.0, $"Transform must be a pure translation, but M21 is {m.M21}.");
+        }
+
+        [AvaloniaFact]
         public void DropEvent_ShouldBeHandledWhenVisualTreeIsCorrect()
         {
             WorkspaceWindowViewModel viewModel = new();
