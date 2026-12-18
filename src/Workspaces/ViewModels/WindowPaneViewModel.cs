@@ -50,6 +50,11 @@ namespace Meringue.Workspaces.ViewModels
         private readonly RelayCommand showCommand;
 
         /// <summary>
+        /// Gets the unstack command.
+        /// </summary>
+        private readonly RelayCommand unstackCommand;
+
+        /// <summary>
         /// Gets or sets the context of the item.
         /// </summary>
         /// <remarks>
@@ -114,6 +119,7 @@ namespace Meringue.Workspaces.ViewModels
             this.makeActiveCommand = new RelayCommand(this.MakeActive);
             this.maximizeCommand = new RelayCommand(this.MaximizeItem, () => !this.DisableMaximize);
             this.showCommand = new RelayCommand(this.ShowItem);
+            this.unstackCommand = new RelayCommand(this.UnstackItem);
         }
 
         /// <summary>
@@ -211,6 +217,15 @@ namespace Meringue.Workspaces.ViewModels
         public ICommand ShowCommand => this.showCommand;
 
         /// <summary>
+        /// Gets the command that requests the item be unstacked from its containing window.
+        /// </summary>
+        /// <remarks>
+        /// UI-only binding surface. Routes the request to the containing window via <see cref="Window"/>.
+        /// </remarks>
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public ICommand UnstackCommand => this.unstackCommand;
+
+        /// <summary>
         /// Gets a property dictionary usable for implementation specific purposes.
         /// </summary>
         public Dictionary<Object, Object> Tags { get; } = [];
@@ -305,6 +320,14 @@ namespace Meringue.Workspaces.ViewModels
         {
             PaneShowRequestedEventArgs args = new(this);
             this.ShowRequested?.Invoke(this, args);
+        }
+
+        /// <summary>
+        /// Routes an unstack request to the containing window.
+        /// </summary>
+        private void UnstackItem()
+        {
+            this.Window?.RequestUnstack(null, null);
         }
 
         /// <inheritdoc/>

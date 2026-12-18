@@ -40,6 +40,12 @@
         <StackPanel Orientation="Horizontal"
                     Spacing="4"
                     DragDrop.AllowDrop="True">
+          <StackPanel.ContextMenu>
+            <ContextMenu>
+              <MenuItem Header="Unstack"
+                        Command="{Binding UnstackCommand}" />
+            </ContextMenu>
+          </StackPanel.ContextMenu>
           <TextBlock FontSize="{DynamicResource WorkspaceFontSize}"
                      MaxWidth="80"
                      Text="{Binding Title}"
@@ -59,7 +65,7 @@
                      HorizontalAlignment="Center"
                      VerticalAlignment="Center">
               <Path Data="M5.47 5.47L14.53 14.53M14.53 5.47L5.47 14.53"
-                    Stroke="{DynamicResource WorkspaceChromeColor}"
+                    Stroke="{DynamicResource WorkspaceAccentColor}"
                     StrokeThickness="2" />
             </Viewbox>
           </Button>

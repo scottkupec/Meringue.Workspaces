@@ -295,15 +295,13 @@ namespace Meringue.Workspaces.Controls.UnitTests
             ContextMenu contextMenu = titleBar.ContextMenu!;
             contextMenu.ShouldNotBeNull("The title bar should have a context menu");
 
-            MenuItem floatItem = contextMenu.Items.OfType<MenuItem>().First(m => (String)m.Header! == "Float");
+            MenuItem floatItem = contextMenu.Items.OfType<MenuItem>().First(m => (String)m.Header! == "Detach");
             MenuItem attachItem = contextMenu.Items.OfType<MenuItem>().First(m => (String)m.Header! == "Attach");
-            MenuItem unstackItem = contextMenu.Items.OfType<MenuItem>().First(m => (String)m.Header! == "Unstack");
 
-            WorkspaceWindow.UpdateTitleBarMenuItems(false, 0, floatItem, attachItem, unstackItem);
+            WorkspaceWindow.UpdateTitleBarMenuItems(false, floatItem, attachItem);
 
-            floatItem.IsEnabled.ShouldBeTrue("Float should be enabled when the window is attached");
+            floatItem.IsEnabled.ShouldBeTrue("Detach should be enabled when the window is attached");
             attachItem.IsEnabled.ShouldBeFalse("Attach should be disabled when the window is attached");
-            unstackItem.IsEnabled.ShouldBeFalse("Unstack should be disabled when the window hosts a single tab");
         }
 
         [AvaloniaFact]
@@ -319,15 +317,13 @@ namespace Meringue.Workspaces.Controls.UnitTests
             ContextMenu contextMenu = titleBar.ContextMenu!;
             contextMenu.ShouldNotBeNull("The title bar should have a context menu");
 
-            MenuItem floatItem = contextMenu.Items.OfType<MenuItem>().First(m => (String)m.Header! == "Float");
+            MenuItem floatItem = contextMenu.Items.OfType<MenuItem>().First(m => (String)m.Header! == "Detach");
             MenuItem attachItem = contextMenu.Items.OfType<MenuItem>().First(m => (String)m.Header! == "Attach");
-            MenuItem unstackItem = contextMenu.Items.OfType<MenuItem>().First(m => (String)m.Header! == "Unstack");
 
-            WorkspaceWindow.UpdateTitleBarMenuItems(true, 2, floatItem, attachItem, unstackItem);
+            WorkspaceWindow.UpdateTitleBarMenuItems(true, floatItem, attachItem);
 
-            floatItem.IsEnabled.ShouldBeFalse("Float should be disabled when the window is floating");
+            floatItem.IsEnabled.ShouldBeFalse("Detach should be disabled when the window is floating");
             attachItem.IsEnabled.ShouldBeTrue("Attach should be enabled when the window is floating");
-            unstackItem.IsEnabled.ShouldBeTrue("Unstack should be enabled when the window hosts multiple tabs");
         }
 
         [AvaloniaFact]
