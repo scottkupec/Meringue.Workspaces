@@ -13,9 +13,7 @@ namespace Meringue.Workspaces.Services
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage] // Worth testing?
     public sealed class AvaloniaWindowAdapter : IWindow
     {
-        /// <summary>
-        /// Initializes a new instance of the <see cref="AvaloniaWindowAdapter"/> class.
-        /// </summary>
+        /// <summary>Initializes a new instance of the <see cref="AvaloniaWindowAdapter"/> class.</summary>
         /// <param name="window">The <see cref="Avalonia.Controls.Window"/> to adapt.</param>
         public AvaloniaWindowAdapter(Window window)
         {
@@ -109,9 +107,7 @@ namespace Meringue.Workspaces.Services
             set => this.Window.WindowStartupLocation = value;
         }
 
-        /// <summary>
-        /// Gets the <see cref="Avalonia.Controls.Window"/> being adapted to <see cref="IWindow"/>.
-        /// </summary>
+        /// <summary>Gets the <see cref="Avalonia.Controls.Window"/> being adapted to <see cref="IWindow"/>.</summary>
         public Window Window { get; }
 
         /// <inheritdoc/>

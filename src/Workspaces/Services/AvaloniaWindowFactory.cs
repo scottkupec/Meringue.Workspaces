@@ -16,9 +16,7 @@ namespace Meringue.Workspaces.Services
         /// <summary><see cref="Lazy{T}"/> backing field for the main application window.</summary>
         private readonly Lazy<IWindow?> mainWindow;
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="AvaloniaWindowFactory"/> class.
-        /// </summary>
+        /// <summary>Initializes a new instance of the <see cref="AvaloniaWindowFactory"/> class.</summary>
         public AvaloniaWindowFactory()
         {
             this.mainWindow = new Lazy<IWindow?>(() =>
@@ -40,9 +38,7 @@ namespace Meringue.Workspaces.Services
             return new AvaloniaWindowAdapter(window);
         }
 
-        /// <summary>
-        /// Gets the current application main window, if one is available.
-        /// </summary>
+        /// <summary>Gets the current application main window, if one is available.</summary>
         /// <returns>The main window instance, or null when a desktop application lifetime is not active.</returns>
         private static Window? GetMainWindow()
         {
