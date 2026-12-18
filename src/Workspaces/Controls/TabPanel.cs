@@ -524,6 +524,7 @@ namespace Meringue.Workspaces.Controls
                     // coordinate space with the panel via RenderTransform. Drawing code can
                     // then use panel-relative coordinates without manual transform math.
                     AdornerLayer.SetAdornedElement(this.ReorderAdorner, this.Owner);
+                    AdornerLayer.SetIsClipEnabled(this.ReorderAdorner, false);
                     layer.Children.Add(this.ReorderAdorner);
                 }
             }

@@ -1,11 +1,8 @@
 ﻿// Copyright (C) Scott Kupec. All rights reserved.
 
 using System;
-using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Presenters;
-using Avalonia.Controls.Templates;
 using Avalonia.Media;
 using Avalonia.Styling;
 
@@ -47,29 +44,23 @@ namespace Meringue.Workspaces.Controls
             {
                 if (tabItem.Presenter is { } header)
                 {
-                    // Locate the ItemsPresenter (tab strip host)
-                    ItemsPresenter? itemsPresenter = this.TargetPanel
-                        .GetTemplateDescendants()
-                        .OfType<ItemsPresenter>()
-                        .FirstOrDefault();
+                    // Bounds of the header in its own local space.
+                    Rect headerBounds = header.Bounds;
 
-                    if (itemsPresenter != null)
+                    // Transform to panel space. The AdornedElement's RenderTransform
+                    // maps panel space to screen, so we must NOT transform to 'this'
+                    // (which would include that RenderTransform and double-apply the
+                    // panel offset).
+                    Matrix? transform = header.TransformToVisual(this.TargetPanel);
+                    if (transform.HasValue)
                     {
-                        // Bounds of the header in strip space
-                        Rect headerBounds = header.Bounds;
+                        Rect rectInPanel = new(
+                            transform.Value.Transform(headerBounds.TopLeft),
+                            transform.Value.Transform(headerBounds.BottomRight));
 
-                        // Transform strip space to adorner space
-                        Matrix? transform = header.TransformToVisual(this);
-                        if (transform.HasValue)
-                        {
-                            Rect rectInAdorner = new(
-                                transform.Value.Transform(headerBounds.TopLeft),
-                                transform.Value.Transform(headerBounds.BottomRight));
-
-                            (Point lineStart, Point lineEnd) = this.GetHighlightLine(itemsPresenter, rectInAdorner);
-                            Pen pen = TabReorderAdorner.GetHighlightPen();
-                            context.DrawLine(pen, lineStart, lineEnd);
-                        }
+                        (Point lineStart, Point lineEnd) = this.GetHighlightLine(rectInPanel);
+                        Pen pen = TabReorderAdorner.GetHighlightPen();
+                        context.DrawLine(pen, lineStart, lineEnd);
                     }
                 }
             }
@@ -115,27 +106,15 @@ namespace Meringue.Workspaces.Controls
         }
 
         /// <summary>Gets the start and end <see cref="Point"/>s for the highlight line.</summary>
-        /// <param name="itemsPresenter">The item presenter containing the list of tab items.</param>
-        /// <param name="itemRect">The rect surrounding the item being hovered over.</param>
+        /// <param name="itemRect">The rect surrounding the item being hovered over, in panel space.</param>
         /// <returns>The start and end <see cref="Point"/>s for the line to be drawn.</returns>
-        private (Point Start, Point End) GetHighlightLine(ItemsPresenter itemsPresenter, Rect itemRect)
+        private (Point Start, Point End) GetHighlightLine(Rect itemRect)
         {
             System.Diagnostics.Debug.Assert(this.TargetPanel != null, $"{nameof(TabReorderAdorner.GetHighlightLine)} called with null {nameof(this.TargetPanel)}.");
 
             if (this.TargetPanel == null)
             {
                 return (default, default);
-            }
-
-            // Transform itemsPresenter.Bounds into adorner space
-            Matrix? presenterTransform = itemsPresenter.TransformToVisual(this);
-            Rect presenterBounds = itemsPresenter.Bounds;
-
-            if (presenterTransform.HasValue)
-            {
-                Point topLeft = presenterTransform.Value.Transform(presenterBounds.TopLeft);
-                Point bottomRight = presenterTransform.Value.Transform(presenterBounds.BottomRight);
-                presenterBounds = new Rect(topLeft, bottomRight);
             }
 
             Point lineStart = default;
@@ -146,12 +125,13 @@ namespace Meringue.Workspaces.Controls
                 case Dock.Top:
                 case Dock.Bottom:
                     {
-                        Double lineHeight = presenterBounds.Height * 0.75;
-                        Double centerY = presenterBounds.Top + (presenterBounds.Height / 2);
+                        Double lineHeight = itemRect.Height * 1.125;
+                        Double centerY = itemRect.Top + (itemRect.Height * 0.3);
                         Double halfHeight = lineHeight / 2;
+                        Double x = itemRect.Left - TabReorderAdorner.PenSize;
 
-                        lineStart = new(itemRect.Left, centerY - halfHeight);
-                        lineEnd = new(itemRect.Left, centerY + halfHeight);
+                        lineStart = new(x, centerY - halfHeight);
+                        lineEnd = new(x, centerY + halfHeight);
                     }
 
                     break;
@@ -159,14 +139,12 @@ namespace Meringue.Workspaces.Controls
                 case Dock.Left:
                 case Dock.Right:
                     {
-                        Double padding = itemRect.Height * 0.5;
-                        Double top = itemRect.Top - padding;
-                        Double lineWidth = presenterBounds.Width * 0.75;
-                        Double centerX = presenterBounds.Left + (presenterBounds.Width / 2);
+                        Double lineWidth = itemRect.Width * 0.75;
+                        Double centerX = itemRect.Left + (itemRect.Width / 2);
                         Double halfWidth = lineWidth / 2;
 
-                        lineStart = new(centerX - halfWidth, top);
-                        lineEnd = new(centerX + halfWidth, top);
+                        lineStart = new(centerX - halfWidth, itemRect.Top);
+                        lineEnd = new(centerX + halfWidth, itemRect.Top);
                     }
 
                     break;
