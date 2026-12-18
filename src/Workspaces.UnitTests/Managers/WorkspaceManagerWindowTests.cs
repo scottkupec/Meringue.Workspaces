@@ -155,7 +155,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
-        public void MaximizeWindow_SavesRestoredBoundsAndSetsFullBounds()
+        public void MaximizeWindow_SetsMaximizedStateAndFullBounds()
         {
             WorkspaceManager manager = CreateManager();
             WorkspaceWindowViewModel window = new() { X = 0.2, Y = 0.3, Width = 0.4, Height = 0.5 };
@@ -169,7 +169,6 @@ namespace Meringue.Workspaces.Managers.UnitTests
             manager.MaximizeWindow(window);
 
             window.State.ShouldBe(WindowState.Maximized, "Window state should be Maximized.");
-            window.RestoredBounds.ShouldBe(new Rect(0.2, 0.3, 0.4, 0.5), "RestoredBounds should capture the pre-maximize bounds.");
             window.Bounds.ShouldBe(new Rect(0, 0, 1, 1), "Maximized window should fill the workspace.");
             maximizingRaised.ShouldBeTrue("WindowMaximizing should be raised.");
             maximizedRaised.ShouldBeTrue("WindowMaximized should be raised.");
@@ -192,7 +191,6 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             window.State.ShouldBe(WindowState.Normal, "Window state should be Normal after restore.");
             window.Bounds.ShouldBe(new Rect(0.2, 0.3, 0.4, 0.5), "Window should be restored to its pre-maximize bounds.");
-            window.RestoredBounds.ShouldBeNull("RestoredBounds should be cleared after restore.");
             restoringRaised.ShouldBeTrue("WindowRestoring should be raised.");
             restoredRaised.ShouldBeTrue("WindowRestored should be raised.");
         }

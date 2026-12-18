@@ -41,6 +41,11 @@ namespace Meringue.Workspaces.Managers
         /// <summary>Mutatable backing field for <see cref="MinimizedWindows"/>.</summary>
         private readonly ObservableCollection<WorkspaceWindowViewModel> minimizedWindows = [];
 
+        /// <summary>
+        /// The pre-maximize bounds of each maximized window, keyed by the window.
+        /// </summary>
+        private readonly Dictionary<WorkspaceWindowViewModel, Rect> restoredBounds = [];
+
         /// <summary>Mutatable backing field for <see cref="Windows"/>.</summary>
         private readonly ObservableCollection<WorkspaceWindowViewModel> windows = [];
 
@@ -772,7 +777,7 @@ namespace Meringue.Workspaces.Managers
                 return false;
             }
 
-            window.RestoredBounds = window.Bounds;
+            this.restoredBounds[window] = window.Bounds;
             window.State = WindowState.Maximized;
             window.SetBounds(0, 0, 1, 1);
             RaiseItemAfterEvents(items, (item) => new PaneMaximizedEventArgs(item), this.OnItemMaximized);
@@ -807,7 +812,8 @@ namespace Meringue.Workspaces.Managers
             // interactive, opaque window at its restore location.
             window.IsPreviewing = false;
 
-            Rect? restored = window.RestoredBounds;
+            Rect? restored = this.restoredBounds.TryGetValue(window, out Rect saved) ? saved : null;
+            _ = this.restoredBounds.Remove(window);
             window.State = WindowState.Normal;
             _ = this.minimizedWindows.Remove(window);
             this.OnPropertyChanged(nameof(this.ShouldShowMinimizedWindows));
@@ -815,7 +821,6 @@ namespace Meringue.Workspaces.Managers
             if (restored is not null)
             {
                 window.SetBounds(restored.Value.X, restored.Value.Y, restored.Value.Width, restored.Value.Height);
-                window.RestoredBounds = null;
             }
 
             RaiseItemAfterEvents(items, (item) => new PaneRestoredEventArgs(item), this.OnItemRestored);
@@ -1004,7 +1009,7 @@ namespace Meringue.Workspaces.Managers
 
             // Use the restored bounds when the source window is maximized so the new window
             // matches the size the source window had before it was maximized.
-            Rect bounds = sourceWindow.RestoredBounds ?? sourceWindow.Bounds;
+            Rect bounds = this.restoredBounds.TryGetValue(sourceWindow, out Rect saved) ? saved : sourceWindow.Bounds;
             WorkspaceWindowViewModel newWindow = new()
             {
                 X = bounds.X,
@@ -2315,6 +2320,7 @@ namespace Meringue.Workspaces.Managers
             {
                 foreach (WorkspaceWindowViewModel window in eventArgs.OldItems.OfType<WorkspaceWindowViewModel>())
                 {
+                    _ = this.restoredBounds.Remove(window);
                     this.UnhookWindow(window);
                 }
             }

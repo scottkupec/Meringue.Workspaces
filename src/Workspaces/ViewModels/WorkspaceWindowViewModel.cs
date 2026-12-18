@@ -140,12 +140,6 @@ namespace Meringue.Workspaces.ViewModels
             set => this.Selected = value;
         }
 
-        /// <summary>Gets or sets the bounds to restore to when the window is un-maximized.</summary>
-        /// <remarks>
-        /// Populated when the window is maximized; <c>null</c> when the window is not maximized.
-        /// </remarks>
-        public Rect? RestoredBounds { get; set; }
-
         /// <summary>Gets the list of <see cref="WindowPaneViewModel"/>s presented as tabs.</summary>
         public IReadOnlyList<WindowPaneViewModel> Tabs => this.ObservableTabs;
 
