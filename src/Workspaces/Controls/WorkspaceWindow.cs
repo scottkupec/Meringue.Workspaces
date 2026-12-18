@@ -515,8 +515,8 @@ namespace Meringue.Workspaces.Controls
         {
             this.dragMode = mode;
 
-            // Bring the window to the front so it is not obscured by other windows while dragging.
-            this.Activate();
+            // Callers activate the window before starting a drag so that a single press
+            // raises exactly one Activating/Activated pair.
 
             // Measure deltas in a stable space (the parent canvas) so that moving the window does
             // not shift the coordinate space under the pointer.

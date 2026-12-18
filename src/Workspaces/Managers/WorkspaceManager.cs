@@ -212,6 +212,11 @@ namespace Meringue.Workspaces.Managers
         public event EventHandler<PaneUnstackedEventArgs>? ItemUnstacked;
 
         /// <summary>
+        /// Occurs when a <see cref="WindowPaneViewModel"/> requests to be floated into its own window.
+        /// </summary>
+        public event EventHandler<PaneFloatRequestedEventArgs>? ItemFloatRequested;
+
+        /// <summary>
         /// Occurs when the contents of the <see cref="Windows"/> collection change.
         /// </summary>
         /// <remarks>
@@ -317,6 +322,18 @@ namespace Meringue.Workspaces.Managers
         /// onto another window.
         /// </summary>
         public event EventHandler<WindowStackRequestedEventArgs>? WindowStackRequested;
+
+        /// <summary>
+        /// Occurs when a <see cref="WorkspaceWindowViewModel"/> requests to be moved to a new
+        /// workspace-relative position.
+        /// </summary>
+        public event EventHandler<WindowMoveRequestedEventArgs>? WindowMoveRequested;
+
+        /// <summary>
+        /// Occurs when a <see cref="WorkspaceWindowViewModel"/> requests to be resized to a new
+        /// workspace-relative size.
+        /// </summary>
+        public event EventHandler<WindowResizeRequestedEventArgs>? WindowResizeRequested;
 
         /// <summary>
         /// Occurs when a <see cref="WorkspaceWindowViewModel"/> is being stacked onto another window.
@@ -1403,6 +1420,30 @@ namespace Meringue.Workspaces.Managers
         }
 
         /// <summary>
+        /// Raises the <see cref="WindowMoveRequested"/> event when a window requests to be moved
+        /// to a new workspace-relative position.
+        /// </summary>
+        /// <param name="eventArgs">The <see cref="WindowMoveRequestedEventArgs"/> for the event.</param>
+        protected virtual void OnWindowMoveRequested(WindowMoveRequestedEventArgs eventArgs)
+        {
+            ArgumentNullException.ThrowIfNull(eventArgs);
+
+            this.WindowMoveRequested?.Invoke(this, eventArgs);
+        }
+
+        /// <summary>
+        /// Raises the <see cref="WindowResizeRequested"/> event when a window requests to be
+        /// resized to a new workspace-relative size.
+        /// </summary>
+        /// <param name="eventArgs">The <see cref="WindowResizeRequestedEventArgs"/> for the event.</param>
+        protected virtual void OnWindowResizeRequested(WindowResizeRequestedEventArgs eventArgs)
+        {
+            ArgumentNullException.ThrowIfNull(eventArgs);
+
+            this.WindowResizeRequested?.Invoke(this, eventArgs);
+        }
+
+        /// <summary>
         /// Raises the <see cref="WindowMinimizing"/> event when a window is being minimized.
         /// </summary>
         /// <param name="eventArgs">The <see cref="WindowMinimizingEventArgs"/> for the event.</param>
@@ -1696,6 +1737,13 @@ namespace Meringue.Workspaces.Managers
         protected virtual void OnItemUnstacked(PaneUnstackedEventArgs eventArgs) => this.ItemUnstacked?.Invoke(this, eventArgs);
 
         /// <summary>
+        /// Raises the <see cref="ItemFloatRequested"/> event when an item requests to be floated
+        /// into its own window.
+        /// </summary>
+        /// <param name="eventArgs">The <see cref="PaneFloatRequestedEventArgs"/> for the event.</param>
+        protected virtual void OnItemFloatRequested(PaneFloatRequestedEventArgs eventArgs) => this.ItemFloatRequested?.Invoke(this, eventArgs);
+
+        /// <summary>
         /// Raises the <see cref="LayoutChanged"/> event.
         /// </summary>
         /// <param name="eventArgs">The event arguments.</param>
@@ -1782,7 +1830,11 @@ namespace Meringue.Workspaces.Managers
         /// </summary>
         /// <param name="sender">The <see cref="Object"/> that requested to be floated.</param>
         /// <param name="eventArgs">The event arguments containing additional information about the float request.</param>
-        private void HandleItemFloatRequested(Object? sender, PaneFloatRequestedEventArgs eventArgs) => this.FloatItem(eventArgs.Item, eventArgs.ScreenLocation, eventArgs.WindowSize);
+        private void HandleItemFloatRequested(Object? sender, PaneFloatRequestedEventArgs eventArgs)
+        {
+            this.OnItemFloatRequested(eventArgs);
+            this.FloatItem(eventArgs.Item, eventArgs.ScreenLocation, eventArgs.WindowSize);
+        }
 
         /// <summary>
         /// Updates the visibility of the floating OS window that hosts the specified window.
@@ -1870,13 +1922,19 @@ namespace Meringue.Workspaces.Managers
 
             if (this.Items.Contains(item))
             {
-                PaneActivatingEventArgs activatingEventArgs = new(item);
-                this.OnItemActivating(activatingEventArgs);
-
-                if (!activatingEventArgs.Cancel)
+                // A pane can request activation from both a pointer press and the focus change
+                // that follows it, so re-activating the already-active item is a no-op. This
+                // ensures ItemActivating/ItemActivated only fire for real activation changes.
+                if (!ReferenceEquals(this.ActiveItem, item))
                 {
-                    this.ActiveItem = item;
-                    this.OnItemActivated(new PaneActivatedEventArgs(item));
+                    PaneActivatingEventArgs activatingEventArgs = new(item);
+                    this.OnItemActivating(activatingEventArgs);
+
+                    if (!activatingEventArgs.Cancel)
+                    {
+                        this.ActiveItem = item;
+                        this.OnItemActivated(new PaneActivatedEventArgs(item));
+                    }
                 }
             }
             else
@@ -2109,7 +2167,9 @@ namespace Meringue.Workspaces.Managers
             window.CloseRequested += this.HandleWindowCloseRequested;
             window.MaximizeRequested += this.HandleWindowMaximizeRequested;
             window.MinimizeRequested += this.HandleWindowMinimizeRequested;
+            window.MoveRequested += this.HandleWindowMoveRequested;
             window.RestoreRequested += this.HandleWindowRestoreRequested;
+            window.ResizeRequested += this.HandleWindowResizeRequested;
             window.UnstackRequested += this.HandleWindowUnstackRequested;
             window.StackRequested += this.HandleWindowStackRequested;
         }
@@ -2125,7 +2185,9 @@ namespace Meringue.Workspaces.Managers
             window.CloseRequested -= this.HandleWindowCloseRequested;
             window.MaximizeRequested -= this.HandleWindowMaximizeRequested;
             window.MinimizeRequested -= this.HandleWindowMinimizeRequested;
+            window.MoveRequested -= this.HandleWindowMoveRequested;
             window.RestoreRequested -= this.HandleWindowRestoreRequested;
+            window.ResizeRequested -= this.HandleWindowResizeRequested;
             window.UnstackRequested -= this.HandleWindowUnstackRequested;
             window.StackRequested -= this.HandleWindowStackRequested;
         }
@@ -2174,6 +2236,26 @@ namespace Meringue.Workspaces.Managers
         private void HandleWindowStackRequested(Object? sender, WindowStackRequestedEventArgs eventArgs)
         {
             this.OnWindowStackRequested(eventArgs);
+        }
+
+        /// <summary>
+        /// Handles a request to move a window by raising the <see cref="WindowMoveRequested"/> event.
+        /// </summary>
+        /// <param name="sender">The sender of the event.</param>
+        /// <param name="eventArgs">The <see cref="WindowMoveRequestedEventArgs"/> for the event.</param>
+        private void HandleWindowMoveRequested(Object? sender, WindowMoveRequestedEventArgs eventArgs)
+        {
+            this.OnWindowMoveRequested(eventArgs);
+        }
+
+        /// <summary>
+        /// Handles a request to resize a window by raising the <see cref="WindowResizeRequested"/> event.
+        /// </summary>
+        /// <param name="sender">The sender of the event.</param>
+        /// <param name="eventArgs">The <see cref="WindowResizeRequestedEventArgs"/> for the event.</param>
+        private void HandleWindowResizeRequested(Object? sender, WindowResizeRequestedEventArgs eventArgs)
+        {
+            this.OnWindowResizeRequested(eventArgs);
         }
 
         /// <summary>

@@ -308,6 +308,28 @@ namespace Meringue.Workspaces.Managers.UnitTests
             item.Active.ShouldBeTrue("Item Active flag should be true after activation.");
         }
 
+        [Fact]
+        public void MakeActiveRequested_AlreadyActiveItem_RaisesNoEvents()
+        {
+            WindowPaneViewModel item = new() { Title = "Item" };
+            WorkspaceManager manager = new();
+            _ = manager.AddItem(item);
+
+            Int32 activatingCount = 0;
+            Int32 activatedCount = 0;
+            manager.ItemActivating += (_, _) => activatingCount++;
+            manager.ItemActivated += (_, _) => activatedCount++;
+
+            // Simulate the pane requesting activation twice (pointer press followed by the
+            // focus change that follows it).
+            item.MakeActiveCommand.Execute(null);
+            item.MakeActiveCommand.Execute(null);
+
+            activatingCount.ShouldBe(1, "ItemActivating should only be raised for the initial activation.");
+            activatedCount.ShouldBe(1, "ItemActivated should only be raised for the initial activation.");
+            manager.ActiveItem.ShouldBe(item, "Manager ActiveItem should remain the activated item.");
+        }
+
         [AvaloniaFact]
         public void MoveItem_BetweenWindows_MovesTabToTargetWindow()
         {

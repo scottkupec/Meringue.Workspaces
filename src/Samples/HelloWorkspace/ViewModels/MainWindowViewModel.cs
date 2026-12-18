@@ -3,6 +3,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
+using HelloWorkspace.Controls;
 using Meringue.Workspaces;
 using Meringue.Workspaces.Managers;
 
@@ -16,6 +17,7 @@ namespace HelloWorkspace.ViewModels
         /// <summary>Initializes a new instance of the <see cref="MainWindowViewModel"/> class.</summary>
         public MainWindowViewModel()
         {
+            EventLogControl eventLog = new();
             this.WorkspaceManager = WindowManagerBuilder.Workspace(
                 WindowManagerBuilder.Window(
                     "hello",
@@ -36,7 +38,19 @@ namespace HelloWorkspace.ViewModels
                     WindowManagerBuilder.Pane(
                         id: "workspace-id",
                         title: "Workspace Item",
-                        context: new TextBlock { Text = "Workspace", Margin = new Thickness(8) })));
+                        context: new TextBlock { Text = "Workspace", Margin = new Thickness(8) })),
+                WindowManagerBuilder.Window(
+                    "events",
+                    0.05,
+                    0.5,
+                    0.4,
+                    0.4,
+                    WindowManagerBuilder.Pane(
+                        id: "events-id",
+                        title: "Event Log",
+                        context: eventLog)));
+
+            eventLog.DataContext = new EventLogViewModel(this.WorkspaceManager);
         }
 
         /// <summary>Gets the <see cref="WorkspaceManager"/> managing the control instance.</summary>

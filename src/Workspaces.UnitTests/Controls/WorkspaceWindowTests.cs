@@ -157,6 +157,28 @@ namespace Meringue.Workspaces.Controls.UnitTests
         }
 
         [AvaloniaFact]
+        public void TitleBarPress_RaisesActivateRequestedOnce()
+        {
+            Meringue.Workspaces.Managers.WorkspaceManager manager = new();
+            Workspace canvas = new() { Windows = manager.Windows };
+            Window window = new() { Content = canvas, Height = 600, Width = 800 };
+            window.Show();
+
+            WorkspaceWindowViewModel viewModel = new() { X = 0.1, Y = 0.1, Width = 0.5, Height = 0.5, ZIndex = 0 };
+            _ = manager.AddWindow(viewModel);
+            window.UpdateLayout();
+
+            Int32 activateCount = 0;
+            viewModel.ActivateRequested += (_, _) => activateCount++;
+
+            Point titleBarPoint = new((0.1 * 800) + 20, (0.1 * 600) + 14);
+            window.MouseDown(titleBarPoint, MouseButton.Left);
+            window.MouseUp(titleBarPoint, MouseButton.Left);
+
+            activateCount.ShouldBe(1, "A single title bar press should raise ActivateRequested exactly once");
+        }
+
+        [AvaloniaFact]
         public void TitleBarDrag_MovesWindow()
         {
             (Window window, WorkspaceWindow workspaceWindow, Size canvasSize) = CreateCanvasWindow(0.25, 0.25, 0.5, 0.5);

@@ -7,7 +7,11 @@
     <Setter Property="Focusable" Value="True" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border BorderBrush="{DynamicResource WorkspaceAccentColor}"
+        <!-- Transparent background makes the whole pane area hit-test visible so clicks on
+             empty space route through the pane's activation handlers instead of falling
+             through to the TabPanel's drop target. -->
+        <Border Background="Transparent"
+                BorderBrush="{DynamicResource WorkspaceAccentColor}"
                 BorderThickness="1"
                 CornerRadius="1"
                 Margin="1">
