@@ -6,15 +6,11 @@ using Meringue.Workspaces.ViewModels;
 
 namespace Meringue.Workspaces.Events
 {
-    /// <summary>
-    /// Base class for cancellable events related to <see cref="WorkspaceWindowViewModel"/> state changes.
-    /// </summary>
+    /// <summary>Base class for cancellable events related to <see cref="WorkspaceWindowViewModel"/> state changes.</summary>
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     public class WindowDoingEventArgs : CancelEventArgs
     {
-        /// <summary>
-        /// Initializes a new instance of the <see cref="WindowDoingEventArgs"/> class.
-        /// </summary>
+        /// <summary>Initializes a new instance of the <see cref="WindowDoingEventArgs"/> class.</summary>
         /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> that will be acted upon.</param>
         public WindowDoingEventArgs(WorkspaceWindowViewModel window)
         {
@@ -22,9 +18,7 @@ namespace Meringue.Workspaces.Events
             this.Window = window;
         }
 
-        /// <summary>
-        /// Gets the <see cref="WorkspaceWindowViewModel"/> associated with the event.
-        /// </summary>
+        /// <summary>Gets the <see cref="WorkspaceWindowViewModel"/> associated with the event.</summary>
         public WorkspaceWindowViewModel Window { get; }
     }
 }
