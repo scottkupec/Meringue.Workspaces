@@ -948,6 +948,63 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [AvaloniaFact]
+        public void CloseFloatingWindow_ClosesWindowAndPanes()
+        {
+            WorkspaceManager manager = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+
+            WindowPaneViewModel item = new() { Id = "item", Title = "Item" };
+            _ = manager.AddItem(item);
+
+            manager.FloatItem(item, null, null);
+            Dispatcher.UIThread.RunJobs();
+
+            WorkspaceWindowViewModel? window = manager.FindWindowContainingItem(item);
+            window.ShouldNotBeNull("Sanity: the floated item should be in a window.");
+            window.Floating.ShouldBeTrue("Sanity: the window should be floating.");
+
+            IWindow? host = manager.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
+            host.ShouldNotBeNull("Sanity: the floating window should have an OS host.");
+
+            host.Close();
+            Dispatcher.UIThread.RunJobs();
+
+            manager.Windows.ShouldNotContain(window, "Closing the floating OS window should close the workspace window.");
+            manager.Items.ShouldNotContain(item, "Closing the floating OS window should close the pane.");
+            manager.HiddenItems.ShouldNotContain(item, "Closing the floating OS window should not hide the pane.");
+        }
+
+        [AvaloniaFact]
+        public void CloseFloatingWindow_WithDisableCloseTab_CancelsClose()
+        {
+            WorkspaceManager manager = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+
+            WindowPaneViewModel item = new() { Id = "item", Title = "Item", DisableClose = true };
+            _ = manager.AddItem(item);
+
+            manager.FloatItem(item, null, null);
+            Dispatcher.UIThread.RunJobs();
+
+            WorkspaceWindowViewModel? window = manager.FindWindowContainingItem(item);
+            window.ShouldNotBeNull("Sanity: the floated item should be in a window.");
+            window.Floating.ShouldBeTrue("Sanity: the window should be floating.");
+
+            IWindow? host = manager.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
+            host.ShouldNotBeNull("Sanity: the floating window should have an OS host.");
+
+            host.Close();
+            Dispatcher.UIThread.RunJobs();
+
+            window.Floating.ShouldBeTrue("Closing should be cancelled when a tab has DisableClose set.");
+            manager.Items.ShouldContain(item, "The pane should remain open when a tab has DisableClose set.");
+        }
+
+        [AvaloniaFact]
         public void FloatItem_StillWorksAfterFloatAndDockCycle()
         {
             WorkspaceManager manager = new()

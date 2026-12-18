@@ -1050,10 +1050,9 @@ namespace Meringue.Workspaces.Managers
                 child.Position = location.Value;
             }
 
-            // Closing the floating OS window soft-closes (hides) the window's items, matching
-            // the previous floating-workspace behavior. When the window is being docked back
-            // (attach), <see cref="WorkspaceWindowViewModel.Floating"/> is cleared before the host
-            // closes, so this path is skipped.
+            // Closing the floating OS window closes the window and its panes. When the
+            // window is being docked back (attach), <see cref="WorkspaceWindowViewModel.Floating"/>
+            // is cleared before the host closes, so this path is skipped.
             child.Closing += (sender, closingEventArgs) =>
             {
                 if (closingEventArgs.CloseReason == WindowCloseReason.WindowClosing && window.Floating)
@@ -1064,15 +1063,15 @@ namespace Meringue.Workspaces.Managers
                         return;
                     }
 
-                    // Clear the floating flag before hiding items so the canvas does not re-add
+                    // Clear the floating flag before closing items so the canvas does not re-add
                     // the window and the emptied window's close does not re-enter this handler.
                     window.Floating = false;
 
                     foreach (WindowPaneViewModel item in window.Tabs.ToList())
                     {
-                        if (item.HideCommand.CanExecute(null))
+                        if (item.CloseCommand.CanExecute(null))
                         {
-                            item.HideCommand.Execute(null);
+                            item.CloseCommand.Execute(null);
                         }
                     }
                 }
@@ -1116,7 +1115,7 @@ namespace Meringue.Workspaces.Managers
             Size floatingSize = child is not null ? new Size(child.Width, child.Height) : default;
 
             // Clear the floating flag first so the canvas re-adds the window and the OS host's
-            // close handler does not soft-close the window's items.
+            // close handler does not close the window's items.
             window.Floating = false;
 
             Size canvasSize = this.PrimaryWorkspaceSizeProvider?.Invoke() ?? default;
