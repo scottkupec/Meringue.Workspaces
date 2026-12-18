@@ -519,6 +519,11 @@ namespace Meringue.Workspaces.Controls
                 if (layer is not null && this.ReorderAdorner == null)
                 {
                     this.ReorderAdorner = new TabReorderAdorner();
+
+                    // Setting AdornedElement causes the AdornerLayer to align the adorner's
+                    // coordinate space with the panel via RenderTransform. Drawing code can
+                    // then use panel-relative coordinates without manual transform math.
+                    AdornerLayer.SetAdornedElement(this.ReorderAdorner, this.Owner);
                     layer.Children.Add(this.ReorderAdorner);
                 }
             }

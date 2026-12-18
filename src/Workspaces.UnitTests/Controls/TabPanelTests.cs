@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
@@ -218,6 +219,41 @@ namespace Meringue.Workspaces.Controls.UnitTests
             m.M22.ShouldBe(1.0, $"Transform must be a pure translation, but M22 is {m.M22}.");
             m.M12.ShouldBe(0.0, $"Transform must be a pure translation, but M12 is {m.M12}.");
             m.M21.ShouldBe(0.0, $"Transform must be a pure translation, but M21 is {m.M21}.");
+
+            // Verify the line would be drawn within the tab strip's vertical range.
+            // Replicate the Render logic: transform header and presenter to adorner space.
+            Matrix? headerToAdorner = hoveredTab.Presenter!.TransformToVisual(adorner);
+            headerToAdorner.ShouldNotBeNull("Sanity: header-to-adorner transform should exist.");
+
+            Rect headerInAdorner = new(
+                headerToAdorner!.Value.Transform(hoveredTab.Presenter!.Bounds.TopLeft),
+                headerToAdorner.Value.Transform(hoveredTab.Presenter!.Bounds.BottomRight));
+
+            ItemsPresenter? presenter = panel.GetVisualDescendants().OfType<ItemsPresenter>().FirstOrDefault();
+            presenter.ShouldNotBeNull("Sanity: ItemsPresenter should exist.");
+
+            Matrix? presenterToAdorner = presenter!.TransformToVisual(adorner);
+            presenterToAdorner.ShouldNotBeNull("Sanity: presenter-to-adorner transform should exist.");
+
+            Rect presenterInAdorner = new(
+                presenterToAdorner!.Value.Transform(presenter!.Bounds.TopLeft),
+                presenterToAdorner.Value.Transform(presenter!.Bounds.BottomRight));
+
+            // The line is drawn at headerInAdorner.Left, centered on presenterInAdorner's Y center.
+            Double lineX = headerInAdorner.Left;
+            Double lineCenterY = presenterInAdorner.Top + (presenterInAdorner.Height / 2);
+
+            // The line X should be within the presenter's horizontal range.
+            lineX.ShouldBeInRange(
+                presenterInAdorner.Left,
+                presenterInAdorner.Right,
+                $"Line X ({lineX}) should be within presenter range [{presenterInAdorner.Left}, {presenterInAdorner.Right}].");
+
+            // The line Y center should be within the presenter's vertical range.
+            lineCenterY.ShouldBeInRange(
+                presenterInAdorner.Top,
+                presenterInAdorner.Bottom,
+                $"Line center Y ({lineCenterY}) should be within presenter range [{presenterInAdorner.Top}, {presenterInAdorner.Bottom}].");
         }
 
         [AvaloniaFact]
