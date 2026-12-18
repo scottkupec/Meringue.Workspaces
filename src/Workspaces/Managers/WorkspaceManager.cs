@@ -650,6 +650,12 @@ namespace Meringue.Workspaces.Managers
             ArgumentNullException.ThrowIfNull(window);
 
             List<WindowPaneViewModel> items = [.. window.Tabs];
+
+            if (items.Any(item => item.DisableClose))
+            {
+                return false;
+            }
+
             Workspaces.Events.WindowClosingEventArgs closingArgs = new(window);
             this.OnWindowClosing(closingArgs);
 
