@@ -23,33 +23,27 @@ namespace Meringue.Workspaces.Controls
     /// </remarks>
     public class Workspace : Canvas
     {
-        /// <summary>
-        /// Defines the style property for the <see cref="Windows"/> member.
-        /// </summary>
+        /// <summary>Defines the style property for the <see cref="Windows"/> member.</summary>
         public static readonly StyledProperty<IReadOnlyList<WorkspaceWindowViewModel>> WindowsProperty =
             AvaloniaProperty.Register<Workspace, IReadOnlyList<WorkspaceWindowViewModel>>(nameof(Windows));
-
-        /// <summary>Maps each window view model to its <see cref="WorkspaceWindow"/> control.</summary>
-        private readonly Dictionary<WorkspaceWindowViewModel, WorkspaceWindow> windowControls = [];
 
         /// <summary>Tracks windows whose <see cref="INotifyPropertyChanged.PropertyChanged"/> event is subscribed.</summary>
         private readonly HashSet<WorkspaceWindowViewModel> subscribedWindows = [];
 
+        /// <summary>Maps each window view model to its <see cref="WorkspaceWindow"/> control.</summary>
+        private readonly Dictionary<WorkspaceWindowViewModel, WorkspaceWindow> windowControls = [];
+
         /// <summary>The <see cref="Windows"/> collection currently subscribed to.</summary>
         private IReadOnlyList<WorkspaceWindowViewModel>? currentWindows;
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="Workspace"/> class.
-        /// </summary>
+        /// <summary>Initializes a new instance of the <see cref="Workspace"/> class.</summary>
         public Workspace()
         {
             _ = this.GetObservable(WindowsProperty).Subscribe(this.OnWindowsChanged);
             this.Windows = new ObservableCollection<WorkspaceWindowViewModel>();
         }
 
-        /// <summary>
-        /// Gets or sets the collection of window view models displayed on the canvas.
-        /// </summary>
+        /// <summary>Gets or sets the collection of window view models displayed on the canvas.</summary>
         /// <remarks>
         /// Adding or removing a <see cref="WorkspaceWindowViewModel"/> adds or removes the corresponding
         /// <see cref="WorkspaceWindow"/>. Setting the property replaces the displayed windows with the
@@ -87,80 +81,7 @@ namespace Meringue.Workspaces.Controls
             }
         }
 
-        /// <summary>
-        /// Handles a change to the <see cref="Windows"/> collection reference, resubscribing and
-        /// re-syncing the displayed <see cref="WorkspaceWindow"/> controls.
-        /// </summary>
-        /// <param name="value">The new collection.</param>
-        private void OnWindowsChanged(IReadOnlyList<WorkspaceWindowViewModel>? value)
-        {
-            if (value is null)
-            {
-                return;
-            }
-
-            if (ReferenceEquals(this.currentWindows, value))
-            {
-                return;
-            }
-
-            if (this.currentWindows is INotifyCollectionChanged currentNotify)
-            {
-                currentNotify.CollectionChanged -= this.OnWindowsCollectionChanged;
-            }
-
-            List<WorkspaceWindowViewModel> existing = [.. this.subscribedWindows];
-            foreach (WorkspaceWindowViewModel window in existing)
-            {
-                this.RemoveWindow(window, unsubscribe: true);
-            }
-
-            this.currentWindows = value;
-
-            if (value is INotifyCollectionChanged newNotify)
-            {
-                newNotify.CollectionChanged += this.OnWindowsCollectionChanged;
-            }
-
-            foreach (WorkspaceWindowViewModel window in value)
-            {
-                this.AddWindow(window);
-            }
-        }
-
-        /// <summary>
-        /// Handles additions and removals in the <see cref="Windows"/> collection.
-        /// </summary>
-        /// <param name="sender">The collection.</param>
-        /// <param name="e">The <see cref="NotifyCollectionChangedEventArgs"/>.</param>
-        private void OnWindowsCollectionChanged(Object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            if (e.OldItems is not null)
-            {
-                foreach (Object item in e.OldItems)
-                {
-                    if (item is WorkspaceWindowViewModel window)
-                    {
-                        this.RemoveWindow(window, unsubscribe: true);
-                    }
-                }
-            }
-
-            if (e.NewItems is not null)
-            {
-                foreach (Object item in e.NewItems)
-                {
-                    if (item is WorkspaceWindowViewModel window)
-                    {
-                        this.AddWindow(window);
-                    }
-                }
-            }
-        }
-
-        /// <summary>
-        /// Creates and adds a <see cref="WorkspaceWindow"/> for the given view model.
-        /// </summary>
+        /// <summary>Creates and adds a <see cref="WorkspaceWindow"/> for the given view model.</summary>
         /// <param name="window">The window view model to display.</param>
         /// <remarks>
         /// Floating windows are hosted in their own OS window and are not rendered on this canvas,
@@ -192,41 +113,92 @@ namespace Meringue.Workspaces.Controls
         }
 
         /// <summary>
-        /// Removes the <see cref="WorkspaceWindow"/> for the given view model.
+        /// Forces the compositor to repaint the canvas in the new z-order after a <see cref="WorkspaceWindowViewModel.ZIndex"/> change.
         /// </summary>
-        /// <param name="window">The window view model to remove.</param>
-        /// <param name="unsubscribe">
-        /// <c>true</c> to also unsubscribe from the window's
-        /// <see cref="INotifyPropertyChanged.PropertyChanged"/> event; otherwise, the subscription
-        /// is kept so that a later change to the floating flag is still detected.
-        /// </param>
-        private void RemoveWindow(WorkspaceWindowViewModel window, Boolean unsubscribe)
+        /// <param name="window">The view model of the window whose z-order changed.</param>
+        /// <param name="control">The <see cref="WorkspaceWindow"/> whose z-order changed.</param>
+        /// <returns>A <see cref="Task"/> that completes when the opacity has been restored.</returns>
+        /// <remarks>
+        /// Workaround for Avalonia issue #21277: a runtime ZIndex change reorders the parent's
+        /// composition children but does not mark the reordered region dirty, so the canvas keeps
+        /// displaying the previous stacking order until an unrelated change (such as a drag)
+        /// invalidates it. Nudging the opacity marks the visual dirty for the compositor; the
+        /// canonical layout is re-applied on a later frame, and the 0.999 factor is imperceptible.
+        /// </remarks>
+        private async Task ForceZOrderRedrawAsync(WorkspaceWindowViewModel window, WorkspaceWindow control)
         {
-            if (this.windowControls.TryGetValue(window, out WorkspaceWindow? control))
-            {
-                // Discarded template instances are still bound to shared view models, and their
-                // ContentPresenters hold logical parenting claims on any hosted item content
-                // (for example, a control set on a WorkspaceWindowViewModel). In Avalonia 12 a
-                // control's logical parent is only ever assigned while the control has no
-                // parent, so a stale host will prevent live hosts from reparenting the control.
-                // Reparenting a control whose logical parent chain is broken or orphaned makes
-                // implicit theme lookup fail for the entire subtree, so all stale logical host
-                // claims are released before the control is discarded.
-                Workspace.ClearDataContexts(control);
+            control.Opacity *= 0.999;
 
-                _ = this.Children.Remove(control);
-                _ = this.windowControls.Remove(window);
-            }
+            await Task.Delay(50).ConfigureAwait(false);
 
-            if (unsubscribe && this.subscribedWindows.Remove(window))
-            {
-                window.PropertyChanged -= this.OnWindowViewModelPropertyChanged;
-            }
+            this.Dispatcher.Invoke(() => this.PositionWindow(window, control));
         }
 
         /// <summary>
-        /// Repositions a window when its view model raises a property change.
+        /// Handles a change to the <see cref="Windows"/> collection reference, resubscribing and
+        /// re-syncing the displayed <see cref="WorkspaceWindow"/> controls.
         /// </summary>
+        /// <param name="value">The new collection.</param>
+        private void OnWindowsChanged(IReadOnlyList<WorkspaceWindowViewModel>? value)
+        {
+            if (value is null || ReferenceEquals(this.currentWindows, value))
+            {
+                return;
+            }
+
+            if (this.currentWindows is INotifyCollectionChanged currentNotify)
+            {
+                currentNotify.CollectionChanged -= this.OnWindowsCollectionChanged;
+            }
+
+            List<WorkspaceWindowViewModel> existing = [.. this.subscribedWindows];
+            foreach (WorkspaceWindowViewModel window in existing)
+            {
+                this.RemoveWindow(window, unsubscribe: true);
+            }
+
+            this.currentWindows = value;
+
+            if (value is INotifyCollectionChanged newNotify)
+            {
+                newNotify.CollectionChanged += this.OnWindowsCollectionChanged;
+            }
+
+            foreach (WorkspaceWindowViewModel window in value)
+            {
+                this.AddWindow(window);
+            }
+        }
+
+        /// <summary>Handles additions and removals in the <see cref="Windows"/> collection.</summary>
+        /// <param name="sender">The collection.</param>
+        /// <param name="e">The <see cref="NotifyCollectionChangedEventArgs"/>.</param>
+        private void OnWindowsCollectionChanged(Object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (e.OldItems is not null)
+            {
+                foreach (Object item in e.OldItems)
+                {
+                    if (item is WorkspaceWindowViewModel window)
+                    {
+                        this.RemoveWindow(window, unsubscribe: true);
+                    }
+                }
+            }
+
+            if (e.NewItems is not null)
+            {
+                foreach (Object item in e.NewItems)
+                {
+                    if (item is WorkspaceWindowViewModel window)
+                    {
+                        this.AddWindow(window);
+                    }
+                }
+            }
+        }
+
+        /// <summary>Repositions a window when its view model raises a property change.</summary>
         /// <param name="sender">The view model that changed.</param>
         /// <param name="e">The <see cref="PropertyChangedEventArgs"/>.</param>
         private void OnWindowViewModelPropertyChanged(Object? sender, PropertyChangedEventArgs e)
@@ -264,31 +236,7 @@ namespace Meringue.Workspaces.Controls
             }
         }
 
-        /// <summary>
-        /// Forces the compositor to repaint the canvas in the new z-order after a <see cref="WorkspaceWindowViewModel.ZIndex"/> change.
-        /// </summary>
-        /// <param name="window">The view model of the window whose z-order changed.</param>
-        /// <param name="control">The <see cref="WorkspaceWindow"/> whose z-order changed.</param>
-        /// <returns>A <see cref="Task"/> that completes when the opacity has been restored.</returns>
-        /// <remarks>
-        /// Workaround for Avalonia issue #21277: a runtime ZIndex change reorders the parent's
-        /// composition children but does not mark the reordered region dirty, so the canvas keeps
-        /// displaying the previous stacking order until an unrelated change (such as a drag)
-        /// invalidates it. Nudging the opacity marks the visual dirty for the compositor; the
-        /// canonical layout is re-applied on a later frame, and the 0.999 factor is imperceptible.
-        /// </remarks>
-        private async Task ForceZOrderRedrawAsync(WorkspaceWindowViewModel window, WorkspaceWindow control)
-        {
-            control.Opacity *= 0.999;
-
-            await Task.Delay(50).ConfigureAwait(false);
-
-            this.Dispatcher.Invoke(() => this.PositionWindow(window, control));
-        }
-
-        /// <summary>
-        /// Applies the view model's workspace-relative bounds to the control's pixel layout.
-        /// </summary>
+        /// <summary>Applies the view model's workspace-relative bounds to the control's pixel layout.</summary>
         /// <param name="window">The window view model.</param>
         /// <param name="control">The <see cref="WorkspaceWindow"/> to position.</param>
         private void PositionWindow(WorkspaceWindowViewModel window, WorkspaceWindow control)
@@ -314,6 +262,37 @@ namespace Meringue.Workspaces.Controls
                     && resource is Double opacity
                     ? opacity
                     : 0.7;
+        }
+
+        /// <summary>Removes the <see cref="WorkspaceWindow"/> for the given view model.</summary>
+        /// <param name="window">The window view model to remove.</param>
+        /// <param name="unsubscribe">
+        /// <c>true</c> to also unsubscribe from the window's
+        /// <see cref="INotifyPropertyChanged.PropertyChanged"/> event; otherwise, the subscription
+        /// is kept so that a later change to the floating flag is still detected.
+        /// </param>
+        private void RemoveWindow(WorkspaceWindowViewModel window, Boolean unsubscribe)
+        {
+            if (this.windowControls.TryGetValue(window, out WorkspaceWindow? control))
+            {
+                // Discarded template instances are still bound to shared view models, and their
+                // ContentPresenters hold logical parenting claims on any hosted item content
+                // (for example, a control set on a WorkspaceWindowViewModel). In Avalonia 12 a
+                // control's logical parent is only ever assigned while the control has no
+                // parent, so a stale host will prevent live hosts from reparenting the control.
+                // Reparenting a control whose logical parent chain is broken or orphaned makes
+                // implicit theme lookup fail for the entire subtree, so all stale logical host
+                // claims are released before the control is discarded.
+                Workspace.ClearDataContexts(control);
+
+                _ = this.Children.Remove(control);
+                _ = this.windowControls.Remove(window);
+            }
+
+            if (unsubscribe && this.subscribedWindows.Remove(window))
+            {
+                window.PropertyChanged -= this.OnWindowViewModelPropertyChanged;
+            }
         }
     }
 }

@@ -39,9 +39,7 @@ namespace Meringue.Workspaces.Controls
             set => this.SetValue(ManagerProperty, value);
         }
 
-        /// <summary>
-        /// Gets the current pixel size of the primary workspace canvas.
-        /// </summary>
+        /// <summary>Gets the current pixel size of the primary workspace canvas.</summary>
         /// <returns>
         /// The canvas size, or <see cref="Size"/>.Empty if the canvas has not been created yet.
         /// </returns>

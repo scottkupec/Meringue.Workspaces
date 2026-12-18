@@ -20,9 +20,7 @@ namespace Meringue.Workspaces.Controls
     /// </summary>
     public class TabPanel : TabControl
     {
-        /// <summary>
-        /// Defines the style property for the <see cref="ShouldShowTaskbar"/> member.
-        /// </summary>
+        /// <summary>Defines the style property for the <see cref="ShouldShowTaskbar"/> member.</summary>
         public static readonly StyledProperty<Boolean> ShouldShowTaskbarProperty =
             AvaloniaProperty.Register<TabPanel, Boolean>(nameof(ShouldShowTaskbar));
 
@@ -53,8 +51,7 @@ namespace Meringue.Workspaces.Controls
         }
 
         /// <summary>
-        /// Gets or sets a value indicating whether the corresponding <see cref="TabStrip"/> should
-        /// be displayed.
+        /// Gets or sets a value indicating whether the corresponding <see cref="TabStrip"/> should be displayed.
         /// </summary>
         public Boolean ShouldShowTaskbar
         {
@@ -68,9 +65,7 @@ namespace Meringue.Workspaces.Controls
         /// </summary>
         private static TabPanel? LastPanelOver { get; set; }
 
-        /// <summary>
-        /// Gets or sets the collection of items currently subscribed to.
-        /// </summary>
+        /// <summary>Gets or sets the collection of items currently subscribed to.</summary>
         private INotifyCollectionChanged? CurrentItemsCollection { get; set; }
 
         /// <summary>Gets or sets the <see cref="DragContext"/> for a pointer press that may become a drag.</summary>
@@ -338,10 +333,10 @@ namespace Meringue.Workspaces.Controls
             /// <param name="eventArgs">The pointer pressed event args captured at drag start.</param>
             public DragContext(TabItem sourceTab, Point startPoint, PointerPressedEventArgs eventArgs)
             {
-                this.SourceTab = sourceTab;
-                this.StartPoint = startPoint;
                 this.EventArgs = eventArgs;
                 this.IsDragging = false;
+                this.SourceTab = sourceTab;
+                this.StartPoint = startPoint;
             }
 
             /// <summary>Gets the pointer pressed event args captured at drag start.</summary>
@@ -384,11 +379,11 @@ namespace Meringue.Workspaces.Controls
             /// <summary>Gets the index of the tab under the pointer, if applicable.</summary>
             public Int32? DropIndex { get; private set; }
 
-            /// <summary>Gets the target window where the dragged tab may be dropped.</summary>
-            public WorkspaceWindowViewModel? TargetWindow { get; }
-
             /// <summary>Gets a value indicating whether the drag operation is valid and actionable.</summary>
             public Boolean IsValid => this.DraggedTab != null && this.TargetWindow != null;
+
+            /// <summary>Gets the target window where the dragged tab may be dropped.</summary>
+            public WorkspaceWindowViewModel? TargetWindow { get; }
 
             /// <summary>
             /// Gets the parent <see cref="TabPanel"/> that initiated the drag operation.

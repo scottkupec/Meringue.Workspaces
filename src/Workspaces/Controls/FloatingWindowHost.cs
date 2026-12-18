@@ -5,9 +5,7 @@ using Avalonia.Data;
 
 namespace Meringue.Workspaces.Controls
 {
-    /// <summary>
-    /// A borderless window used to host a floated <see cref="WorkspaceWindow"/>.
-    /// </summary>
+    /// <summary>A borderless window used to host a floated <see cref="WorkspaceWindow"/>.</summary>
     /// <remarks>
     /// A window subclass is used because the <see cref="WindowBase.Owner"/> property's setter is
     /// not publicly settable in Avalonia 12 so owned windows can only be created through a sub-class.

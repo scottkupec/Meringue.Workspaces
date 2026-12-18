@@ -15,9 +15,7 @@ using Meringue.Workspaces.ViewModels;
 
 namespace Meringue.Workspaces.Controls
 {
-    /// <summary>
-    /// A window on the workspace canvas: a titled, movable, resizable tab panel.
-    /// </summary>
+    /// <summary>A window on the workspace canvas: a titled, movable, resizable tab panel.</summary>
     /// <remarks>
     /// The <see cref="WorkspaceWindowViewModel"/> is expected to be the DataContext.
     /// Geometry is expressed in workspace-relative coordinates (fractions of the canvas); this
@@ -25,21 +23,26 @@ namespace Meringue.Workspaces.Controls
     /// </remarks>
     public class WorkspaceWindow : TemplatedControl
     {
-        /// <summary>
-        /// The minimum workspace-relative size a window can be resized to.
-        /// </summary>
-        private const Double MinimumRelativeSize = 0.1;
-
-        /// <summary>
-        /// The minimum pixel size a floated window can be resized to.
-        /// </summary>
+        /// <summary>The minimum pixel size a floated window can be resized to.</summary>
         private const Double MinimumFloatingSize = 100;
+
+        /// <summary>The minimum workspace-relative size a window can be resized to.</summary>
+        private const Double MinimumRelativeSize = 0.1;
 
         /// <summary>
         /// The minimum pixel distance a title bar drag must travel before a drop on another
         /// window's title bar is treated as a stack request rather than a simple click.
         /// </summary>
         private const Double StackDropMinimumDragDistance = 4;
+
+        /// <summary>The <see cref="WorkspaceWindowViewModel"/> currently bound, if any.</summary>
+        private WorkspaceWindowViewModel? boundWindow;
+
+        /// <summary>
+        /// The stable coordinate space used to measure drag deltas. Measuring in the window's own
+        /// space would move with the window and cause the drag to oscillate.
+        /// </summary>
+        private Visual? dragCoordinateSpace;
 
         /// <summary>The current drag operation, if any.</summary>
         private DragMode dragMode = DragMode.None;
@@ -50,14 +53,11 @@ namespace Meringue.Workspaces.Controls
         /// <summary>The pointer's screen position at the start of the current drag.</summary>
         private PixelPoint dragStartScreenPoint;
 
-        /// <summary>
-        /// The stable coordinate space used to measure drag deltas. Measuring in the window's own
-        /// space would move with the window and cause the drag to oscillate.
-        /// </summary>
-        private Visual? dragCoordinateSpace;
-
         /// <summary>The workspace-relative bounds captured at the start of the current drag.</summary>
         private Rect dragStartBounds;
+
+        /// <summary>The pointer's screen position at the start of the current floating drag.</summary>
+        private PixelPoint floatingStartPointerScreen;
 
         /// <summary>The floating window's position at the start of the current drag, when floating.</summary>
         private PixelPoint floatingStartPosition;
@@ -65,14 +65,8 @@ namespace Meringue.Workspaces.Controls
         /// <summary>The floating window's size at the start of the current drag, when floating.</summary>
         private Size floatingStartSize;
 
-        /// <summary>The pointer's screen position at the start of the current floating drag.</summary>
-        private PixelPoint floatingStartPointerScreen;
-
         /// <summary>The edge being dragged during a resize.</summary>
         private ResizeEdge resizeEdge = ResizeEdge.None;
-
-        /// <summary>The <see cref="WorkspaceWindowViewModel"/> currently bound, if any.</summary>
-        private WorkspaceWindowViewModel? boundWindow;
 
         /// <summary>The template name scope, available once the template is applied.</summary>
         private INameScope? templateNameScope;
@@ -156,13 +150,13 @@ namespace Meringue.Workspaces.Controls
             }
 
             this.AttachResizeGrip(e.NameScope, "PART_ResizeN", ResizeEdge.North);
-            this.AttachResizeGrip(e.NameScope, "PART_ResizeS", ResizeEdge.South);
-            this.AttachResizeGrip(e.NameScope, "PART_ResizeE", ResizeEdge.East);
-            this.AttachResizeGrip(e.NameScope, "PART_ResizeW", ResizeEdge.West);
             this.AttachResizeGrip(e.NameScope, "PART_ResizeNE", ResizeEdge.NorthEast);
-            this.AttachResizeGrip(e.NameScope, "PART_ResizeNW", ResizeEdge.NorthWest);
+            this.AttachResizeGrip(e.NameScope, "PART_ResizeE", ResizeEdge.East);
             this.AttachResizeGrip(e.NameScope, "PART_ResizeSE", ResizeEdge.SouthEast);
+            this.AttachResizeGrip(e.NameScope, "PART_ResizeS", ResizeEdge.South);
             this.AttachResizeGrip(e.NameScope, "PART_ResizeSW", ResizeEdge.SouthWest);
+            this.AttachResizeGrip(e.NameScope, "PART_ResizeW", ResizeEdge.West);
+            this.AttachResizeGrip(e.NameScope, "PART_ResizeNW", ResizeEdge.NorthWest);
 
             if (this.DataContext is WorkspaceWindowViewModel window)
             {
@@ -184,6 +178,14 @@ namespace Meringue.Workspaces.Controls
         }
 
         /// <inheritdoc/>
+        protected override void OnPointerMoved(PointerEventArgs e)
+        {
+            ArgumentNullException.ThrowIfNull(e);
+            base.OnPointerMoved(e);
+            this.OnDragPointerMoved(e);
+        }
+
+        /// <inheritdoc/>
         protected override void OnPointerPressed(PointerPressedEventArgs e)
         {
             ArgumentNullException.ThrowIfNull(e);
@@ -197,35 +199,12 @@ namespace Meringue.Workspaces.Controls
         }
 
         /// <inheritdoc/>
-        protected override void OnPointerMoved(PointerEventArgs e)
-        {
-            ArgumentNullException.ThrowIfNull(e);
-            base.OnPointerMoved(e);
-
-            this.OnDragPointerMoved(e);
-        }
-
-        /// <inheritdoc/>
         protected override void OnPointerReleased(PointerReleasedEventArgs e)
         {
             ArgumentNullException.ThrowIfNull(e);
             base.OnPointerReleased(e);
 
             this.OnDragPointerReleased(e);
-        }
-
-        /// <summary>
-        /// Clamps <paramref name="value"/> to the inclusive range [<paramref name="min"/>, <paramref name="max"/>].
-        /// </summary>
-        /// <param name="value">The value to clamp.</param>
-        /// <param name="min">The minimum allowed value.</param>
-        /// <param name="max">The maximum allowed value.</param>
-        /// <returns>The clamped value.</returns>
-        private static Double Clamp(Double value, Double min, Double max)
-        {
-            return max < min
-                ? min
-                : Math.Max(min, Math.Min(max, value));
         }
 
         /// <summary>
@@ -249,9 +228,7 @@ namespace Meringue.Workspaces.Controls
         /// descendants so that any of them can serve as the innermost drop target.
         /// </summary>
         /// <param name="root">The root control to mark as a drop target.</param>
-#pragma warning disable SA1204 // Static members should appear before non-static members
         private static void SetAllowDropRecursive(Control root)
-#pragma warning restore SA1204 // Static members should appear before non-static members
         {
             DragDrop.SetAllowDrop(root, true);
             foreach (Visual child in root.GetVisualDescendants())
@@ -263,22 +240,10 @@ namespace Meringue.Workspaces.Controls
             }
         }
 
-        /// <summary>
-        /// Brings the window to the front and raises the activate request.
-        /// </summary>
-        private void Activate()
-        {
-            if (this.boundWindow is null)
-            {
-                return;
-            }
+        /// <summary>Brings the window to the front and raises the activate request.</summary>
+        private void Activate() => this.boundWindow?.RequestActivate();
 
-            this.boundWindow.RequestActivate();
-        }
-
-        /// <summary>
-        /// Applies a drag delta to a floating window, moving or resizing the OS window.
-        /// </summary>
+        /// <summary>Applies a drag delta to a floating window, moving or resizing the OS window.</summary>
         /// <param name="window">The floating OS window.</param>
         /// <param name="deltaX">The horizontal drag delta in pixels.</param>
         /// <param name="deltaY">The vertical drag delta in pixels.</param>
@@ -296,9 +261,7 @@ namespace Meringue.Workspaces.Controls
             }
         }
 
-        /// <summary>
-        /// Applies a resize drag delta to a floating window, adjusting the OS window's size and position.
-        /// </summary>
+        /// <summary>Applies a resize drag delta to a floating window, adjusting the OS window's size and position.</summary>
         /// <param name="window">The floating OS window.</param>
         /// <param name="deltaX">The horizontal drag delta in pixels.</param>
         /// <param name="deltaY">The vertical drag delta in pixels.</param>
@@ -368,9 +331,7 @@ namespace Meringue.Workspaces.Controls
             window.Position = new PixelPoint((Int32)Math.Round(x), (Int32)Math.Round(y));
         }
 
-        /// <summary>
-        /// Raises the move request and applies it to the view model unless cancelled.
-        /// </summary>
+        /// <summary>Raises the move request and applies it to the view model unless cancelled.</summary>
         /// <param name="x">The requested workspace-relative X.</param>
         /// <param name="y">The requested workspace-relative Y.</param>
         private void ApplyMove(Double x, Double y)
@@ -385,9 +346,7 @@ namespace Meringue.Workspaces.Controls
             }
         }
 
-        /// <summary>
-        /// Raises the resize request and applies it to the view model unless cancelled.
-        /// </summary>
+        /// <summary>Raises the resize request and applies it to the view model unless cancelled.</summary>
         /// <param name="relativeDeltaX">The workspace-relative horizontal delta of the drag.</param>
         /// <param name="relativeDeltaY">The workspace-relative vertical delta of the drag.</param>
         private void ApplyResize(Double relativeDeltaX, Double relativeDeltaY)
@@ -402,45 +361,45 @@ namespace Meringue.Workspaces.Controls
             switch (this.resizeEdge)
             {
                 case ResizeEdge.North:
-                    y = Clamp(y + relativeDeltaY, 0, start.Y + start.Height - MinimumRelativeSize);
+                    y = Math.Clamp(y + relativeDeltaY, 0, start.Y + start.Height - MinimumRelativeSize);
                     height = start.Y + start.Height - y;
                     break;
 
                 case ResizeEdge.South:
-                    height = Clamp(height + relativeDeltaY, MinimumRelativeSize, 1 - start.Y);
+                    height = Math.Clamp(height + relativeDeltaY, MinimumRelativeSize, 1 - start.Y);
                     break;
 
                 case ResizeEdge.East:
-                    width = Clamp(width + relativeDeltaX, MinimumRelativeSize, 1 - start.X);
+                    width = Math.Clamp(width + relativeDeltaX, MinimumRelativeSize, 1 - start.X);
                     break;
 
                 case ResizeEdge.West:
-                    x = Clamp(x + relativeDeltaX, 0, start.X + start.Width - MinimumRelativeSize);
+                    x = Math.Clamp(x + relativeDeltaX, 0, start.X + start.Width - MinimumRelativeSize);
                     width = start.X + start.Width - x;
                     break;
 
                 case ResizeEdge.NorthEast:
-                    y = Clamp(y + relativeDeltaY, 0, start.Y + start.Height - MinimumRelativeSize);
+                    y = Math.Clamp(y + relativeDeltaY, 0, start.Y + start.Height - MinimumRelativeSize);
                     height = start.Y + start.Height - y;
-                    width = Clamp(width + relativeDeltaX, MinimumRelativeSize, 1 - start.X);
+                    width = Math.Clamp(width + relativeDeltaX, MinimumRelativeSize, 1 - start.X);
                     break;
 
                 case ResizeEdge.NorthWest:
-                    x = Clamp(x + relativeDeltaX, 0, start.X + start.Width - MinimumRelativeSize);
+                    x = Math.Clamp(x + relativeDeltaX, 0, start.X + start.Width - MinimumRelativeSize);
                     width = start.X + start.Width - x;
-                    y = Clamp(y + relativeDeltaY, 0, start.Y + start.Height - MinimumRelativeSize);
+                    y = Math.Clamp(y + relativeDeltaY, 0, start.Y + start.Height - MinimumRelativeSize);
                     height = start.Y + start.Height - y;
                     break;
 
                 case ResizeEdge.SouthEast:
-                    width = Clamp(width + relativeDeltaX, MinimumRelativeSize, 1 - start.X);
-                    height = Clamp(height + relativeDeltaY, MinimumRelativeSize, 1 - start.Y);
+                    width = Math.Clamp(width + relativeDeltaX, MinimumRelativeSize, 1 - start.X);
+                    height = Math.Clamp(height + relativeDeltaY, MinimumRelativeSize, 1 - start.Y);
                     break;
 
                 case ResizeEdge.SouthWest:
-                    x = Clamp(x + relativeDeltaX, 0, start.X + start.Width - MinimumRelativeSize);
+                    x = Math.Clamp(x + relativeDeltaX, 0, start.X + start.Width - MinimumRelativeSize);
                     width = start.X + start.Width - x;
-                    height = Clamp(height + relativeDeltaY, MinimumRelativeSize, 1 - start.Y);
+                    height = Math.Clamp(height + relativeDeltaY, MinimumRelativeSize, 1 - start.Y);
                     break;
 
                 case ResizeEdge.None:
@@ -456,9 +415,7 @@ namespace Meringue.Workspaces.Controls
             }
         }
 
-        /// <summary>
-        /// Attaches the drag handlers for a resize grip.
-        /// </summary>
+        /// <summary>Attaches the drag handlers for a resize grip.</summary>
         /// <param name="nameScope">The template name scope.</param>
         /// <param name="partName">The name of the grip part.</param>
         /// <param name="edge">The <see cref="ResizeEdge"/> the grip represents.</param>
@@ -472,8 +429,7 @@ namespace Meringue.Workspaces.Controls
         }
 
         /// <summary>
-        /// Attaches a context menu to the window's title bar that offers to float the
-        /// currently selected item.
+        /// Attaches a context menu to the window's title bar that offers to float the currently selected item.
         /// </summary>
         /// <param name="nameScope">The template name scope.</param>
         /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> bound to the current instance.</param>
@@ -484,10 +440,8 @@ namespace Meringue.Workspaces.Controls
                 return;
             }
 
-            MenuItem floatItem = new()
-            {
-                Header = "Detach",
-            };
+            MenuItem floatItem = new() { Header = "Detach" };
+
             floatItem.Click += (_, _) =>
             {
                 // Floating an item that is already in a floating window is not useful.
@@ -504,10 +458,8 @@ namespace Meringue.Workspaces.Controls
                 }
             };
 
-            MenuItem attachItem = new()
-            {
-                Header = "Attach",
-            };
+            MenuItem attachItem = new() { Header = "Attach" };
+
             attachItem.Click += (_, _) =>
             {
                 // Attaching only makes sense for a window that is currently floated.
@@ -525,9 +477,7 @@ namespace Meringue.Workspaces.Controls
             titleBar.ContextMenu = contextMenu;
         }
 
-        /// <summary>
-        /// Captures the pointer and records the starting state for a drag.
-        /// </summary>
+        /// <summary>Captures the pointer and records the starting state for a drag.</summary>
         /// <param name="mode">The <see cref="DragMode"/> being started.</param>
         /// <param name="e">The <see cref="PointerPressedEventArgs"/> that started the drag.</param>
         private void BeginDrag(DragMode mode, PointerPressedEventArgs e)
@@ -555,9 +505,7 @@ namespace Meringue.Workspaces.Controls
             e.Pointer.Capture(this);
         }
 
-        /// <summary>
-        /// Binds the window chrome buttons to the view model's request events.
-        /// </summary>
+        /// <summary>Binds the window chrome buttons to the view model's request events.</summary>
         /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to bind.</param>
         private void BindWindow(WorkspaceWindowViewModel window)
         {
@@ -610,9 +558,7 @@ namespace Meringue.Workspaces.Controls
             this.AttachTitleBarContextMenu(nameScope, window);
         }
 
-        /// <summary>
-        /// Finds the window whose title bar is under the specified screen point, if any.
-        /// </summary>
+        /// <summary>Finds the window whose title bar is under the specified screen point, if any.</summary>
         /// <remarks>
         /// When multiple windows' title bars contain the point, a window in a different
         /// top-level is preferred because it is physically on top of the current window.
@@ -671,10 +617,7 @@ namespace Meringue.Workspaces.Controls
         /// when hosted in the workspace canvas.
         /// </summary>
         /// <returns>The floating <see cref="FloatingWindowHost"/>, or <c>null</c> if not floating.</returns>
-        private FloatingWindowHost? GetFloatingWindow()
-        {
-            return TopLevel.GetTopLevel(this) as FloatingWindowHost;
-        }
+        private FloatingWindowHost? GetFloatingWindow() => TopLevel.GetTopLevel(this) as FloatingWindowHost;
 
         /// <summary>
         /// Computes the pixel scale of the canvas from the window's rendered size and relative bounds.
@@ -695,9 +638,7 @@ namespace Meringue.Workspaces.Controls
             return (scaleWidth, scaleHeight);
         }
 
-        /// <summary>
-        /// Gets the screen-space bounds of the current instance's title bar.
-        /// </summary>
+        /// <summary>Gets the screen-space bounds of the current instance's title bar.</summary>
         /// <returns>The title bar bounds in screen coordinates, or <c>null</c> if the title bar is not available.</returns>
         private Rect? GetTitleBarScreenRect()
         {
@@ -760,9 +701,7 @@ namespace Meringue.Workspaces.Controls
             }
         }
 
-        /// <summary>
-        /// Applies the in-progress drag to the view model.
-        /// </summary>
+        /// <summary>Applies the in-progress drag to the view model.</summary>
         /// <param name="e">The <see cref="PointerEventArgs"/>.</param>
         private void OnDragPointerMoved(PointerEventArgs e)
         {
@@ -790,11 +729,11 @@ namespace Meringue.Workspaces.Controls
 
             if (this.dragMode == DragMode.Move)
             {
-                Double newX = Clamp(
+                Double newX = Math.Clamp(
                     this.dragStartBounds.X + relativeDeltaX,
                     0,
                     1 - this.boundWindow.Width);
-                Double newY = Clamp(
+                Double newY = Math.Clamp(
                     this.dragStartBounds.Y + relativeDeltaY,
                     0,
                     1 - this.boundWindow.Height);
@@ -807,9 +746,7 @@ namespace Meringue.Workspaces.Controls
             }
         }
 
-        /// <summary>
-        /// Ends the in-progress drag.
-        /// </summary>
+        /// <summary>Ends the in-progress drag.</summary>
         /// <param name="e">The <see cref="PointerReleasedEventArgs"/>.</param>
         private void OnDragPointerReleased(PointerReleasedEventArgs e)
         {
@@ -829,9 +766,7 @@ namespace Meringue.Workspaces.Controls
             e.Pointer.Capture(null);
         }
 
-        /// <summary>
-        /// Begins a resize drag when a resize grip is pressed.
-        /// </summary>
+        /// <summary>Begins a resize drag when a resize grip is pressed.</summary>
         /// <param name="sender">The resize grip control.</param>
         /// <param name="e">The <see cref="PointerPressedEventArgs"/>.</param>
         private void OnResizeGripPointerPressed(Object? sender, PointerPressedEventArgs e)
@@ -852,9 +787,7 @@ namespace Meringue.Workspaces.Controls
             e.Handled = true;
         }
 
-        /// <summary>
-        /// Handles a drag over the title bar so a dragged tab offers a move effect.
-        /// </summary>
+        /// <summary>Handles a drag over the title bar so a dragged tab offers a move effect.</summary>
         /// <param name="sender">The title bar control.</param>
         /// <param name="eventArgs">The <see cref="DragEventArgs"/> for the event.</param>
         private void OnTitleBarDragOver(Object? sender, DragEventArgs eventArgs)
@@ -867,8 +800,7 @@ namespace Meringue.Workspaces.Controls
         }
 
         /// <summary>
-        /// Handles a tab dropped on the title bar by moving the tab into this window,
-        /// selecting it, and activating the window.
+        /// Handles a tab dropped on the title bar by moving the tab into this window, selecting it, and activating the window.
         /// </summary>
         /// <param name="sender">The title bar control.</param>
         /// <param name="eventArgs">The <see cref="DragEventArgs"/> for the event.</param>
@@ -891,9 +823,7 @@ namespace Meringue.Workspaces.Controls
             eventArgs.Handled = true;
         }
 
-        /// <summary>
-        /// Begins a move drag when the title bar is pressed.
-        /// </summary>
+        /// <summary>Begins a move drag when the title bar is pressed.</summary>
         /// <param name="sender">The title bar control.</param>
         /// <param name="e">The <see cref="PointerPressedEventArgs"/>.</param>
         private void OnTitleBarPointerPressed(Object? sender, PointerPressedEventArgs e)
