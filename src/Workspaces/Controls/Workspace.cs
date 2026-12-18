@@ -206,7 +206,7 @@ namespace Meringue.Workspaces.Controls
             {
                 // Discarded template instances are still bound to shared view models, and their
                 // ContentPresenters hold logical parenting claims on any hosted item content
-                // (for example, a control set on a DockItemViewModel). In Avalonia 12 a
+                // (for example, a control set on a WorkspaceWindowViewModel). In Avalonia 12 a
                 // control's logical parent is only ever assigned while the control has no
                 // parent, so a stale host will prevent live hosts from reparenting the control.
                 // Reparenting a control whose logical parent chain is broken or orphaned makes
@@ -242,7 +242,7 @@ namespace Meringue.Workspaces.Controls
             {
                 if (window.Floating)
                 {
-                    // Keep the PropertyChanged subscription so docking back is detected.
+                    // Keep the PropertyChanged subscription so re-attaching is detected.
                     this.RemoveWindow(window, unsubscribe: false);
                 }
                 else

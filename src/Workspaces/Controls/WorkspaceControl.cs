@@ -9,8 +9,8 @@ using Meringue.Workspaces.Managers;
 namespace Meringue.Workspaces.Controls
 {
     /// <summary>
-    /// Root control that presents the dock workspace as its visual and contains a <see cref="WorkspaceManager"/>
-    /// to manage it along with any floating windows it creates.
+    /// Root control that presents the workspace as its visual and contains a <see cref="WorkspaceManager"/> to manage it
+    /// along with any floating windows it creates.
     /// </summary>
     public class WorkspaceControl : TemplatedControl
     {
@@ -33,7 +33,7 @@ namespace Meringue.Workspaces.Controls
         }
 
         /// <summary>
-        /// Gets or sets the <see cref="WorkspaceManager"/> used to manage the associated dock workspace.
+        /// Gets or sets the <see cref="WorkspaceManager"/> used to manage the associated workspace.
         /// </summary>
         public WorkspaceManager? Manager
         {

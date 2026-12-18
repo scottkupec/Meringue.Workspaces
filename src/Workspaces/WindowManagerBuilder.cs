@@ -8,7 +8,7 @@ using Meringue.Workspaces.ViewModels;
 namespace Meringue.Workspaces
 {
     /// <summary>
-    /// Provides helpers for constructing declarative dock layouts.
+    /// Provides helpers for constructing declarative window layouts.
     /// </summary>
     public static class WindowManagerBuilder
     {
@@ -27,13 +27,13 @@ namespace Meringue.Workspaces
         public static List<WindowPaneViewModel> Hidden(WindowPaneViewModel[] items) => [.. items];
 
         /// <summary>
-        /// Creates a dock item with the specified id and optional title and panel preference.
+        /// Creates a pane with the specified id and optional title and panel preference.
         /// </summary>
         /// <param name="context">The context (display content) for the item.</param>
         /// <param name="id">The id of the item.</param>
         /// <param name="title">Optional title.</param>
         /// <returns>A new <see cref="WindowPaneViewModel"/> instance.</returns>
-        public static WindowPaneViewModel Item(Object? context, String? id = null, String? title = null)
+        public static WindowPaneViewModel Pane(Object? context, String? id = null, String? title = null)
         {
             return new WindowPaneViewModel()
             {

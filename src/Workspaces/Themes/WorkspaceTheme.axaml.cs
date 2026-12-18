@@ -10,7 +10,7 @@ namespace Meringue.Workspaces.Themes
 {
     /// <summary>
     /// Theme file for the docking system that allows consumers to just use
-    ///     &lt;dock:WorkspaceTheme /&gt;
+    ///     &lt;meringue:WorkspaceTheme /&gt;
     /// in their App.axaml and get all of the necessary themes and data templates.
     /// </summary>
     public class WorkspaceTheme : Styles

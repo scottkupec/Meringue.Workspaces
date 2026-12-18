@@ -1,11 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <PackageId>Meringue.Workspaces</PackageId>  
-    <Version>0.1.4</Version>
+    <Version>0.0.1</Version>
 
     <Authors>Scott Kupec</Authors>
     <Copyright>Copyright © 2026 Scott Kupec</Copyright>    
-    <Description>A docking system for Avalonia.</Description>
+    <Description>A window management control for Avalonia.</Description>
 
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>    
     <NeutralLanguage>en-US</NeutralLanguage>
@@ -13,7 +13,7 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/scottkupec/Meringue.Workspaces</PackageProjectUrl>        
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageTags>avalonia;ui;docking;layout;panels</PackageTags>
+    <PackageTags>avalonia;ui;window management;layout;panels</PackageTags>
     <RepositoryUrl>$(PackageProjectUrl)</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
   </PropertyGroup>
@@ -62,12 +62,6 @@
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
     <None Include="meringue.png" Pack="true" PackagePath="\" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Compile Update="Themes\WorkspaceTheme.axaml.cs">
-      <DependentUpon>WorkspaceTheme.axaml</DependentUpon>
-    </Compile>
   </ItemGroup>
 
 </Project>

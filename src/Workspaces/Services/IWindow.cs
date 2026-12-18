@@ -7,7 +7,7 @@ using Avalonia.Controls;
 namespace Meringue.Workspaces.Services
 {
     /// <summary>
-    /// Represents a window in the docking system.
+    /// Represents a window - either in the workspace or hosted in an floating OS window.
     /// </summary>
     /// <remarks>
     /// Based on the necessary members of <see cref="Window"/> in order to abstract that away in tests.

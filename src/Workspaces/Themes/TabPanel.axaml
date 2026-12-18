@@ -15,7 +15,7 @@
             <ItemsPresenter
               Name="PART_ItemsPresenter"
               DockPanel.Dock="{TemplateBinding TabStripPlacement}"
-              IsVisible="{TemplateBinding ShouldShowTabStrip}" 
+              IsVisible="{TemplateBinding ShouldShowTaskbar}" 
               ItemsPanel="{TemplateBinding ItemsPanel}"/>
 
             <ContentPresenter

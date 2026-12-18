@@ -940,7 +940,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             window.ShouldNotBeNull("Sanity: the floated item should be in a window.");
             window.Floating.ShouldBeTrue("Sanity: the window should be floating.");
 
-            manager.DockWindow(window);
+            manager.AttachWindow(window);
             Dispatcher.UIThread.RunJobs();
 
             window.Floating.ShouldBeFalse("The window should no longer be floating after docking.");
@@ -965,7 +965,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             window.ShouldNotBeNull("Sanity: the item should be in a window.");
             window.Floating.ShouldBeTrue("Sanity: the window should be floating after the first float.");
 
-            manager.DockWindow(window);
+            manager.AttachWindow(window);
             Dispatcher.UIThread.RunJobs();
 
             window.Floating.ShouldBeFalse("The window should be docked after re-attach.");
@@ -1031,7 +1031,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             floatedItemWindow.Floating.ShouldBeTrue("Sanity: the floated window should be floating.");
 
             // Dock the floating window.
-            manager.DockWindow(floatedItemWindow);
+            manager.AttachWindow(floatedItemWindow);
             Dispatcher.UIThread.RunJobs();
 
             // The floated item should be in a new window, not merged into the existing tab stack.
@@ -1071,7 +1071,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             floatingWindow.Width = 600;
             floatingWindow.Height = 400;
 
-            manager.DockWindow(window);
+            manager.AttachWindow(window);
             Dispatcher.UIThread.RunJobs();
 
             window.Width.ShouldBe(0.5, "The docked window width should be the floating window's pixel width relative to the canvas width.");
@@ -1104,7 +1104,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             secondItemWindow.Floating.ShouldBeTrue("Sanity: the second window should be floating.");
 
-            manager.DockWindow(secondItemWindow);
+            manager.AttachWindow(secondItemWindow);
             Dispatcher.UIThread.RunJobs();
 
             Int32 maxOtherZIndex = manager.Windows

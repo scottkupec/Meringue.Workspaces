@@ -1,7 +1,6 @@
 ﻿<Window
   xmlns="https://github.com/avaloniaui"
-  xmlns:dock="clr-namespace:Meringue.Workspaces.Controls;assembly=Meringue.Workspaces"
-  xmlns:dockViewModels="clr-namespace:Meringue.Workspaces.ViewModels;assembly=Meringue.Workspaces"
+  xmlns:workspaces="clr-namespace:Meringue.Workspaces.Controls;assembly=Meringue.Workspaces"
   xmlns:viewModels="clr-namespace:LayoutMonitor.ViewModels"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   x:Class="LayoutMonitor.Windows.MainWindow"
@@ -14,6 +13,6 @@
       <Button Content="Add Item" Command="{Binding AddItemCommand}" Margin="4,0" />
     </StackPanel>
 
-    <dock:WorkspaceControl Manager="{Binding WorkspaceManager}" />
+    <workspaces:WorkspaceControl Manager="{Binding WorkspaceManager}" />
   </DockPanel>
 </Window>

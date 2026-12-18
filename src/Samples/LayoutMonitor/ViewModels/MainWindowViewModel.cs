@@ -32,7 +32,7 @@ namespace LayoutMonitor.ViewModels
         }
 
         /// <summary>
-        /// Gets the dock control manager.
+        /// Gets the workspace manager.
         /// </summary>
         public WorkspaceManager WorkspaceManager { get; }
 
@@ -44,10 +44,10 @@ namespace LayoutMonitor.ViewModels
         /// <summary>
         /// Builds the initial layout.
         /// </summary>
-        /// <returns>The dock control manager.</returns>
+        /// <returns>The workspace manager.</returns>
         private static WorkspaceManager BuildLayoutRoot()
         {
-            // Create the dock control manager.
+            // Create the workspace manager.
             WorkspaceManager layout = new();
 
             // Add an item to the left panel

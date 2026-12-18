@@ -7,7 +7,7 @@ using Meringue.Workspaces.ViewModels;
 namespace Meringue.Workspaces
 {
     /// <summary>
-    /// Context class for use with the docking controls.
+    /// Context class for use with the windows.
     /// </summary>
     /// CONSIDER: This should possibly be public. Developers may need to inspect current item state, in particular, for decision making.
     internal class WindowContext

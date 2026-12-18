@@ -651,7 +651,7 @@ namespace Meringue.Workspaces.Controls
             WorkspaceWindowViewModel? best = null;
             Int32 bestZIndex = Int32.MinValue;
 
-            foreach (WorkspaceWindow window in this.GetDockWindows())
+            foreach (WorkspaceWindow window in this.GetWorkspaceWindows())
             {
                 if (ReferenceEquals(window, this) || window.boundWindow is null)
                 {
@@ -705,7 +705,7 @@ namespace Meringue.Workspaces.Controls
         /// floating windows managed by the owning <see cref="WorkspaceControl"/>.
         /// </summary>
         /// <returns>An enumerable of the <see cref="WorkspaceWindow"/> instances found.</returns>
-        private IEnumerable<WorkspaceWindow> GetDockWindows()
+        private IEnumerable<WorkspaceWindow> GetWorkspaceWindows()
         {
             TopLevel? ownTopLevel = TopLevel.GetTopLevel(this);
 

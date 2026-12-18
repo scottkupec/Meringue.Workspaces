@@ -76,8 +76,6 @@ namespace Meringue.Workspaces.Services
         /// <summary>
         /// Shows all <see cref="IWindow"/>s associated with the current instance.
         /// </summary>
-        // TODO: Consider a refactor so this isn't needed.  It exists for when we're loading
-        //       a layout and the dock control hasn't yet been attached to the visual tree.
         public void ShowAll()
         {
             foreach (IWindow child in this.ChildWindows.ToList())

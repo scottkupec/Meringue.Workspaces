@@ -23,23 +23,23 @@ namespace HelloWorkspace.ViewModels
                     0.05,
                     0.4,
                     0.4,
-                    WindowManagerBuilder.Item(
+                    WindowManagerBuilder.Pane(
                         id: "hello-id",
                         title: "Hello Item",
                         context: new TextBlock { Text = "Hello", Margin = new Thickness(8) })),
                 WindowManagerBuilder.Window(
-                    "dock",
+                    "workspace",
                     0.5,
                     0.5,
                     0.4,
                     0.4,
-                    WindowManagerBuilder.Item(
+                    WindowManagerBuilder.Pane(
                         id: "workspace-id",
                         title: "Workspace Item",
                         context: new TextBlock { Text = "Workspace", Margin = new Thickness(8) })));
         }
 
-        /// <summary>Gets the <see cref="WorkspaceManager"/> managing the dock control instance.</summary>
+        /// <summary>Gets the <see cref="WorkspaceManager"/> managing the control instance.</summary>
         public WorkspaceManager WorkspaceManager { get; }
     }
 }

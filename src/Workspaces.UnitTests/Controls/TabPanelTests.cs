@@ -254,24 +254,24 @@ namespace Meringue.Workspaces.Controls.UnitTests
             items.Add(new WindowPaneViewModel());
             items.Add(new WindowPaneViewModel());
 
-            panel.ShouldShowTabStrip
-                .ShouldBeTrue($"{nameof(panel.ShouldShowTabStrip)} should be true after adding two items.");
+            panel.ShouldShowTaskbar
+                .ShouldBeTrue($"{nameof(panel.ShouldShowTaskbar)} should be true after adding two items.");
         }
 
         [AvaloniaFact]
-        public void ShouldShowTabStrip_IsFalseWhenNoItemsPresent()
+        public void ShouldShowTaskbar_IsFalseWhenNoItemsPresent()
         {
             TabPanel panel = new();
             ObservableCollection<Object> items = [];
 
             panel.ItemsSource = items;
 
-            panel.ShouldShowTabStrip
-                .ShouldBeFalse($"{nameof(panel.ShouldShowTabStrip)} should be false when no items are present.");
+            panel.ShouldShowTaskbar
+                .ShouldBeFalse($"{nameof(panel.ShouldShowTaskbar)} should be false when no items are present.");
         }
 
         [AvaloniaFact]
-        public void ShouldShowTabStrip_IsFalseWhenOneItemPresent()
+        public void ShouldShowTaskbar_IsFalseWhenOneItemPresent()
         {
             TabPanel panel = new();
             ObservableCollection<Object> items =
@@ -281,12 +281,12 @@ namespace Meringue.Workspaces.Controls.UnitTests
 
             panel.ItemsSource = items;
 
-            panel.ShouldShowTabStrip
-                .ShouldBeFalse($"{nameof(panel.ShouldShowTabStrip)} should be false when only one item is present.");
+            panel.ShouldShowTaskbar
+                .ShouldBeFalse($"{nameof(panel.ShouldShowTaskbar)} should be false when only one item is present.");
         }
 
         [AvaloniaFact]
-        public void ShouldShowTabStrip_IsTrueWhenTwoItemsPresent()
+        public void ShouldShowTaskbar_IsTrueWhenTwoItemsPresent()
         {
             TabPanel panel = new();
             ObservableCollection<Object> items =
@@ -297,8 +297,8 @@ namespace Meringue.Workspaces.Controls.UnitTests
 
             panel.ItemsSource = items;
 
-            panel.ShouldShowTabStrip
-                .ShouldBeTrue($"{nameof(panel.ShouldShowTabStrip)} should be true when two items are present.");
+            panel.ShouldShowTaskbar
+                .ShouldBeTrue($"{nameof(panel.ShouldShowTaskbar)} should be true when two items are present.");
         }
 
         /////// <summary>Support method for drag+drop tests.</summary>

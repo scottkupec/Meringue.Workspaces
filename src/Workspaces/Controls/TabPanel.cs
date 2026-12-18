@@ -16,16 +16,16 @@ using Meringue.Workspaces.ViewModels;
 namespace Meringue.Workspaces.Controls
 {
     /// <summary>
-    /// A specialized <see cref="TabControl"/> for use with docking.
+    /// A specialized <see cref="TabControl"/> for stacking <see cref="WindowPane"/>s in <see cref="WorkspaceWindow"/>s.
     /// </summary>
     public class TabPanel : TabControl
     {
         /// <summary>
-        /// Defines the style property for the <see cref="ShouldShowTabStrip"/> member.
+        /// Defines the style property for the <see cref="ShouldShowTaskbar"/> member.
         /// </summary>
-        public static readonly StyledProperty<Boolean> ShouldShowTabStripProperty =
+        public static readonly StyledProperty<Boolean> ShouldShowTaskbarProperty =
             AvaloniaProperty.Register<TabPanel, Boolean>(
-                nameof(ShouldShowTabStrip));
+                nameof(ShouldShowTaskbar));
 
         /// <summary>The point where the pointer was initially clicked.</summary>
         private Point? dragStartPoint;
@@ -71,10 +71,10 @@ namespace Meringue.Workspaces.Controls
         /// Gets or sets a value indicating whether the corresponding <see cref="TabStrip"/> should
         /// be displayed.
         /// </summary>
-        public Boolean ShouldShowTabStrip
+        public Boolean ShouldShowTaskbar
         {
-            get => this.GetValue(ShouldShowTabStripProperty);
-            set => this.SetValue(ShouldShowTabStripProperty, value);
+            get => this.GetValue(ShouldShowTaskbarProperty);
+            set => this.SetValue(ShouldShowTaskbarProperty, value);
         }
 
         /// <summary>
@@ -289,7 +289,7 @@ namespace Meringue.Workspaces.Controls
                 return;
             }
 
-            if (this.dragSourceTab.DataContext is not WindowPaneViewModel dockItem)
+            if (this.dragSourceTab.DataContext is not WindowPaneViewModel pane)
             {
                 return;
             }
@@ -303,7 +303,7 @@ namespace Meringue.Workspaces.Controls
                 if (!this.isDragging && (Math.Abs(delta.X) > 4 || Math.Abs(delta.Y) > 4))
                 {
                     this.isDragging = true;
-                    _ = await TabPanel.TryStartDragAsync(dockItem, this.dragStartEventArgs).ConfigureAwait(false);
+                    _ = await TabPanel.TryStartDragAsync(pane, this.dragStartEventArgs).ConfigureAwait(false);
                 }
             }
         }
@@ -360,12 +360,12 @@ namespace Meringue.Workspaces.Controls
         }
 
         /// <summary>
-        /// Keeps <see cref="TabPanel.ShouldShowTabStrip"/> current as items are added or removed
+        /// Keeps <see cref="TabPanel.ShouldShowTaskbar"/> current as items are added or removed
         /// from the collection.
         /// </summary>
         private void UpdateTabStripVisibility()
         {
-            this.ShouldShowTabStrip = this.Items.Count >= 2;
+            this.ShouldShowTaskbar = this.Items.Count >= 2;
         }
 
         /// <summary>

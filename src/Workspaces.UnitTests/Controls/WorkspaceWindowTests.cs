@@ -22,23 +22,23 @@ namespace Meringue.Workspaces.Controls.UnitTests
         [AvaloniaFact]
         public void ApplyTemplate_FindsExpectedParts()
         {
-            WorkspaceWindow dockWindow = new()
+            WorkspaceWindow workspaceWindow = new()
             {
                 DataContext = new WorkspaceWindowViewModel(),
                 Height = 300,
                 Width = 400,
             };
 
-            Window window = new() { Content = dockWindow, Height = 600, Width = 800 };
+            Window window = new() { Content = workspaceWindow, Height = 600, Width = 800 };
             window.Show();
 
-            dockWindow.GetVisualDescendants().OfType<Border>().Any(b => b.Name == "PART_TitleBar")
+            workspaceWindow.GetVisualDescendants().OfType<Border>().Any(b => b.Name == "PART_TitleBar")
                 .ShouldBeTrue("The title bar part should be present");
-            dockWindow.GetVisualDescendants().OfType<Button>().Any(b => b.Name == "PART_CloseButton")
+            workspaceWindow.GetVisualDescendants().OfType<Button>().Any(b => b.Name == "PART_CloseButton")
                 .ShouldBeTrue("The close button part should be present");
-            dockWindow.GetVisualDescendants().OfType<Button>().Any(b => b.Name == "PART_MinimizeButton")
+            workspaceWindow.GetVisualDescendants().OfType<Button>().Any(b => b.Name == "PART_MinimizeButton")
                 .ShouldBeTrue("The minimize button part should be present");
-            dockWindow.GetVisualDescendants().OfType<Button>().Any(b => b.Name == "PART_MaximizeButton")
+            workspaceWindow.GetVisualDescendants().OfType<Button>().Any(b => b.Name == "PART_MaximizeButton")
                 .ShouldBeTrue("The maximize button part should be present");
         }
 
@@ -49,11 +49,11 @@ namespace Meringue.Workspaces.Controls.UnitTests
             Boolean closeRequested = false;
             viewModel.CloseRequested += (_, _) => closeRequested = true;
 
-            WorkspaceWindow dockWindow = new() { DataContext = viewModel, Height = 300, Width = 400 };
-            Window window = new() { Content = dockWindow, Height = 600, Width = 800 };
+            WorkspaceWindow workspaceWindow = new() { DataContext = viewModel, Height = 300, Width = 400 };
+            Window window = new() { Content = workspaceWindow, Height = 600, Width = 800 };
             window.Show();
 
-            Button closeButton = GetPart<Button>(dockWindow, "PART_CloseButton");
+            Button closeButton = GetPart<Button>(workspaceWindow, "PART_CloseButton");
             closeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             closeRequested.ShouldBeTrue("Clicking the close button should raise CloseRequested");
@@ -66,11 +66,11 @@ namespace Meringue.Workspaces.Controls.UnitTests
             Boolean minimizeRequested = false;
             viewModel.MinimizeRequested += (_, _) => minimizeRequested = true;
 
-            WorkspaceWindow dockWindow = new() { DataContext = viewModel, Height = 300, Width = 400 };
-            Window window = new() { Content = dockWindow, Height = 600, Width = 800 };
+            WorkspaceWindow workspaceWindow = new() { DataContext = viewModel, Height = 300, Width = 400 };
+            Window window = new() { Content = workspaceWindow, Height = 600, Width = 800 };
             window.Show();
 
-            Button minimizeButton = GetPart<Button>(dockWindow, "PART_MinimizeButton");
+            Button minimizeButton = GetPart<Button>(workspaceWindow, "PART_MinimizeButton");
             minimizeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             minimizeRequested.ShouldBeTrue("Clicking the minimize button should raise MinimizeRequested");
@@ -85,11 +85,11 @@ namespace Meringue.Workspaces.Controls.UnitTests
             viewModel.MaximizeRequested += (_, _) => maximizeRequested = true;
             viewModel.RestoreRequested += (_, _) => restoreRequested = true;
 
-            WorkspaceWindow dockWindow = new() { DataContext = viewModel, Height = 300, Width = 400 };
-            Window window = new() { Content = dockWindow, Height = 600, Width = 800 };
+            WorkspaceWindow workspaceWindow = new() { DataContext = viewModel, Height = 300, Width = 400 };
+            Window window = new() { Content = workspaceWindow, Height = 600, Width = 800 };
             window.Show();
 
-            Button maximizeButton = GetPart<Button>(dockWindow, "PART_MaximizeButton");
+            Button maximizeButton = GetPart<Button>(workspaceWindow, "PART_MaximizeButton");
             maximizeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             maximizeRequested.ShouldBeTrue("Clicking the maximize button in the normal state should raise MaximizeRequested");
@@ -105,11 +105,11 @@ namespace Meringue.Workspaces.Controls.UnitTests
             viewModel.MaximizeRequested += (_, _) => maximizeRequested = true;
             viewModel.RestoreRequested += (_, _) => restoreRequested = true;
 
-            WorkspaceWindow dockWindow = new() { DataContext = viewModel, Height = 300, Width = 400 };
-            Window window = new() { Content = dockWindow, Height = 600, Width = 800 };
+            WorkspaceWindow workspaceWindow = new() { DataContext = viewModel, Height = 300, Width = 400 };
+            Window window = new() { Content = workspaceWindow, Height = 600, Width = 800 };
             window.Show();
 
-            Button maximizeButton = GetPart<Button>(dockWindow, "PART_MaximizeButton");
+            Button maximizeButton = GetPart<Button>(workspaceWindow, "PART_MaximizeButton");
             maximizeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             restoreRequested.ShouldBeTrue("Clicking the maximize button in the maximized state should raise RestoreRequested");
@@ -123,11 +123,11 @@ namespace Meringue.Workspaces.Controls.UnitTests
             Boolean activateRequested = false;
             viewModel.ActivateRequested += (_, _) => activateRequested = true;
 
-            WorkspaceWindow dockWindow = new() { DataContext = viewModel, Height = 300, Width = 400 };
-            Window window = new() { Content = dockWindow, Height = 600, Width = 800 };
+            WorkspaceWindow workspaceWindow = new() { DataContext = viewModel, Height = 300, Width = 400 };
+            Window window = new() { Content = workspaceWindow, Height = 600, Width = 800 };
             window.Show();
 
-            Point center = dockWindow.GetTransformedBounds()!.Value.Bounds.Center;
+            Point center = workspaceWindow.GetTransformedBounds()!.Value.Bounds.Center;
             window.MouseDown(center, MouseButton.Left);
             window.MouseUp(center, MouseButton.Left);
 
@@ -159,8 +159,8 @@ namespace Meringue.Workspaces.Controls.UnitTests
         [AvaloniaFact]
         public void TitleBarDrag_MovesWindow()
         {
-            (Window window, WorkspaceWindow dockWindow, Size canvasSize) = CreateCanvasWindow(0.25, 0.25, 0.5, 0.5);
-            WorkspaceWindowViewModel viewModel = (WorkspaceWindowViewModel)dockWindow.DataContext!;
+            (Window window, WorkspaceWindow workspaceWindow, Size canvasSize) = CreateCanvasWindow(0.25, 0.25, 0.5, 0.5);
+            WorkspaceWindowViewModel viewModel = (WorkspaceWindowViewModel)workspaceWindow.DataContext!;
 
             // The title bar sits at the top of the window; its center is at the window's
             // horizontal midpoint, 14px down (half the 28px title bar height).
@@ -240,8 +240,8 @@ namespace Meringue.Workspaces.Controls.UnitTests
         [AvaloniaFact]
         public void SouthEastGripDrag_ResizesWindow()
         {
-            (Window window, WorkspaceWindow dockWindow, Size canvasSize) = CreateCanvasWindow(0.25, 0.25, 0.5, 0.5);
-            WorkspaceWindowViewModel viewModel = (WorkspaceWindowViewModel)dockWindow.DataContext!;
+            (Window window, WorkspaceWindow workspaceWindow, Size canvasSize) = CreateCanvasWindow(0.25, 0.25, 0.5, 0.5);
+            WorkspaceWindowViewModel viewModel = (WorkspaceWindowViewModel)workspaceWindow.DataContext!;
 
             // The SE grip is an 8x8 border at the bottom-right corner of the window content.
             Double windowRight = (viewModel.X + viewModel.Width) * canvasSize.Width;
@@ -264,12 +264,12 @@ namespace Meringue.Workspaces.Controls.UnitTests
         public void UpdateTitleBarMenuItems_WhenAttached_FloatEnabledAttachDisabled()
         {
             WorkspaceWindowViewModel viewModel = new();
-            WorkspaceWindow dockWindow = new() { DataContext = viewModel, Height = 300, Width = 400 };
-            Window window = new() { Content = dockWindow, Height = 600, Width = 800 };
+            WorkspaceWindow workspaceWindow = new() { DataContext = viewModel, Height = 300, Width = 400 };
+            Window window = new() { Content = workspaceWindow, Height = 600, Width = 800 };
             window.Show();
             window.UpdateLayout();
 
-            Control titleBar = GetPart<Control>(dockWindow, "PART_TitleBar");
+            Control titleBar = GetPart<Control>(workspaceWindow, "PART_TitleBar");
             ContextMenu contextMenu = titleBar.ContextMenu!;
             contextMenu.ShouldNotBeNull("The title bar should have a context menu");
 
@@ -288,12 +288,12 @@ namespace Meringue.Workspaces.Controls.UnitTests
         public void UpdateTitleBarMenuItems_WhenFloating_FloatDisabledAttachEnabled()
         {
             WorkspaceWindowViewModel viewModel = new();
-            WorkspaceWindow dockWindow = new() { DataContext = viewModel, Height = 300, Width = 400 };
-            Window window = new() { Content = dockWindow, Height = 600, Width = 800 };
+            WorkspaceWindow workspaceWindow = new() { DataContext = viewModel, Height = 300, Width = 400 };
+            Window window = new() { Content = workspaceWindow, Height = 600, Width = 800 };
             window.Show();
             window.UpdateLayout();
 
-            Control titleBar = GetPart<Control>(dockWindow, "PART_TitleBar");
+            Control titleBar = GetPart<Control>(workspaceWindow, "PART_TitleBar");
             ContextMenu contextMenu = titleBar.ContextMenu!;
             contextMenu.ShouldNotBeNull("The title bar should have a context menu");
 
@@ -311,17 +311,17 @@ namespace Meringue.Workspaces.Controls.UnitTests
         [AvaloniaFact]
         public void ApplyTemplate_TitleBarAllowsDrop()
         {
-            WorkspaceWindow dockWindow = new()
+            WorkspaceWindow workspaceWindow = new()
             {
                 DataContext = new WorkspaceWindowViewModel(),
                 Height = 300,
                 Width = 400,
             };
 
-            Window window = new() { Content = dockWindow, Height = 600, Width = 800 };
+            Window window = new() { Content = workspaceWindow, Height = 600, Width = 800 };
             window.Show();
 
-            Control titleBar = GetPart<Control>(dockWindow, "PART_TitleBar");
+            Control titleBar = GetPart<Control>(workspaceWindow, "PART_TitleBar");
 
             DragDrop.GetAllowDrop(titleBar)
                 .ShouldBeTrue("The title bar must allow drops so tabs can be dropped on it.");
@@ -330,18 +330,18 @@ namespace Meringue.Workspaces.Controls.UnitTests
         [AvaloniaFact]
         public void ApplyTemplate_TitleBarDescendantsAllowDrop()
         {
-            WorkspaceWindow dockWindow = new()
+            WorkspaceWindow workspaceWindow = new()
             {
                 DataContext = new WorkspaceWindowViewModel(),
                 Height = 300,
                 Width = 400,
             };
 
-            Window window = new() { Content = dockWindow, Height = 600, Width = 800 };
+            Window window = new() { Content = workspaceWindow, Height = 600, Width = 800 };
             window.Show();
             window.UpdateLayout();
 
-            Control titleBar = GetPart<Control>(dockWindow, "PART_TitleBar");
+            Control titleBar = GetPart<Control>(workspaceWindow, "PART_TitleBar");
 
             // Avalonia only treats the innermost Interactive under the pointer as a drop target,
             // so every visual descendant of the title bar must allow drops.
@@ -371,18 +371,18 @@ namespace Meringue.Workspaces.Controls.UnitTests
             sourceWindow.Tabs
                 .ShouldContain(item, "Sanity: item should start in the source window.");
 
-            WorkspaceWindow dockWindow = new()
+            WorkspaceWindow workspaceWindow = new()
             {
                 DataContext = targetWindow,
                 Height = 300,
                 Width = 400,
             };
 
-            Window window = new() { Content = dockWindow, Height = 600, Width = 800 };
+            Window window = new() { Content = workspaceWindow, Height = 600, Width = 800 };
             window.Show();
             window.UpdateLayout();
 
-            Control titleBar = GetPart<Control>(dockWindow, "PART_TitleBar");
+            Control titleBar = GetPart<Control>(workspaceWindow, "PART_TitleBar");
 
             DataTransferItem itemData = new();
             itemData.Set(WindowContext.WindowPaneDragFormat, item);
@@ -428,7 +428,7 @@ namespace Meringue.Workspaces.Controls.UnitTests
         /// <param name="width">The workspace-relative width.</param>
         /// <param name="height">The workspace-relative height.</param>
         /// <returns>The window, the created dock window, and the canvas size.</returns>
-        private static (Window Window, WorkspaceWindow DockWindow, Size CanvasSize) CreateCanvasWindow(Double x, Double y, Double width, Double height)
+        private static (Window Window, WorkspaceWindow WorkspaceWindow, Size CanvasSize) CreateCanvasWindow(Double x, Double y, Double width, Double height)
         {
             ObservableCollection<WorkspaceWindowViewModel> windows = [];
             Workspace canvas = new() { Windows = windows, };
@@ -439,8 +439,8 @@ namespace Meringue.Workspaces.Controls.UnitTests
             windows.Add(viewModel);
             window.UpdateLayout();
 
-            WorkspaceWindow dockWindow = canvas.Children.OfType<WorkspaceWindow>().First();
-            return (window, dockWindow, canvas.Bounds.Size);
+            WorkspaceWindow workspaceWindow = canvas.Children.OfType<WorkspaceWindow>().First();
+            return (window, workspaceWindow, canvas.Bounds.Size);
         }
 
         /// <summary>

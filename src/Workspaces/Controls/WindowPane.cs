@@ -49,8 +49,8 @@ namespace Meringue.Workspaces.Controls
         {
             base.OnApplyTemplate(e);
 
-            this.AddHandler(InputElement.PointerPressedEvent, this.OnDockItemPointerPressed, handledEventsToo: true);
-            this.AddHandler(InputElement.GotFocusEvent, this.OnDockItemGotFocus, RoutingStrategies.Bubble, handledEventsToo: true);
+            this.AddHandler(InputElement.PointerPressedEvent, this.OnPanePointerPressed, handledEventsToo: true);
+            this.AddHandler(InputElement.GotFocusEvent, this.OnPaneGotFocus, RoutingStrategies.Bubble, handledEventsToo: true);
         }
 
         /// <inheritdoc/>
@@ -73,7 +73,7 @@ namespace Meringue.Workspaces.Controls
         /// </summary>
         /// <param name="sender">The sender.</param>
         /// <param name="eventArgs">The event args.</param>
-        private void OnDockItemGotFocus(Object? sender, RoutedEventArgs eventArgs)
+        private void OnPaneGotFocus(Object? sender, RoutedEventArgs eventArgs)
         {
             if (this.DataContext is WindowPaneViewModel item)
             {
@@ -86,7 +86,7 @@ namespace Meringue.Workspaces.Controls
         /// </summary>
         /// <param name="sender">The sender.</param>
         /// <param name="eventArgs">The event args.</param>
-        private void OnDockItemPointerPressed(Object? sender, PointerPressedEventArgs eventArgs)
+        private void OnPanePointerPressed(Object? sender, PointerPressedEventArgs eventArgs)
         {
             if (this.DataContext is WindowPaneViewModel item)
             {

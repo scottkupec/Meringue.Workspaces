@@ -359,7 +359,7 @@ namespace Meringue.Workspaces.Managers
         public event EventHandler<WindowShownEventArgs>? WindowShown;
 
         /// <summary>
-        /// Occurs when the layout of the dock control has changed.
+        /// Occurs when the layout of the workspace has changed.
         /// </summary>
         public event EventHandler<LayoutChangedEventArgs>? LayoutChanged;
 
@@ -403,7 +403,7 @@ namespace Meringue.Workspaces.Managers
         /// Gets the <see cref="WorkspaceWindowViewModel"/>s that are currently floating in their own OS window.
         /// </summary>
         /// <remarks>
-        /// All windows (docked and floating) are owned by the current instance; a window is
+        /// All windows (attached and floating) are owned by the current instance; a window is
         /// floating when its <see cref="WorkspaceWindowViewModel.Floating"/> flag is set.
         /// </remarks>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
@@ -1026,8 +1026,8 @@ namespace Meringue.Workspaces.Managers
         /// </summary>
         /// <remarks>
         /// The window remains owned by the current instance; floating is a per-window flag plus
-        /// an OS-window host rather than a separate workspace. The OS window's content is the
-        /// single <see cref="DockWindow"/> for the window.
+        /// an OS-window host window. The OS window's content is the single <see cref="WorkspaceWindow"/>
+        /// for the window.
         /// </remarks>
         /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to host in a new floating window.</param>
         /// <param name="location">The location to position the window. If <c>null</c>, the default OS location is used.</param>
@@ -1078,10 +1078,10 @@ namespace Meringue.Workspaces.Managers
                 }
             };
 
-            // Detach the window from the canvas before the floating host's
-            // <see cref="DockWindow"/> template instantiates. In Avalonia 12 a control's logical
+            // Detach the window from the canvas before the floating host's WorkspaceWindow
+            // <see cref="WorkspaceWindow"/> template instantiates. In Avalonia 12 a control's logical
             // parent is only assigned while it has none, so the item content must be released by
-            // the canvas's <see cref="DockWindow"/> before the host re-hosts it; otherwise the
+            // the canvas's <see cref="WorkspaceWindow"/> before the host re-hosts it; otherwise the
             // stale template's ContentPresenter keeps the logical parenting and the content is
             // left with a broken parent chain that fails implicit theme lookup.
             window.Floating = true;
@@ -1092,20 +1092,20 @@ namespace Meringue.Workspaces.Managers
         }
 
         /// <summary>
-        /// Docks the specified floating <see cref="WorkspaceWindowViewModel"/> back onto the canvas by
+        /// Attaches the specified floating <see cref="WorkspaceWindowViewModel"/> back onto the canvas by
         /// clearing its floating flag, closing its OS host, and repositioning it using the host's
         /// pixel size.
         /// </summary>
         /// <remarks>
         /// The window's tabs are never moved; the window simply transitions from floating to
-        /// docked within the current instance. The OS host's pixel size is converted to
+        /// attached within the current instance. The OS host's pixel size is converted to
         /// workspace-relative coordinates (clamped to
         /// <see cref="MinimumWindowRelativeSize"/>) when the canvas size is known; otherwise the
         /// window's current relative size is preserved.
         /// </remarks>
-        /// <param name="window">The floating <see cref="WorkspaceWindowViewModel"/> to dock.</param>
+        /// <param name="window">The floating <see cref="WorkspaceWindowViewModel"/> to attach.</param>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public void DockWindow(WorkspaceWindowViewModel window)
+        public void AttachWindow(WorkspaceWindowViewModel window)
         {
             ArgumentNullException.ThrowIfNull(window);
 
@@ -1138,7 +1138,7 @@ namespace Meringue.Workspaces.Managers
             _ = this.ActivateWindow(window);
 
             // Release the OS host's claims on the window's content before it is closed so the
-            // canvas's DockWindow template can reparent the hosted item content. In Avalonia 12
+            // canvas's WorkspaceWindow template can reparent the hosted item content. In Avalonia 12
             // a control's logical parent is only assigned while it has none, so the stale host's
             // ContentPresenters would otherwise keep the logical parenting and leave the content
             // with a broken parent chain that fails implicit theme lookup.
@@ -1313,7 +1313,7 @@ namespace Meringue.Workspaces.Managers
             eventArgs.Window.PropertyChanged -= this.OnWindowPreviewPropertyChanged;
 
             // When a floating window is closed (e.g. its last tab was hidden), close its OS
-            // host. Docked windows are owned by the canvas and need no OS host.
+            // host. Attached windows are owned by the canvas and need no OS host.
             if (eventArgs.Window.Floating)
             {
                 IWindow? child = this.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, eventArgs.Window));
@@ -1346,7 +1346,7 @@ namespace Meringue.Workspaces.Managers
             ArgumentNullException.ThrowIfNull(eventArgs);
 
             this.WindowAttachRequested?.Invoke(this, eventArgs);
-            this.DockWindow(eventArgs.Window);
+            this.AttachWindow(eventArgs.Window);
         }
 
         /// <summary>
@@ -1417,7 +1417,7 @@ namespace Meringue.Workspaces.Managers
         {
             ArgumentNullException.ThrowIfNull(eventArgs);
 
-            // A minimized floating window appears in the taskbar alongside docked minimized
+            // A minimized floating window appears in the taskbar alongside attached minimized
             // windows. Its OS host is hidden while the window is minimized (and not previewed).
             if (eventArgs.Window.Floating)
             {

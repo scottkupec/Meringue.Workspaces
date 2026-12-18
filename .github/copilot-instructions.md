@@ -1,7 +1,7 @@
 # Meringue.Workspaces Copilot Instructions
 
 ## Overview
-Meringue.Workspaces is a reusable C# and Avalonia 12 control that implements a window management control.  It utilizes
+Meringue.Workspaces is a reusable C# and Avalonia 12 control that implements a simple window docking system.  It utilizes
 an event-driven MVVM architecture. The project follows strict coding conventions, comprehensive documentation standards,
 and uses modern .NET patterns including dependency injection, async/await, and nullable reference types.
 
@@ -15,10 +15,13 @@ and uses modern .NET patterns including dependency injection, async/await, and n
 
 ### Solution Structure
 ```
-Meringue.Workspaces.sln
-├── Workspaces (Main control) 
-├── Workspaces.UnitTests (Unit tests for the control)
-└── Samples (Sample applications demonstrating the control)
+src/Meringue.Workspaces.slnx
+├── src/Workspaces (Meringue.Workspaces - Main control)
+├── src/Workspaces.UnitTests (Meringue.Workspaces.UnitTests - Unit tests for the control)
+└── src/Samples (Sample applications demonstrating the control)
+    ├── HelloWorkspace
+    ├── LayoutMonitor
+    └── ThemeTest
 ```
 
 ### Key Namespaces
@@ -45,6 +48,8 @@ Main Namespaces
     • Purpose: Bridge between UI and business logic using CommunityToolkit.MVVM
 6. Meringue.Workspaces.Themes (Styling)
     • Contains theming resources for the control
+7. Meringue.Workspaces.Behaviors (UI Behaviors)
+    • Avalonia behaviors for interactive UI elements (e.g., HoverPreviewBehavior)
 
 ## Code Style Conventions
 
@@ -78,18 +83,12 @@ Main Namespaces
 - `<exception>` for methods that throw exceptions
 
 ### Exception Handling
-- Prefer `ExceptionThrowHelper` patterns
+- Use null-coalescing throw (`?? throw new ArgumentNullException(nameof(x))`) for argument validation
 - Throw specific exception types, not generic exceptions
 - Document thrown exceptions in XML comments
 - Catch specific exceptions rather than catching all exceptions
 
 ## Architectural Patterns
-
-### Dependency Injection
-- Use `.NET Core DI` container
-- Constructor injection preferred
-- `IOptions<T>` pattern for configuration
-- Avoid `static` services - favor DI registrations
 
 ### Async Programming
 - `async/await` pattern extensively used
@@ -98,8 +97,6 @@ Main Namespaces
 - cancellation tokens required for long-running operations
 
 ### Error Handling
-- `Result<T>` pattern for complex operations with multiple failure modes
-- Domain-specific exceptions for business rule violations
 - Proper disposal patterns using `IDisposable` for resource cleanup
 
 ## Framework Specific Patterns

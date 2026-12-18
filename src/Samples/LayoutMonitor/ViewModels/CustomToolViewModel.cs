@@ -5,7 +5,7 @@ using Meringue.Workspaces.ViewModels;
 namespace LayoutMonitor.ViewModels
 {
     /// <summary>
-    /// A simple custom tool view model that can be used with the docking system.
+    /// A simple custom tool view model.
     /// </summary>
     public partial class CustomToolViewModel : WindowPaneViewModel
     {

@@ -98,10 +98,10 @@ namespace Meringue.Workspaces.ViewModels
         /// </summary>
         /// <remarks>
         /// When <c>true</c>, the window is rendered in its own borderless OS window rather than on
-        /// the primary workspace canvas. The window's <see cref="X"/>, <see cref="Y"/>,
-        /// <see cref="Width"/>, and <see cref="Height"/> are workspace-relative and only meaningful
-        /// when docked; while floating they are <c>(0, 0, 1, 1)</c> and the real screen
-        /// position/size lives on the OS window.
+        /// the workspace canvas. The window's <see cref="X"/>, <see cref="Y"/>, <see cref="Width"/>,
+        /// and <see cref="Height"/> are workspace-relative and only meaningful when attached;
+        /// while floating they are <c>(0, 0, 1, 1)</c> and the real screen position/size lives on the OS
+        /// window.
         /// </remarks>
         [ObservableProperty]
         private Boolean floating;

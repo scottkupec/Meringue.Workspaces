@@ -40,13 +40,13 @@ namespace ThemeTest.ViewModels
 
             this.WorkspaceManager = WindowManagerBuilder.Workspace(
                 WindowManagerBuilder.Window(
-                    WindowManagerBuilder.Item(
+                    WindowManagerBuilder.Pane(
                         context: new ControlGallery(),
-                        id: "gallery-dock",
+                        id: "gallery-pane",
                         title: "Gallery")));
         }
 
-        /// <summary>Gets the <see cref="Meringue.Workspaces.Managers.WorkspaceManager"/> managing the dock control instance.</summary>
+        /// <summary>Gets the <see cref="Meringue.Workspaces.Managers.WorkspaceManager"/> managing the workspace control instance.</summary>
         public WorkspaceManager WorkspaceManager { get; }
 
         /// <summary>Opens a floating window hosting a <see cref="ControlGallery"/>.</summary>
@@ -59,7 +59,7 @@ namespace ThemeTest.ViewModels
 
             this.floatingGalleryOpen = true;
 
-            WindowPaneViewModel item = WindowManagerBuilder.Item(
+            WindowPaneViewModel item = WindowManagerBuilder.Pane(
                 context: new ControlGallery(),
                 id: "gallery-float",
                 title: "Gallery (Float)");
