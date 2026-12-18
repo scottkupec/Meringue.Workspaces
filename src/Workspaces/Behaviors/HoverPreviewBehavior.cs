@@ -50,17 +50,14 @@ namespace Meringue.Workspaces.Behaviors
         /// Subscribes to changes on <see cref="EnableHoverTrackingProperty"/>.
         /// </summary>
         static HoverPreviewBehavior()
-        {
-            _ = EnableHoverTrackingProperty.Changed.Subscribe(HoverPreviewBehavior.OnEnableHoverTrackingChanged);
-        }
+            => HoverPreviewBehavior.EnableHoverTrackingProperty.Changed.Subscribe(HoverPreviewBehavior.OnEnableHoverTrackingChanged);
 
         /// <summary>
         /// Gets the value of the <see cref="EnableHoverTrackingProperty"/> attached property.
         /// </summary>
         /// <param name="element">The control to read the property from.</param>
         /// <returns><c>true</c> if hover tracking is enabled; otherwise, <c>false</c>.</returns>
-        public static Boolean GetEnableHoverTracking(AvaloniaObject element) =>
-            element.GetValue(EnableHoverTrackingProperty);
+        public static Boolean GetEnableHoverTracking(AvaloniaObject element) => element.GetValue(EnableHoverTrackingProperty);
 
         /// <summary>
         /// Gets the hover delay token associated with the specified control.
@@ -69,24 +66,21 @@ namespace Meringue.Workspaces.Behaviors
         /// <returns>
         /// The <see cref="CancellationTokenSource"/> associated with the control, or <c>null</c> if none is set.
         /// </returns>
-        public static CancellationTokenSource? GetHoverToken(Control control) =>
-            control.GetValue(HoverTokenProperty);
+        public static CancellationTokenSource? GetHoverToken(Control control) => control.GetValue(HoverTokenProperty);
 
         /// <summary>
         /// Sets the value of the <see cref="EnableHoverTrackingProperty"/> attached property.
         /// </summary>
         /// <param name="element">The control to set the property on.</param>
         /// <param name="value"><c>true</c> to enable hover tracking; otherwise, <c>false</c>.</param>
-        public static void SetEnableHoverTracking(AvaloniaObject element, Boolean value) =>
-            element.SetValue(EnableHoverTrackingProperty, value);
+        public static void SetEnableHoverTracking(AvaloniaObject element, Boolean value) => element.SetValue(EnableHoverTrackingProperty, value);
 
         /// <summary>
         /// Sets the hover delay token for the specified control.
         /// </summary>
         /// <param name="control">The control to associate with the hover token.</param>
         /// <param name="value">The <see cref="CancellationTokenSource"/> to assign.</param>
-        public static void SetHoverToken(Control control, CancellationTokenSource? value) =>
-            control.SetValue(HoverTokenProperty, value);
+        public static void SetHoverToken(Control control, CancellationTokenSource? value) => control.SetValue(HoverTokenProperty, value);
 
         /// <summary>
         /// Called when <see cref="EnableHoverTrackingProperty"/> changes.
@@ -97,21 +91,20 @@ namespace Meringue.Workspaces.Behaviors
         {
             if (args.Sender is Control control)
             {
-                control.PointerEntered -= OnPointerEnteredAsync;
-                control.PointerExited -= OnPointerExited;
+                control.PointerEntered -= HoverPreviewBehavior.OnPointerEnteredAsync;
+                control.PointerExited -= HoverPreviewBehavior.OnPointerExited;
 
                 if (args.NewValue is true)
                 {
-                    control.PointerEntered += OnPointerEnteredAsync;
-                    control.PointerExited += OnPointerExited;
+                    control.PointerEntered += HoverPreviewBehavior.OnPointerEnteredAsync;
+                    control.PointerExited += HoverPreviewBehavior.OnPointerExited;
                 }
             }
         }
 
         /// <summary>
         /// Handles the <see cref="InputElement.PointerEntered"/> event.
-        /// Sets <see cref="WorkspaceWindowViewModel.IsPreviewing"/> on the control's
-        /// <see cref="StyledElement.DataContext"/> if it is a minimized
+        /// Sets <see cref="WorkspaceWindowViewModel.IsPreviewing"/> on the control's <see cref="StyledElement.DataContext"/> if it is a minimized
         /// <see cref="WorkspaceWindowViewModel"/>.
         /// </summary>
         /// <param name="sender">The control that raised the event.</param>
@@ -121,7 +114,7 @@ namespace Meringue.Workspaces.Behaviors
         {
             if (sender is Control control && control.DataContext is WorkspaceWindowViewModel window)
             {
-                CancellationTokenSource? oldTokenSource = GetHoverToken(control);
+                CancellationTokenSource? oldTokenSource = HoverPreviewBehavior.GetHoverToken(control);
 
                 if (oldTokenSource is not null)
                 {
@@ -129,7 +122,7 @@ namespace Meringue.Workspaces.Behaviors
                 }
 
                 CancellationTokenSource tokenSource = new();
-                SetHoverToken(control, tokenSource);
+                HoverPreviewBehavior.SetHoverToken(control, tokenSource);
 
                 try
                 {
@@ -165,7 +158,7 @@ namespace Meringue.Workspaces.Behaviors
         {
             if (sender is Control control && control.DataContext is WorkspaceWindowViewModel window)
             {
-                CancellationTokenSource? tokenSource = GetHoverToken(control);
+                CancellationTokenSource? tokenSource = HoverPreviewBehavior.GetHoverToken(control);
 
                 if (tokenSource is not null)
                 {
@@ -173,7 +166,7 @@ namespace Meringue.Workspaces.Behaviors
                     tokenSource.Dispose();
                 }
 
-                SetHoverToken(control, null);
+                HoverPreviewBehavior.SetHoverToken(control, null);
 
                 window.IsPreviewing = false;
             }
