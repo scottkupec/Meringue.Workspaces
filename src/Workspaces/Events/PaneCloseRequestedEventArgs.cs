@@ -5,18 +5,14 @@ using Meringue.Workspaces.ViewModels;
 
 namespace Meringue.Workspaces.Events
 {
-    /// <summary>
-    /// Provides data for the <see cref="WindowPaneViewModel.CloseRequested"/> event.
-    /// </summary>
+    /// <summary>Provides data for the <see cref="WindowPaneViewModel.CloseRequested"/> event.</summary>
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     public class PaneCloseRequestedEventArgs : PaneRequestEventArgs
     {
-        /// <summary>
-        /// Initializes a new instance of the <see cref="PaneCloseRequestedEventArgs"/> class.
-        /// </summary>
-        /// <param name="item">The <see cref="WindowPaneViewModel"/> that is requesting to be closed.</param>
-        public PaneCloseRequestedEventArgs(WindowPaneViewModel item)
-            : base(item)
+        /// <summary>Initializes a new instance of the <see cref="PaneCloseRequestedEventArgs"/> class.</summary>
+        /// <param name="pane">The <see cref="WindowPaneViewModel"/> that is requesting to be closed.</param>
+        public PaneCloseRequestedEventArgs(WindowPaneViewModel pane)
+            : base(pane)
         {
         }
     }

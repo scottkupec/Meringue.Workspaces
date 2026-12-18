@@ -38,29 +38,29 @@ namespace HelloWorkspace.ViewModels
         private void Subscribe()
         {
             // Pane events.
-            this.Manager.ItemActivated += (sender, e) => this.Log("Pane", "Activated", e.Item.Id);
-            this.Manager.ItemActivating += (sender, e) => this.Log("Pane", "Activating", e.Item.Id);
-            this.Manager.ItemClosed += (sender, e) => this.Log("Pane", "Closed", e.Item.Id);
-            this.Manager.ItemClosing += (sender, e) => this.Log("Pane", "Closing", e.Item.Id);
-            this.Manager.ItemHidden += (sender, e) => this.Log("Pane", "Hidden", e.Item.Id);
-            this.Manager.ItemHiding += (sender, e) => this.Log("Pane", "Hiding", e.Item.Id);
-            this.Manager.ItemMoved += (sender, e) => this.Log("Pane", "Moved", e.Item.Id);
-            this.Manager.ItemMoving += (sender, e) => this.Log("Pane", "Moving", e.Item.Id);
-            this.Manager.ItemShown += (sender, e) => this.Log("Pane", "Shown", e.Item.Id);
-            this.Manager.ItemShowing += (sender, e) => this.Log("Pane", "Showing", e.Item.Id);
-            this.Manager.ItemMinimizing += (sender, e) => this.Log("Pane", "Minimizing", e.Item.Id);
-            this.Manager.ItemMinimized += (sender, e) => this.Log("Pane", "Minimized", e.Item.Id);
-            this.Manager.ItemMaximizing += (sender, e) => this.Log("Pane", "Maximizing", e.Item.Id);
-            this.Manager.ItemMaximized += (sender, e) => this.Log("Pane", "Maximized", e.Item.Id);
-            this.Manager.ItemRestoring += (sender, e) => this.Log("Pane", "Restoring", e.Item.Id);
-            this.Manager.ItemRestored += (sender, e) => this.Log("Pane", "Restored", e.Item.Id);
-            this.Manager.ItemResizing += (sender, e) => this.Log("Pane", "Resizing", e.Item.Id);
-            this.Manager.ItemResized += (sender, e) => this.Log("Pane", "Resized", e.Item.Id);
-            this.Manager.ItemStacking += (sender, e) => this.Log("Pane", "Stacking", e.Item.Id);
-            this.Manager.ItemStacked += (sender, e) => this.Log("Pane", "Stacked", e.Item.Id);
-            this.Manager.ItemUnstacking += (sender, e) => this.Log("Pane", "Unstacking", e.Item.Id);
-            this.Manager.ItemUnstacked += (sender, e) => this.Log("Pane", "Unstacked", e.Item.Id);
-            this.Manager.ItemFloatRequested += (sender, e) => this.Log("Pane", "FloatRequested", e.Item.Id);
+            this.Manager.ItemActivated += (sender, e) => this.Log("Pane", "Activated", e.Pane.Id);
+            this.Manager.ItemActivating += (sender, e) => this.Log("Pane", "Activating", e.Pane.Id);
+            this.Manager.ItemClosed += (sender, e) => this.Log("Pane", "Closed", e.Pane.Id);
+            this.Manager.ItemClosing += (sender, e) => this.Log("Pane", "Closing", e.Pane.Id);
+            this.Manager.ItemHidden += (sender, e) => this.Log("Pane", "Hidden", e.Pane.Id);
+            this.Manager.ItemHiding += (sender, e) => this.Log("Pane", "Hiding", e.Pane.Id);
+            this.Manager.ItemMoved += (sender, e) => this.Log("Pane", "Moved", e.Pane.Id);
+            this.Manager.ItemMoving += (sender, e) => this.Log("Pane", "Moving", e.Pane.Id);
+            this.Manager.ItemShown += (sender, e) => this.Log("Pane", "Shown", e.Pane.Id);
+            this.Manager.ItemShowing += (sender, e) => this.Log("Pane", "Showing", e.Pane.Id);
+            this.Manager.ItemMinimizing += (sender, e) => this.Log("Pane", "Minimizing", e.Pane.Id);
+            this.Manager.ItemMinimized += (sender, e) => this.Log("Pane", "Minimized", e.Pane.Id);
+            this.Manager.ItemMaximizing += (sender, e) => this.Log("Pane", "Maximizing", e.Pane.Id);
+            this.Manager.ItemMaximized += (sender, e) => this.Log("Pane", "Maximized", e.Pane.Id);
+            this.Manager.ItemRestoring += (sender, e) => this.Log("Pane", "Restoring", e.Pane.Id);
+            this.Manager.ItemRestored += (sender, e) => this.Log("Pane", "Restored", e.Pane.Id);
+            this.Manager.ItemResizing += (sender, e) => this.Log("Pane", "Resizing", e.Pane.Id);
+            this.Manager.ItemResized += (sender, e) => this.Log("Pane", "Resized", e.Pane.Id);
+            this.Manager.ItemStacking += (sender, e) => this.Log("Pane", "Stacking", e.Pane.Id);
+            this.Manager.ItemStacked += (sender, e) => this.Log("Pane", "Stacked", e.Pane.Id);
+            this.Manager.ItemUnstacking += (sender, e) => this.Log("Pane", "Unstacking", e.Pane.Id);
+            this.Manager.ItemUnstacked += (sender, e) => this.Log("Pane", "Unstacked", e.Pane.Id);
+            this.Manager.ItemFloatRequested += (sender, e) => this.Log("Pane", "FloatRequested", e.Pane.Id);
 
             // Window events.
             this.Manager.WindowCreated += (sender, e) => this.Log("Window", "Created", e.Window.Id);

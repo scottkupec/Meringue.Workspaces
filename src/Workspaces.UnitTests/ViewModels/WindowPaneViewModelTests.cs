@@ -45,7 +45,7 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
             receivedArgs
                 .ShouldNotBeNull($"{nameof(item.CloseRequested)} event should be raised");
 
-            receivedArgs.Item
+            receivedArgs.Pane
                 .ShouldBe(item, $"{nameof(PaneClosedEventArgs)} should reference the correct {nameof(WindowPaneViewModel)}");
         }
 
@@ -93,7 +93,7 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
             receivedArgs
                 .ShouldNotBeNull($"{nameof(item.FloatRequested)} event should be raised");
 
-            receivedArgs.Item
+            receivedArgs.Pane
                 .ShouldBe(item, $"{nameof(PaneFloatRequestedEventArgs)} should reference the correct {nameof(WindowPaneViewModel)}");
         }
 
@@ -132,7 +132,7 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
             receivedArgs
                 .ShouldNotBeNull($"{nameof(item.HideRequested)} event should be raised");
 
-            receivedArgs.Item
+            receivedArgs.Pane
                 .ShouldBe(item, $"{nameof(PaneHideRequestedEventArgs)} should reference the correct {nameof(WindowPaneViewModel)}");
         }
 
@@ -185,7 +185,7 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
             receivedArgs
                 .ShouldNotBeNull($"{nameof(item.MaximizeRequested)} event should be raised");
 
-            receivedArgs.Item
+            receivedArgs.Pane
                 .ShouldBe(item, $"{nameof(PaneMaximizeRequestedEventArgs)} should reference the correct {nameof(WindowPaneViewModel)}");
         }
 
@@ -227,7 +227,7 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
             receivedArgs
                 .ShouldNotBeNull($"{nameof(item.ShowRequested)} event should be raised");
 
-            receivedArgs.Item
+            receivedArgs.Pane
                 .ShouldBe(item, $"{nameof(PaneShowRequestedEventArgs)} should reference the correct {nameof(WindowPaneViewModel)}");
         }
 

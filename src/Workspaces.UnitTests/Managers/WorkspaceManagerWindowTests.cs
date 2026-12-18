@@ -325,8 +325,8 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             List<WindowPaneViewModel> minimizing = [];
             List<WindowPaneViewModel> minimized = [];
-            manager.ItemMinimizing += (s, e) => minimizing.Add(e.Item);
-            manager.ItemMinimized += (s, e) => minimized.Add(e.Item);
+            manager.ItemMinimizing += (s, e) => minimizing.Add(e.Pane);
+            manager.ItemMinimized += (s, e) => minimized.Add(e.Pane);
 
             manager.MinimizeWindow(window);
 
@@ -352,8 +352,8 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             List<WindowPaneViewModel> maximizing = [];
             List<WindowPaneViewModel> maximized = [];
-            manager.ItemMaximizing += (s, e) => maximizing.Add(e.Item);
-            manager.ItemMaximized += (s, e) => maximized.Add(e.Item);
+            manager.ItemMaximizing += (s, e) => maximizing.Add(e.Pane);
+            manager.ItemMaximized += (s, e) => maximized.Add(e.Pane);
 
             manager.MaximizeWindow(window);
 
@@ -378,8 +378,8 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             List<WindowPaneViewModel> restoring = [];
             List<WindowPaneViewModel> restored = [];
-            manager.ItemRestoring += (s, e) => restoring.Add(e.Item);
-            manager.ItemRestored += (s, e) => restored.Add(e.Item);
+            manager.ItemRestoring += (s, e) => restoring.Add(e.Pane);
+            manager.ItemRestored += (s, e) => restored.Add(e.Pane);
 
             manager.RestoreWindow(window);
 
@@ -403,8 +403,8 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             List<WindowPaneViewModel> closing = [];
             List<WindowPaneViewModel> closed = [];
-            manager.ItemClosing += (s, e) => closing.Add(e.Item);
-            manager.ItemClosed += (s, e) => closed.Add(e.Item);
+            manager.ItemClosing += (s, e) => closing.Add(e.Pane);
+            manager.ItemClosed += (s, e) => closed.Add(e.Pane);
 
             manager.CloseWindow(window);
 
@@ -428,8 +428,8 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             List<WindowPaneViewModel> moving = [];
             List<WindowPaneViewModel> moved = [];
-            manager.ItemMoving += (s, e) => moving.Add(e.Item);
-            manager.ItemMoved += (s, e) => moved.Add(e.Item);
+            manager.ItemMoving += (s, e) => moving.Add(e.Pane);
+            manager.ItemMoved += (s, e) => moved.Add(e.Pane);
 
             manager.MoveWindow(window, 0.1, 0.1);
 
@@ -453,8 +453,8 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             List<WindowPaneViewModel> resizing = [];
             List<WindowPaneViewModel> resized = [];
-            manager.ItemResizing += (s, e) => resizing.Add(e.Item);
-            manager.ItemResized += (s, e) => resized.Add(e.Item);
+            manager.ItemResizing += (s, e) => resizing.Add(e.Pane);
+            manager.ItemResized += (s, e) => resized.Add(e.Pane);
 
             manager.ResizeWindow(window, 0.6, 0.6);
 
@@ -478,8 +478,8 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             List<WindowPaneViewModel> hiding = [];
             List<WindowPaneViewModel> hidden = [];
-            manager.ItemHiding += (s, e) => hiding.Add(e.Item);
-            manager.ItemHidden += (s, e) => hidden.Add(e.Item);
+            manager.ItemHiding += (s, e) => hiding.Add(e.Pane);
+            manager.ItemHidden += (s, e) => hidden.Add(e.Pane);
 
             Boolean result = manager.HideWindow(window);
 
@@ -506,8 +506,8 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             List<WindowPaneViewModel> showing = [];
             List<WindowPaneViewModel> shown = [];
-            manager.ItemShowing += (s, e) => showing.Add(e.Item);
-            manager.ItemShown += (s, e) => shown.Add(e.Item);
+            manager.ItemShowing += (s, e) => showing.Add(e.Pane);
+            manager.ItemShown += (s, e) => shown.Add(e.Pane);
 
             Boolean result = manager.ShowWindow(window);
 
@@ -533,7 +533,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             manager.ItemMinimizing += (s, e) =>
             {
-                if (e.Item == item2)
+                if (e.Pane == item2)
                 {
                     e.Cancel = true;
                 }
@@ -561,7 +561,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             manager.ItemClosing += (s, e) =>
             {
-                if (e.Item == item2)
+                if (e.Pane == item2)
                 {
                     e.Cancel = true;
                 }
@@ -589,7 +589,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             manager.ItemHiding += (s, e) =>
             {
-                if (e.Item == item2)
+                if (e.Pane == item2)
                 {
                     e.Cancel = true;
                 }
@@ -652,8 +652,8 @@ namespace Meringue.Workspaces.Managers.UnitTests
             WindowPaneViewModel? itemUnstackedItem = null;
             manager.WindowUnstacking += (s, e) => windowUnstackingRaised = true;
             manager.WindowUnstacked += (s, e) => windowUnstackedRaised = true;
-            manager.ItemUnstacking += (s, e) => itemUnstackingItem = e.Item;
-            manager.ItemUnstacked += (s, e) => itemUnstackedItem = e.Item;
+            manager.ItemUnstacking += (s, e) => itemUnstackingItem = e.Pane;
+            manager.ItemUnstacked += (s, e) => itemUnstackedItem = e.Pane;
 
             WorkspaceWindowViewModel? newWindow = manager.UnstackItem(source, item2);
 

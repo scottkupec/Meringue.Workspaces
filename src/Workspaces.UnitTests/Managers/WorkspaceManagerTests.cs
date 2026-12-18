@@ -298,11 +298,11 @@ namespace Meringue.Workspaces.Managers.UnitTests
             item.MakeActiveCommand.Execute(null);
 
             activatingArgs.ShouldNotBeNull("ItemActivating should be raised.");
-            activatingArgs.Item.ShouldBe(item, "ItemActivating args should reference the activated item.");
+            activatingArgs.Pane.ShouldBe(item, "ItemActivating args should reference the activated item.");
             activatingArgs.Cancel.ShouldBeFalse("ItemActivating should not be cancelled by default.");
 
             activatedArgs.ShouldNotBeNull("ItemActivated should be raised.");
-            activatedArgs.Item.ShouldBe(item, "ItemActivated args should reference the activated item.");
+            activatedArgs.Pane.ShouldBe(item, "ItemActivated args should reference the activated item.");
 
             manager.ActiveItem.ShouldBe(item, "Manager ActiveItem should be set after activation request.");
             item.Active.ShouldBeTrue("Item Active flag should be true after activation.");

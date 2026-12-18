@@ -1844,7 +1844,7 @@ namespace Meringue.Workspaces.Managers
         private void HandleItemFloatRequested(Object? sender, PaneFloatRequestedEventArgs eventArgs)
         {
             this.OnItemFloatRequested(eventArgs);
-            this.FloatItem(eventArgs.Item, eventArgs.ScreenLocation, eventArgs.WindowSize);
+            this.FloatItem(eventArgs.Pane, eventArgs.ScreenLocation, eventArgs.WindowSize);
         }
 
         /// <summary>
@@ -1929,7 +1929,7 @@ namespace Meringue.Workspaces.Managers
         /// <param name="eventArgs">The event arguments containing additional information about the activate request.</param>
         private void HandleItemActivateRequested(Object? sender, PaneActivateRequestedEventArgs eventArgs)
         {
-            WindowPaneViewModel item = eventArgs.Item;
+            WindowPaneViewModel item = eventArgs.Pane;
 
             if (this.Items.Contains(item))
             {
@@ -1961,7 +1961,7 @@ namespace Meringue.Workspaces.Managers
         /// <param name="eventArgs">The event arguments containing additional information about the maximize request.</param>
         private void HandleItemMaximizeRequested(Object? sender, PaneMaximizeRequestedEventArgs eventArgs)
         {
-            WindowPaneViewModel item = eventArgs.Item;
+            WindowPaneViewModel item = eventArgs.Pane;
             WorkspaceWindowViewModel? window = this.FindWindowContainingItem(item);
 
             if (window is not null)
@@ -1981,7 +1981,7 @@ namespace Meringue.Workspaces.Managers
         /// <param name="eventArgs">The event arguments containing additional information about the close request.</param>
         private void HandleItemCloseRequested(Object? sender, PaneCloseRequestedEventArgs eventArgs)
         {
-            WindowPaneViewModel item = eventArgs.Item;
+            WindowPaneViewModel item = eventArgs.Pane;
             PaneClosingEventArgs closingEventArgs = new(item);
             this.OnItemClosing(closingEventArgs);
 
@@ -2014,7 +2014,7 @@ namespace Meringue.Workspaces.Managers
         /// <param name="eventArgs">The event arguments containing additional information about the hide request.</param>
         private void HandleItemHideRequested(Object? sender, PaneHideRequestedEventArgs eventArgs)
         {
-            WindowPaneViewModel item = eventArgs.Item;
+            WindowPaneViewModel item = eventArgs.Pane;
 
             if (!this.hiddenItems.Contains(item))
             {
@@ -2049,7 +2049,7 @@ namespace Meringue.Workspaces.Managers
         /// <param name="eventArgs">The event arguments containing additional information about the move request.</param>
         private void HandleItemMoveRequested(Object? sender, PaneMoveRequestedEventArgs eventArgs)
         {
-            WindowPaneViewModel item = eventArgs.Item;
+            WindowPaneViewModel item = eventArgs.Pane;
             WorkspaceWindowViewModel targetWindow = eventArgs.ToWindow;
             WorkspaceWindowViewModel? sourceWindow = eventArgs.FromWindow ?? this.FindWindowContainingItem(item);
             Int32? insertionIndex = eventArgs.InsertionIndex;
@@ -2140,7 +2140,7 @@ namespace Meringue.Workspaces.Managers
         /// <param name="eventArgs">The event arguments containing additional information about the show request.</param>
         private void HandleItemShowRequested(Object? sender, PaneShowRequestedEventArgs eventArgs)
         {
-            WindowPaneViewModel item = eventArgs.Item;
+            WindowPaneViewModel item = eventArgs.Pane;
 
             if (this.hiddenItems.Contains(item))
             {
