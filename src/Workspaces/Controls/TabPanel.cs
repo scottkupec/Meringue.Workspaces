@@ -26,18 +26,6 @@ namespace Meringue.Workspaces.Controls
         public static readonly StyledProperty<Boolean> ShouldShowTaskbarProperty =
             AvaloniaProperty.Register<TabPanel, Boolean>(nameof(ShouldShowTaskbar));
 
-        /// <summary>The pointer pressed event args captured at drag start.</summary>
-        private PointerPressedEventArgs? dragStartEventArgs;
-
-        /// <summary>The point where the pointer was initially clicked.</summary>
-        private Point? dragStartPoint;
-
-        /// <summary>The tab item where the pointer was initially pressed.</summary>
-        private TabItem? dragSourceTab;
-
-        /// <summary>Indicates for a drag operation is currently in effect.</summary>
-        private Boolean isDragging;
-
         /// <summary>Initializes a new instance of the <see cref="TabPanel"/> class.</summary>
         public TabPanel()
         {
@@ -87,6 +75,9 @@ namespace Meringue.Workspaces.Controls
 
         /// <summary>Gets or sets the <see cref="DragContext"/> for a drag operation in progress.</summary>
         private DragContext? DragOperationContext { get; set; }
+
+        /// <summary>Gets or sets the <see cref="DragInitiation"/> for a pointer press that may become a drag.</summary>
+        private DragInitiation? PendingDrag { get; set; }
 
         /// <inheritdoc/>
         protected override void ClearContainerForItemOverride(Control element)
@@ -234,21 +225,21 @@ namespace Meringue.Workspaces.Controls
         private async void OnPanelPointerMovedAsync(Object? sender, PointerEventArgs eventArgs)
         {
             // Only start drag for the tab that was initially pressed
-            if (this.dragSourceTab is null || this.dragStartEventArgs is null || this.dragSourceTab.DataContext is not WindowPaneViewModel pane)
+            if (this.PendingDrag is not { } initiation || initiation.SourceTab.DataContext is not WindowPaneViewModel pane)
             {
                 return;
             }
 
-            if (eventArgs.GetCurrentPoint(this).Properties.IsLeftButtonPressed && this.dragStartPoint is not null)
+            if (eventArgs.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
             {
                 Point position = eventArgs.GetPosition(this);
-                Point delta = position - this.dragStartPoint.Value;
+                Point delta = position - initiation.StartPoint;
 
                 // Only start drag if moved beyond a threshold
-                if (!this.isDragging && (Math.Abs(delta.X) > 4 || Math.Abs(delta.Y) > 4))
+                if (!initiation.IsDragging && (Math.Abs(delta.X) > 4 || Math.Abs(delta.Y) > 4))
                 {
-                    this.isDragging = true;
-                    _ = await TabPanel.TryStartDragAsync(pane, this.dragStartEventArgs).ConfigureAwait(false);
+                    initiation.IsDragging = true;
+                    _ = await TabPanel.TryStartDragAsync(pane, initiation.EventArgs).ConfigureAwait(false);
                 }
             }
         }
@@ -270,10 +261,7 @@ namespace Meringue.Workspaces.Controls
             }
 
             Point position = eventArgs.GetPosition(this);
-            this.dragStartPoint = position;
-            this.isDragging = false;
-            this.dragSourceTab = tabItem;
-            this.dragStartEventArgs = eventArgs;
+            this.PendingDrag = new DragInitiation(tabItem, position, eventArgs);
         }
 
         /// <summary>Processes <see cref="PointerReleasedEventArgs"/> events when the pointer is released.</summary>
@@ -282,10 +270,7 @@ namespace Meringue.Workspaces.Controls
         private void OnPanelPointerReleased(Object? sender, PointerReleasedEventArgs eventArgs)
         {
             // Reset drag state on release
-            this.dragStartPoint = null;
-            this.isDragging = false;
-            this.dragSourceTab = null;
-            this.dragStartEventArgs = null;
+            this.PendingDrag = null;
         }
 
         /// <summary>Called when dropping a tab onto the current control.</summary>
@@ -338,6 +323,39 @@ namespace Meringue.Workspaces.Controls
         /// </summary>
         private void UpdateTabStripVisibility()
             => this.ShouldShowTaskbar = this.Items.Count >= 2;
+
+        /// <summary>
+        /// Tracks the pointer press that may become a drag operation, from the initial
+        /// <see cref="PointerPressedEventArgs"/> until the pointer is released or the drag starts.
+        /// </summary>
+        private class DragInitiation
+        {
+            /// <summary>
+            /// Initializes a new instance of the <see cref="DragInitiation"/> class.
+            /// </summary>
+            /// <param name="sourceTab">The tab item where the pointer was initially pressed.</param>
+            /// <param name="startPoint">The point where the pointer was initially clicked.</param>
+            /// <param name="eventArgs">The pointer pressed event args captured at drag start.</param>
+            public DragInitiation(TabItem sourceTab, Point startPoint, PointerPressedEventArgs eventArgs)
+            {
+                this.SourceTab = sourceTab;
+                this.StartPoint = startPoint;
+                this.EventArgs = eventArgs;
+                this.IsDragging = false;
+            }
+
+            /// <summary>Gets the tab item where the pointer was initially pressed.</summary>
+            public TabItem SourceTab { get; }
+
+            /// <summary>Gets the point where the pointer was initially clicked.</summary>
+            public Point StartPoint { get; }
+
+            /// <summary>Gets the pointer pressed event args captured at drag start.</summary>
+            public PointerPressedEventArgs EventArgs { get; }
+
+            /// <summary>Gets or sets a value indicating whether a drag operation is currently in effect.</summary>
+            public Boolean IsDragging { get; set; }
+        }
 
         /// <summary>
         /// Represents the full context of a drag-and-drop operation within a <see cref="TabPanel"/>.
