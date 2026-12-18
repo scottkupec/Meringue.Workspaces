@@ -14,184 +14,125 @@ using Meringue.Workspaces.Events;
 
 namespace Meringue.Workspaces.ViewModels
 {
-    /// <summary>
-    /// Defines the view model for a window on the workspace canvas.
-    /// </summary>
+    /// <summary>Defines the view model for a window on the workspace canvas.</summary>
     /// <remarks>
     /// A window is a tab panel with its own geometry and state. Geometry is expressed in
-    /// workspace-relative coordinates (fractions of the workspace canvas, 0..1). This is the
-    /// window-manager replacement for the legacy tab node view model.
+    /// workspace-relative coordinates (fractions of the workspace canvas, 0..1).
     /// </remarks>
     public partial class WorkspaceWindowViewModel : ObservableObject
     {
-        /// <summary>
-        /// Gets the minimize command.
-        /// </summary>
+        /// <summary>Gets the minimize command.</summary>
         private readonly RelayCommand minimizeCommand;
 
-        /// <summary>
-        /// Gets or sets a value indicating whether the window is floating in its own OS window.
-        /// </summary>
-        /// <remarks>
-        /// When <c>true</c>, the window is rendered in its own borderless OS window rather than on
-        /// the workspace canvas. The window's <see cref="X"/>, <see cref="Y"/>, <see cref="Width"/>,
-        /// and <see cref="Height"/> are workspace-relative and only meaningful when attached;
-        /// while floating they are <c>(0, 0, 1, 1)</c> and the real screen position/size lives on the OS
-        /// window.
-        /// </remarks>
-        [ObservableProperty]
-        private Boolean floating;
-
-        /// <summary>
-        /// Gets or sets the workspace-relative height of the window.
-        /// </summary>
+        /// <summary>Gets or sets the workspace-relative height of the window.</summary>
+        /// <remarks><see cref="Height"/> is canvas relative.  For a floating window, it is always 1.0.</remarks>
         [ObservableProperty]
         private Double height = 0.5;
 
-        /// <summary>
-        /// Gets or sets a value indicating whether the window is hidden from the canvas.
-        /// </summary>
+        /// <summary>Gets or sets a value indicating whether the window is floating in its own OS window.</summary>
+        [ObservableProperty]
+        private Boolean isFloating;
+
+        /// <summary>Gets or sets a value indicating whether the window is hidden from the canvas.</summary>
         /// <remarks>
         /// A hidden window is kept in memory (along with its tabs) but is not rendered on the
-        /// workspace canvas. This is independent of <see cref="State"/>: a window can be hidden
-        /// while in any display state and is restored to that same state when shown.
+        /// workspace canvas or in a floating window.<br/>
+        /// This is independent of <see cref="State"/>: a window can be hidden while in any display state and is
+        /// restored to that same state when shown.
         /// </remarks>
         [ObservableProperty]
         private Boolean isHidden;
 
-        /// <summary>
-        /// Gets or sets a value indicating whether the window is being shown as a hover preview.
-        /// </summary>
+        /// <summary>Gets or sets a value indicating whether the window is being shown as a hover preview.</summary>
         /// <remarks>
-        /// Set while the user hovers the window's entry in the <c>Taskbar</c>. A previewed
-        /// minimized window is shown at its restore location with reduced opacity so the user can
-        /// see the whole window (including its tab strip) before restoring it.
+        /// Set while the user hovers the window's entry in the <c>Taskbar</c>. A previewed minimized window is shown at its
+        /// restore location so the user can see the whole window temporarily.
         /// </remarks>
         [ObservableProperty]
         private Boolean isPreviewing;
 
-        /// <summary>
-        /// Gets the currently selected <see cref="WindowPaneViewModel"/>.
-        /// </summary>
+        /// <summary>Gets the currently selected <see cref="WindowPaneViewModel"/>.</summary>
         [ObservableProperty]
         private WindowPaneViewModel? selected;
 
-        /// <summary>
-        /// Gets or sets the display state of the window.
-        /// </summary>
+        /// <summary>Gets or sets the display state of the window.</summary>
         [ObservableProperty]
         private WindowState state = WindowState.Normal;
 
-        /// <summary>
-        /// Gets or sets the workspace-relative width of the window.
-        /// </summary>
+        /// <summary>Gets or sets the workspace-relative width of the window.</summary>
+        /// <remarks><see cref="Width"/> is canvas relative.  For a floating window, it is always 1.0.</remarks>
         [ObservableProperty]
         private Double width = 0.5;
 
-        /// <summary>
-        /// Gets or sets the workspace-relative X coordinate of the window's left edge.
-        /// </summary>
+        /// <summary>Gets or sets the workspace-relative X coordinate of the window's left edge.</summary>
+        /// <remarks><see cref="X"/> is canvas relative.  For a floating window, it is always 0.</remarks>
         [ObservableProperty]
         private Double x;
 
-        /// <summary>
-        /// Gets or sets the workspace-relative Y coordinate of the window's top edge.
-        /// </summary>
+        /// <summary>Gets or sets the workspace-relative Y coordinate of the window's top edge.</summary>
+        /// <remarks><see cref="Y"/> is canvas relative.  For a floating window, it is always 0.</remarks>
         [ObservableProperty]
         private Double y;
 
-        /// <summary>
-        /// Gets or sets the z-order of the window. Higher values are drawn on top.
-        /// </summary>
+        /// <summary>Gets or sets the z-order of the window. Higher values are drawn on top.</summary>
         [ObservableProperty]
         private Int32 zIndex;
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="WorkspaceWindowViewModel"/> class.
-        /// </summary>
+        /// <summary>Initializes a new instance of the <see cref="WorkspaceWindowViewModel"/> class.</summary>
         public WorkspaceWindowViewModel()
         {
             this.minimizeCommand = new RelayCommand(this.RequestMinimize);
             this.ObservableTabs.CollectionChanged += this.OnTabsItemsChanged;
         }
 
-        /// <summary>
-        /// Occurs when a request is made to activate this window.
-        /// </summary>
+        /// <summary>Occurs when a request is made to activate this window.</summary>
         public event EventHandler<WindowActivateRequestedEventArgs>? ActivateRequested;
 
-        /// <summary>
-        /// Occurs when a request is made to attach this (floated) window back to the primary workspace.
-        /// </summary>
+        /// <summary>Occurs when a request is made to attach this (floated) window back to the primary workspace.</summary>
         public event EventHandler<WindowAttachRequestedEventArgs>? AttachRequested;
 
-        /// <summary>
-        /// Occurs when a request is made to close this window.
-        /// </summary>
+        /// <summary>Occurs when a request is made to close this window.</summary>
         public event EventHandler<WindowCloseRequestedEventArgs>? CloseRequested;
 
-        /// <summary>
-        /// Occurs when a request is made to maximize this window.
-        /// </summary>
+        /// <summary>Occurs when a request is made to maximize this window.</summary>
         public event EventHandler<WindowMaximizeRequestedEventArgs>? MaximizeRequested;
 
-        /// <summary>
-        /// Occurs when a request is made to minimize this window.
-        /// </summary>
+        /// <summary>Occurs when a request is made to minimize this window.</summary>
         public event EventHandler<WindowMinimizeRequestedEventArgs>? MinimizeRequested;
 
-        /// <summary>
-        /// Occurs when a request is made to move this window.
-        /// </summary>
+        /// <summary>Occurs when a request is made to move this window.</summary>
         public event EventHandler<WindowMoveRequestedEventArgs>? MoveRequested;
 
-        /// <summary>
-        /// Occurs when a request is made to resize this window.
-        /// </summary>
+        /// <summary>Occurs when a request is made to resize this window.</summary>
         public event EventHandler<WindowResizeRequestedEventArgs>? ResizeRequested;
 
-        /// <summary>
-        /// Occurs when a request is made to restore this window.
-        /// </summary>
+        /// <summary>Occurs when a request is made to restore this window.</summary>
         public event EventHandler<WindowRestoreRequestedEventArgs>? RestoreRequested;
 
-        /// <summary>
-        /// Occurs when a request is made to stack this window's tabs onto another window.
-        /// </summary>
+        /// <summary>Occurs when a request is made to stack this window's tabs onto another window.</summary>
         public event EventHandler<WindowStackRequestedEventArgs>? StackRequested;
 
-        /// <summary>
-        /// Occurs when a request is made to unstack the selected tab of this window into a new window.
-        /// </summary>
+        /// <summary>Occurs when a request is made to unstack the selected tab of this window into a new window.</summary>
         public event EventHandler<WindowUnstackRequestedEventArgs>? UnstackRequested;
 
-        /// <summary>
-        /// Gets the bounds of the window in workspace-relative coordinates.
-        /// </summary>
+        /// <summary>Gets the bounds of the window in workspace-relative coordinates.</summary>
         public Rect Bounds => new(this.X, this.Y, this.Width, this.Height);
 
-        /// <summary>
-        /// Gets the id of the window.
-        /// </summary>
+        /// <summary>Gets the id of the window.</summary>
         public String Id { get; init; } = Guid.NewGuid().ToString("N");
 
-        /// <summary>
-        /// Gets the command that requests the window be minimized.
-        /// </summary>
+        /// <summary>Gets the command that requests the window be minimized.</summary>
         /// <remarks>
         /// UI-only binding surface. Use the <see cref="MinimizeRequested"/> event for programmatic requests.
         /// </remarks>
         [EditorBrowsable(EditorBrowsableState.Never)]
         public ICommand MinimizeCommand => this.minimizeCommand;
 
-        /// <summary>
-        /// Gets or sets the <see cref="WindowPaneViewModel"/> presented by the window's tab panel.
-        /// </summary>
+        /// <summary>Gets or sets the <see cref="WindowPaneViewModel"/> presented by the window's tab panel.</summary>
         /// <remarks>
-        /// Returns <c>null</c> while the window is minimized and not being previewed so the tab
-        /// panel releases the selected item's content visual. While a minimized window is shown as
-        /// a hover preview, <see cref="Selected"/> is presented so the preview displays the
-        /// window's active content. Restoring the window re-presents <see cref="Selected"/>.
+        /// Returns <c>null</c> while the window is minimized and not being previewed so the tab panel releases the
+        /// selected item's content visual. While a minimized window is shown as a hover preview, <see cref="Selected"/> is
+        /// presented so the preview displays the window's active content. Restoring the window re-presents <see cref="Selected"/>.
         /// </remarks>
         public WindowPaneViewModel? PresentedSelected
         {
@@ -199,17 +140,13 @@ namespace Meringue.Workspaces.ViewModels
             set => this.Selected = value;
         }
 
-        /// <summary>
-        /// Gets or sets the bounds to restore to when the window is un-maximized.
-        /// </summary>
+        /// <summary>Gets or sets the bounds to restore to when the window is un-maximized.</summary>
         /// <remarks>
         /// Populated when the window is maximized; <c>null</c> when the window is not maximized.
         /// </remarks>
         public Rect? RestoredBounds { get; set; }
 
-        /// <summary>
-        /// Gets the list of <see cref="WindowPaneViewModel"/>s presented as tabs.
-        /// </summary>
+        /// <summary>Gets the list of <see cref="WindowPaneViewModel"/>s presented as tabs.</summary>
         public IReadOnlyList<WindowPaneViewModel> Tabs => this.ObservableTabs;
 
         /// <summary>
@@ -218,23 +155,17 @@ namespace Meringue.Workspaces.ViewModels
         /// </summary>
         public Dictionary<Object, Object> Tags { get; } = [];
 
-        /// <summary>
-        /// Gets the display title of the window, derived from the active tab.
-        /// </summary>
+        /// <summary>Gets the display title of the window, derived from the active tab.</summary>
         /// <remarks>
         /// Returns the title of the selected tab, falling back to the first tab's title, or the
         /// window <see cref="Id"/> when the window has no tabs.
         /// </remarks>
         public String Title => this.Selected?.Title ?? this.ObservableTabs.FirstOrDefault()?.Title ?? this.Id;
 
-        /// <summary>
-        /// Gets the mutable collection of <see cref="WindowPaneViewModel"/>s currently in the window.
-        /// </summary>
+        /// <summary>Gets the mutable collection of <see cref="WindowPaneViewModel"/>s currently in the window. </summary>
         internal ObservableCollection<WindowPaneViewModel> ObservableTabs { get; } = [];
 
-        /// <summary>
-        /// Adds a <see cref="WindowPaneViewModel"/> as a tab.
-        /// </summary>
+        /// <summary>Adds a <see cref="WindowPaneViewModel"/> as a tab.</summary>
         /// <param name="item">The <see cref="WindowPaneViewModel"/> to be added.</param>
         public void AddTab(WindowPaneViewModel item)
         {
@@ -242,9 +173,7 @@ namespace Meringue.Workspaces.ViewModels
             this.ObservableTabs.Add(item);
         }
 
-        /// <summary>
-        /// Removes a <see cref="WindowPaneViewModel"/> that is currently a tab.
-        /// </summary>
+        /// <summary>Removes a <see cref="WindowPaneViewModel"/> that is currently a tab.</summary>
         /// <param name="item">The <see cref="WindowPaneViewModel"/> to be removed.</param>
         /// <returns><c>true</c> on success; otherwise, <c>false</c>.</returns>
         public Boolean RemoveTab(WindowPaneViewModel item)

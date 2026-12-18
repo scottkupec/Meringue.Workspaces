@@ -52,7 +52,7 @@ namespace Meringue.Workspaces.Controls.UnitTests
             // Assert
             WorkspaceWindowViewModel? floatedWindow = controlManager.FindWindowContainingItem(item);
             floatedWindow.ShouldNotBeNull($"'{nameof(item)}' should remain in the manager when floated.");
-            floatedWindow.Floating.ShouldBeTrue($"'{nameof(WorkspaceWindowViewModel.Floating)}' should be set when the window is floated.");
+            floatedWindow.IsFloating.ShouldBeTrue($"'{nameof(WorkspaceWindowViewModel.IsFloating)}' should be set when the window is floated.");
 
             controlManager.FloatingWindows.Contains(floatedWindow)
                 .ShouldBeTrue($"'{nameof(item)}'s window should be in {nameof(WorkspaceManager.FloatingWindows)}.");

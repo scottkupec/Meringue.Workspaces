@@ -9,10 +9,8 @@ namespace Meringue.Workspaces
     /// <summary>Provides helpers for constructing declarative window layouts.</summary>
     public static class WorkspaceBuilder
     {
-        /// <summary>
-        /// Creates a pane with the specified id and optional title and panel preference.
-        /// </summary>
-        /// <param name="context">The context (display content) for the item.</param>
+        /// <summary>Creates a pane with the specified context and optional id and title.</summary>
+        /// <param name="context">The context (display content) for the pane.</param>
         /// <param name="id">The id of the item.</param>
         /// <param name="title">Optional title.</param>
         /// <returns>A new <see cref="WindowPaneViewModel"/> instance.</returns>
@@ -26,9 +24,19 @@ namespace Meringue.Workspaces
             };
         }
 
-        /// <summary>
-        /// Creates a <see cref="WorkspaceWindowViewModel"/> containing the specified <see cref="WindowPaneViewModel"/>s as tabs.
-        /// </summary>
+        /// <summary>Creates a <see cref="WindowPosition"/> for use in declarative construction.</summary>
+        /// <param name="x">The X coordinate for the upper left corner.</param>
+        /// <param name="y">The Y coordinate for the upper left corner.</param>
+        /// <returns>A new <see cref="WindowPosition"/> instance.</returns>
+        public static WindowPosition Position(Double x, Double y) => new() { X = x, Y = y };
+
+        /// <summary>Creates a <see cref="WindowSize"/> for use in declarative construction.</summary>
+        /// <param name="height">The height for the window.</param>
+        /// <param name="width">The width for the window.</param>
+        /// <returns>A new <see cref="WindowSize"/> instance.</returns>
+        public static WindowSize Size(Double height, Double width) => new() { Height = height, Width = width };
+
+        /// <summary>Creates a <see cref="WorkspaceWindowViewModel"/> containing the specified <see cref="WindowPaneViewModel"/>s as tabs.</summary>
         /// <param name="tabs">The <see cref="WindowPaneViewModel"/>s to add as tabs.</param>
         /// <returns>A new <see cref="WorkspaceWindowViewModel"/> instance with default geometry.</returns>
         public static WorkspaceWindowViewModel Window(params WindowPaneViewModel[] tabs)
@@ -45,19 +53,20 @@ namespace Meringue.Workspaces
 
         /// <summary>Creates a <see cref="WorkspaceWindowViewModel"/> with the specified geometry and tabs.</summary>
         /// <param name="id">The id of the window.</param>
-        /// <param name="x">The workspace-relative X coordinate of the window's left edge.</param>
-        /// <param name="y">The workspace-relative Y coordinate of the window's top edge.</param>
-        /// <param name="width">The workspace-relative width of the window.</param>
-        /// <param name="height">The workspace-relative height of the window.</param>
+        /// <param name="position">The workspace-relative position of the window's upper-left corner.</param>
+        /// <param name="size">The workspace-relative size of the window.</param>
         /// <param name="panes">The <see cref="WindowPaneViewModel"/>s to add as tabs.</param>
         /// <returns>A new <see cref="WorkspaceWindowViewModel"/> instance.</returns>
-        public static WorkspaceWindowViewModel Window(String id, Double x, Double y, Double width, Double height, params WindowPaneViewModel[] panes)
+        public static WorkspaceWindowViewModel Window(String id, WindowPosition position, WindowSize size, params WindowPaneViewModel[] panes)
         {
+            ArgumentNullException.ThrowIfNull(position);
+            ArgumentNullException.ThrowIfNull(size);
+
             WorkspaceWindowViewModel window = new() { Id = id };
-            window.X = x;
-            window.Y = y;
-            window.Width = width;
-            window.Height = height;
+            window.X = position.X;
+            window.Y = position.Y;
+            window.Width = size.Width;
+            window.Height = size.Height;
 
             foreach (WindowPaneViewModel tab in panes ?? [])
             {
@@ -67,22 +76,7 @@ namespace Meringue.Workspaces
             return window;
         }
 
-        /// <summary>Creates a <see cref="WorkspaceWindowViewModel"/> with the specified geometry and tabs.</summary>
-        /// <param name="id">The id of the window.</param>
-        /// <param name="position">The workspace-relative positionX coordinate of the window's upper-left corner.</param>
-        /// <param name="size">The workspace-relative size of the window.</param>
-        /// <param name="panes">The <see cref="WindowPaneViewModel"/>s to add as tabs.</param>
-        /// <returns>A new <see cref="WorkspaceWindowViewModel"/> instance.</returns>
-        public static WorkspaceWindowViewModel Window(String id, WindowPosition position, WindowSize size, params WindowPaneViewModel[] panes)
-        {
-            ArgumentNullException.ThrowIfNull(position);
-            ArgumentNullException.ThrowIfNull(size);
-            return WorkspaceBuilder.Window(id, position.X, position.Y, size.Width, size.Height, panes);
-        }
-
-        /// <summary>
-        /// Creates a <see cref="WorkspaceManager"/> containing the specified <see cref="WorkspaceWindowViewModel"/>s.
-        /// </summary>
+        /// <summary>Creates a <see cref="WorkspaceManager"/> containing the specified <see cref="WorkspaceWindowViewModel"/>s.</summary>
         /// <param name="window">The first <see cref="WorkspaceWindowViewModel"/> to add.</param>
         /// <param name="additionalWindows">Additional <see cref="WorkspaceWindowViewModel"/>s to add.</param>
         /// <returns>A new <see cref="WorkspaceManager"/> instance.</returns>
@@ -98,18 +92,6 @@ namespace Meringue.Workspaces
 
             return manager;
         }
-
-        /// <summary>Creates a <see cref="WindowPosition"/> for use in declarative construction.</summary>
-        /// <param name="x">The X coordinate for the upper left corner.</param>
-        /// <param name="y">The Y coordinate for the upper left corner.</param>
-        /// <returns>A new <see cref="WorkspaceManager"/> instance.</returns>
-        public static WindowPosition Position(Double x, Double y) => new() { X = x, Y = y };
-
-        /// <summary>Creates a <see cref="WindowSize"/> for use in declarative construction.</summary>
-        /// <param name="height">The height for the window.</param>
-        /// <param name="width">The width for the window.</param>
-        /// <returns>A new <see cref="WorkspaceManager"/> instance.</returns>
-        public static WindowSize Size(Double height, Double width) => new() { Height = height, Width = width };
     }
 
     /// <summary>Wrapper for positioning a window.</summary>

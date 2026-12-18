@@ -421,10 +421,10 @@ namespace Meringue.Workspaces.Managers
         /// </summary>
         /// <remarks>
         /// All windows (attached and floating) are owned by the current instance; a window is
-        /// floating when its <see cref="WorkspaceWindowViewModel.Floating"/> flag is set.
+        /// floating when its <see cref="WorkspaceWindowViewModel.IsFloating"/> flag is set.
         /// </remarks>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public IEnumerable<WorkspaceWindowViewModel> FloatingWindows => this.Windows.Where(window => window.Floating);
+        public IEnumerable<WorkspaceWindowViewModel> FloatingWindows => this.Windows.Where(window => window.IsFloating);
 
         /// <summary>Gets or sets the manager for floating windows.</summary>
         // TODO: Refactor so this is private instead of internal.
@@ -1078,7 +1078,7 @@ namespace Meringue.Workspaces.Managers
             // is cleared before the host closes, so this path is skipped.
             child.Closing += (sender, closingEventArgs) =>
             {
-                if (closingEventArgs.CloseReason == WindowCloseReason.WindowClosing && window.Floating)
+                if (closingEventArgs.CloseReason == WindowCloseReason.WindowClosing && window.IsFloating)
                 {
                     if (window.Tabs.Any(item => item.DisableClose))
                     {
@@ -1088,7 +1088,7 @@ namespace Meringue.Workspaces.Managers
 
                     // Clear the floating flag before closing items so the canvas does not re-add
                     // the window and the emptied window's close does not re-enter this handler.
-                    window.Floating = false;
+                    window.IsFloating = false;
 
                     foreach (WindowPaneViewModel item in window.Tabs.ToList())
                     {
@@ -1106,7 +1106,7 @@ namespace Meringue.Workspaces.Managers
             // the canvas's <see cref="WorkspaceWindow"/> before the host re-hosts it; otherwise the
             // stale template's ContentPresenter keeps the logical parenting and the content is
             // left with a broken parent chain that fails implicit theme lookup.
-            window.Floating = true;
+            window.IsFloating = true;
             child.Content = window;
             child.DataContext = window;
             child.Show(this.WindowManager.MainWindow);
@@ -1139,7 +1139,7 @@ namespace Meringue.Workspaces.Managers
 
             // Clear the floating flag first so the canvas re-adds the window and the OS host's
             // close handler does not close the window's items.
-            window.Floating = false;
+            window.IsFloating = false;
 
             Size canvasSize = this.WorkspaceSizeProvider?.Invoke() ?? default;
             Boolean canPreserveSize = canvasSize.Width > 0
@@ -1336,7 +1336,7 @@ namespace Meringue.Workspaces.Managers
 
             // When a floating window is closed (e.g. its last tab was hidden), close its OS
             // host. Attached windows are owned by the canvas and need no OS host.
-            if (eventArgs.Window.Floating)
+            if (eventArgs.Window.IsFloating)
             {
                 IWindow? child = this.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, eventArgs.Window));
                 child?.Close();
@@ -1387,7 +1387,7 @@ namespace Meringue.Workspaces.Managers
                 return;
             }
 
-            if (eventArgs.Window.Floating)
+            if (eventArgs.Window.IsFloating)
             {
                 // Unstack moves only the selected tab, matching the attached behavior, rather
                 // than floating the whole window.
@@ -1465,7 +1465,7 @@ namespace Meringue.Workspaces.Managers
 
             // A minimized floating window appears in the taskbar alongside attached minimized
             // windows. Its OS host is hidden while the window is minimized (and not previewed).
-            if (eventArgs.Window.Floating)
+            if (eventArgs.Window.IsFloating)
             {
                 this.UpdateFloatingWindowVisibility(eventArgs.Window);
             }
@@ -1505,7 +1505,7 @@ namespace Meringue.Workspaces.Managers
             ArgumentNullException.ThrowIfNull(eventArgs);
 
             // When a floating window is restored, its OS host is re-shown at its previous location.
-            if (eventArgs.Window.Floating)
+            if (eventArgs.Window.IsFloating)
             {
                 this.UpdateFloatingWindowVisibility(eventArgs.Window);
             }
@@ -1825,7 +1825,7 @@ namespace Meringue.Workspaces.Managers
                 return;
             }
 
-            if (window.Floating)
+            if (window.IsFloating)
             {
                 this.UpdateFloatingWindowVisibility(window);
             }

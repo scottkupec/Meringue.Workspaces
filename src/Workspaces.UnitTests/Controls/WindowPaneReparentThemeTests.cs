@@ -60,7 +60,7 @@ namespace Meringue.Workspaces.Controls.UnitTests
             newWindow.Tabs
                 .ShouldContain(item, "Item should be a tab of the floating window.");
 
-            newWindow.Floating
+            newWindow.IsFloating
                 .ShouldBeTrue("The floating window should be marked as floating.");
 
             // Lay out the floating window so its template is materialized before inspecting the tree.
@@ -118,7 +118,7 @@ namespace Meringue.Workspaces.Controls.UnitTests
             testVariables.Manager.AttachWindow(window);
             Dispatcher.UIThread.RunJobs();
 
-            window.Floating
+            window.IsFloating
                 .ShouldBeFalse("The window should no longer be floating after re-attaching.");
 
             WindowPaneReparentThemeTests.LayoutWindow(testVariables.MainWindow);

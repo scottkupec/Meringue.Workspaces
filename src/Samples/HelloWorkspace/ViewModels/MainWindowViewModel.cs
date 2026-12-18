@@ -21,30 +21,24 @@ namespace HelloWorkspace.ViewModels
             this.WorkspaceManager = WorkspaceBuilder.Workspace(
                 WorkspaceBuilder.Window(
                     "hello",
-                    0.05,
-                    0.05,
-                    0.4,
-                    0.4,
+                    WorkspaceBuilder.Position(0.05, 0.05),
+                    WorkspaceBuilder.Size(0.4, 0.4),
                     WorkspaceBuilder.Pane(
                         id: "hello-id",
                         title: "Hello Item",
                         context: new TextBlock { Text = "Hello", Margin = new Thickness(8) })),
                 WorkspaceBuilder.Window(
                     "workspace",
-                    0.5,
-                    0.5,
-                    0.4,
-                    0.4,
+                    WorkspaceBuilder.Position(0.5, 0.5),
+                    WorkspaceBuilder.Size(0.4, 0.4),
                     WorkspaceBuilder.Pane(
                         id: "workspace-id",
                         title: "Workspace Item",
                         context: new TextBlock { Text = "Workspace", Margin = new Thickness(8) })),
                 WorkspaceBuilder.Window(
                     "events",
-                    0.05,
-                    0.5,
-                    0.4,
-                    0.4,
+                    WorkspaceBuilder.Position(0.05, 0.5),
+                    WorkspaceBuilder.Size(0.4, 0.4),
                     WorkspaceBuilder.Pane(
                         id: "events-id",
                         title: "Event Log",

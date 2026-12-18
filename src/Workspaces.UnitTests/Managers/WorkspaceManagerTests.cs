@@ -960,12 +960,12 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             WorkspaceWindowViewModel? window = manager.FindWindowContainingItem(item);
             window.ShouldNotBeNull("Sanity: the floated item should be in a window.");
-            window.Floating.ShouldBeTrue("Sanity: the window should be floating.");
+            window.IsFloating.ShouldBeTrue("Sanity: the window should be floating.");
 
             manager.AttachWindow(window);
             Dispatcher.UIThread.RunJobs();
 
-            window.Floating.ShouldBeFalse("The window should no longer be floating after docking.");
+            window.IsFloating.ShouldBeFalse("The window should no longer be floating after docking.");
             manager.Items.ShouldContain(item, "The item should remain in the manager after docking.");
         }
 
@@ -985,7 +985,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             WorkspaceWindowViewModel? window = manager.FindWindowContainingItem(item);
             window.ShouldNotBeNull("Sanity: the floated item should be in a window.");
-            window.Floating.ShouldBeTrue("Sanity: the window should be floating.");
+            window.IsFloating.ShouldBeTrue("Sanity: the window should be floating.");
 
             IWindow? host = manager.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
             host.ShouldNotBeNull("Sanity: the floating window should have an OS host.");
@@ -1014,7 +1014,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             WorkspaceWindowViewModel? window = manager.FindWindowContainingItem(item);
             window.ShouldNotBeNull("Sanity: the floated item should be in a window.");
-            window.Floating.ShouldBeTrue("Sanity: the window should be floating.");
+            window.IsFloating.ShouldBeTrue("Sanity: the window should be floating.");
 
             IWindow? host = manager.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
             host.ShouldNotBeNull("Sanity: the floating window should have an OS host.");
@@ -1022,7 +1022,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             host.Close();
             Dispatcher.UIThread.RunJobs();
 
-            window.Floating.ShouldBeTrue("Closing should be cancelled when a tab has DisableClose set.");
+            window.IsFloating.ShouldBeTrue("Closing should be cancelled when a tab has DisableClose set.");
             manager.Items.ShouldContain(item, "The pane should remain open when a tab has DisableClose set.");
         }
 
@@ -1042,17 +1042,17 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             WorkspaceWindowViewModel? window = manager.FindWindowContainingItem(item);
             window.ShouldNotBeNull("Sanity: the item should be in a window.");
-            window.Floating.ShouldBeTrue("Sanity: the window should be floating after the first float.");
+            window.IsFloating.ShouldBeTrue("Sanity: the window should be floating after the first float.");
 
             manager.AttachWindow(window);
             Dispatcher.UIThread.RunJobs();
 
-            window.Floating.ShouldBeFalse("The window should be docked after re-attach.");
+            window.IsFloating.ShouldBeFalse("The window should be docked after re-attach.");
 
             manager.FloatItem(item, null, null);
             Dispatcher.UIThread.RunJobs();
 
-            window.Floating.ShouldBeTrue("The window should be floating again after the second float.");
+            window.IsFloating.ShouldBeTrue("The window should be floating again after the second float.");
         }
 
         [AvaloniaFact]
@@ -1075,7 +1075,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             manager.FloatItem(firstItem, null, null);
             Dispatcher.UIThread.RunJobs();
 
-            sourceWindow.Floating.ShouldBeTrue($"{nameof(WorkspaceManager.FloatItem)} should float the whole window, not just the requested tab.");
+            sourceWindow.IsFloating.ShouldBeTrue($"{nameof(WorkspaceManager.FloatItem)} should float the whole window, not just the requested tab.");
             sourceWindow.Tabs.ShouldContain(firstItem, "The floated window should retain the requested tab.");
             sourceWindow.Tabs.ShouldContain(secondItem, "The floated window should retain the other tab.");
             manager.Items.ShouldContain(firstItem, "The floated window's tabs should remain in the manager.");
@@ -1107,7 +1107,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             manager.FloatItem(floatedItem, null, null);
             Dispatcher.UIThread.RunJobs();
 
-            floatedItemWindow.Floating.ShouldBeTrue("Sanity: the floated window should be floating.");
+            floatedItemWindow.IsFloating.ShouldBeTrue("Sanity: the floated window should be floating.");
 
             // Dock the floating window.
             manager.AttachWindow(floatedItemWindow);
@@ -1140,7 +1140,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             WorkspaceWindowViewModel? window = manager.FindWindowContainingItem(item);
             window.ShouldNotBeNull("Sanity: the floated item should be in a window.");
-            window.Floating.ShouldBeTrue("Sanity: the window should be floating.");
+            window.IsFloating.ShouldBeTrue("Sanity: the window should be floating.");
 
             IWindow? floatingWindow = manager.WindowManager.Windows
                 .FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
@@ -1181,7 +1181,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             manager.FloatItem(secondItem, null, null);
             Dispatcher.UIThread.RunJobs();
 
-            secondItemWindow.Floating.ShouldBeTrue("Sanity: the second window should be floating.");
+            secondItemWindow.IsFloating.ShouldBeTrue("Sanity: the second window should be floating.");
 
             manager.AttachWindow(secondItemWindow);
             Dispatcher.UIThread.RunJobs();
@@ -1242,24 +1242,24 @@ namespace Meringue.Workspaces.Managers.UnitTests
             manager.FloatItem(firstItem, null, null);
             Dispatcher.UIThread.RunJobs();
 
-            firstItemWindow.Floating.ShouldBeTrue("Sanity: the first window should be floating.");
+            firstItemWindow.IsFloating.ShouldBeTrue("Sanity: the first window should be floating.");
 
             WorkspaceWindowViewModel? floatingWindow = manager.FindWindowContainingItem(firstItem);
             floatingWindow.ShouldNotBeNull("Sanity: the floated item should be in a floating window.");
             floatingWindow.Tabs.Count.ShouldBe(2, "Sanity: both items should be tabs of the floating window.");
             floatingWindow.Selected = secondItem;
 
-            Int32 floatingWindowCount = manager.Windows.Count(window => window.Floating);
+            Int32 floatingWindowCount = manager.Windows.Count(window => window.IsFloating);
 
             floatingWindow.RequestUnstack(new PixelPoint(10, 10), new Size(300, 200));
             Dispatcher.UIThread.RunJobs();
 
-            Int32 newFloatingWindowCount = manager.Windows.Count(window => window.Floating);
+            Int32 newFloatingWindowCount = manager.Windows.Count(window => window.IsFloating);
             newFloatingWindowCount.ShouldBe(floatingWindowCount + 1, "Unstacking a tab in a floating window should create a new floating window.");
             WorkspaceWindowViewModel? newFloatingWindow = manager.FindWindowContainingItem(secondItem);
             newFloatingWindow.ShouldNotBeNull("The unstacked item should be in a floating window.");
             ReferenceEquals(newFloatingWindow, floatingWindow).ShouldBeFalse("The unstacked item should be in a new floating window, not the source.");
-            newFloatingWindow.Floating.ShouldBeTrue("The new window should be floating.");
+            newFloatingWindow.IsFloating.ShouldBeTrue("The new window should be floating.");
             floatingWindow.Tabs.ShouldContain(firstItem, "The source floating window should retain the remaining tab.");
             IWindow? newOsWindow = manager.WindowManager.Windows
                 .FirstOrDefault(window => ReferenceEquals(window.DataContext, newFloatingWindow));
@@ -1284,7 +1284,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             WorkspaceWindowViewModel? floatingWindow = manager.FindWindowContainingItem(item);
             floatingWindow.ShouldNotBeNull("Sanity: the floated item should be in a floating window.");
-            floatingWindow.Floating.ShouldBeTrue("Sanity: the window should be floating.");
+            floatingWindow.IsFloating.ShouldBeTrue("Sanity: the window should be floating.");
             floatingWindow.Selected = item;
 
             floatingWindow.RequestUnstack(new PixelPoint(10, 10), new Size(300, 200));
@@ -1293,7 +1293,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             manager.Windows.ShouldNotContain(floatingWindow, "The source floating window should be closed when unstacking empties it.");
             WorkspaceWindowViewModel? newFloatingWindow = manager.FindWindowContainingItem(item);
             newFloatingWindow.ShouldNotBeNull("The unstacked item should be in a new floating window.");
-            newFloatingWindow.Floating.ShouldBeTrue("The new window should be floating.");
+            newFloatingWindow.IsFloating.ShouldBeTrue("The new window should be floating.");
         }
 
         [AvaloniaFact]
@@ -1360,7 +1360,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             WorkspaceWindowViewModel? targetWindow = manager.FindWindowContainingItem(thirdItem);
             targetWindow.ShouldNotBeNull("Sanity: the floated item should be in a floating window.");
-            targetWindow.Floating.ShouldBeTrue("Sanity: the target window should be floating.");
+            targetWindow.IsFloating.ShouldBeTrue("Sanity: the target window should be floating.");
             Rect targetBounds = targetWindow.Bounds;
 
             WorkspaceWindowViewModel? sourceWindow = manager.FindWindowContainingItem(firstItem);
@@ -1399,7 +1399,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             manager.FloatItem(secondItem, null, null);
             Dispatcher.UIThread.RunJobs();
 
-            secondItemWindow.Floating.ShouldBeTrue("Sanity: the second window should be floating.");
+            secondItemWindow.IsFloating.ShouldBeTrue("Sanity: the second window should be floating.");
             secondItemWindow.Selected = secondItem;
 
             WorkspaceWindowViewModel? targetWindow = manager.FindWindowContainingItem(firstItem);

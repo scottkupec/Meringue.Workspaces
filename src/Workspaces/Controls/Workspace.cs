@@ -176,7 +176,7 @@ namespace Meringue.Workspaces.Controls
                 window.PropertyChanged += this.OnWindowViewModelPropertyChanged;
             }
 
-            if (window.Floating || this.windowControls.ContainsKey(window))
+            if (window.IsFloating || this.windowControls.ContainsKey(window))
             {
                 return;
             }
@@ -238,9 +238,9 @@ namespace Meringue.Workspaces.Controls
 
             // A change to the floating flag moves the window between this canvas and its own OS
             // window, so the canvas control must be added or removed rather than repositioned.
-            if (e.PropertyName == nameof(WorkspaceWindowViewModel.Floating))
+            if (e.PropertyName == nameof(WorkspaceWindowViewModel.IsFloating))
             {
-                if (window.Floating)
+                if (window.IsFloating)
                 {
                     // Keep the PropertyChanged subscription so re-attaching is detected.
                     this.RemoveWindow(window, unsubscribe: false);
