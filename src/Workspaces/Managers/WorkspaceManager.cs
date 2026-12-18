@@ -2087,25 +2087,7 @@ namespace Meringue.Workspaces.Managers
             // Reorder within the same window.
             if (ReferenceEquals(sourceWindow, targetWindow))
             {
-                Int32 oldIndex = targetWindow.ObservableTabs.IndexOf(item);
-                if (oldIndex < 0)
-                {
-                    return false;
-                }
-
-                Int32 newIndex = insertionIndex ?? oldIndex;
-                if (newIndex < 0 || newIndex >= targetWindow.ObservableTabs.Count)
-                {
-                    newIndex = targetWindow.ObservableTabs.Count - 1;
-                }
-
-                if (oldIndex == newIndex)
-                {
-                    return false;
-                }
-
-                targetWindow.ObservableTabs.Move(oldIndex, newIndex);
-                return true;
+                return targetWindow.MoveTab(item, insertionIndex);
             }
 
             // Transfer between windows.
@@ -2117,18 +2099,7 @@ namespace Meringue.Workspaces.Managers
                 }
             }
 
-            Int32 index = insertionIndex ?? targetWindow.ObservableTabs.Count;
-            if (index < 0)
-            {
-                index = 0;
-            }
-
-            if (index > targetWindow.ObservableTabs.Count)
-            {
-                index = targetWindow.ObservableTabs.Count;
-            }
-
-            targetWindow.ObservableTabs.Insert(index, item);
+            targetWindow.InsertTab(item, insertionIndex ?? targetWindow.Tabs.Count);
             this.CloseEmptyWindows();
             return true;
         }

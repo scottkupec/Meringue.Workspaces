@@ -112,6 +112,11 @@ namespace Meringue.Workspaces.ViewModels
         /// <summary>Occurs when a request is made to stack this window's tabs onto another window.</summary>
         public event EventHandler<WindowStackRequestedEventArgs>? StackRequested;
 
+        /// <summary>
+        /// Occurs when the contents of the <see cref="Tabs"/> collection change.
+        /// </summary>
+        public event NotifyCollectionChangedEventHandler? TabsChanged;
+
         /// <summary>Occurs when a request is made to unstack the selected tab of this window into a new window.</summary>
         public event EventHandler<WindowUnstackRequestedEventArgs>? UnstackRequested;
 
@@ -156,8 +161,8 @@ namespace Meringue.Workspaces.ViewModels
         /// </remarks>
         public String Title => this.Selected?.Title ?? this.ObservableTabs.FirstOrDefault()?.Title ?? this.Id;
 
-        /// <summary>Gets the mutable collection of <see cref="WindowPaneViewModel"/>s currently in the window. </summary>
-        internal ObservableCollection<WindowPaneViewModel> ObservableTabs { get; } = [];
+        /// <summary>Gets the mutable collection of <see cref="WindowPaneViewModel"/>s currently in the window.</summary>
+        private ObservableCollection<WindowPaneViewModel> ObservableTabs { get; } = [];
 
         /// <summary>Adds a <see cref="WindowPaneViewModel"/> as a tab.</summary>
         /// <param name="item">The <see cref="WindowPaneViewModel"/> to be added.</param>
@@ -165,6 +170,48 @@ namespace Meringue.Workspaces.ViewModels
         {
             ArgumentNullException.ThrowIfNull(item);
             this.ObservableTabs.Add(item);
+        }
+
+        /// <summary>Inserts a <see cref="WindowPaneViewModel"/> as a tab at the specified position.</summary>
+        /// <param name="item">The <see cref="WindowPaneViewModel"/> to be inserted.</param>
+        /// <param name="index">The zero-based index at which to insert the item, clamped to the valid range.</param>
+        public void InsertTab(WindowPaneViewModel item, Int32 index)
+        {
+            ArgumentNullException.ThrowIfNull(item);
+            Int32 clamped = Math.Clamp(index, 0, this.ObservableTabs.Count);
+            this.ObservableTabs.Insert(clamped, item);
+        }
+
+        /// <summary>Moves a <see cref="WindowPaneViewModel"/> to a new position within the window's tabs.</summary>
+        /// <param name="item">The <see cref="WindowPaneViewModel"/> to be moved.</param>
+        /// <param name="newIndex">
+        /// The zero-based index at which to place the item, clamped to the valid range.
+        /// When <c>null</c>, the item is not moved.
+        /// </param>
+        /// <returns><c>true</c> if the item was moved; otherwise, <c>false</c>.</returns>
+        public Boolean MoveTab(WindowPaneViewModel item, Int32? newIndex)
+        {
+            ArgumentNullException.ThrowIfNull(item);
+
+            Int32 oldIndex = this.ObservableTabs.IndexOf(item);
+            if (oldIndex < 0)
+            {
+                return false;
+            }
+
+            Int32 target = newIndex ?? oldIndex;
+            if (target < 0 || target >= this.ObservableTabs.Count)
+            {
+                target = this.ObservableTabs.Count - 1;
+            }
+
+            if (oldIndex == target)
+            {
+                return false;
+            }
+
+            this.ObservableTabs.Move(oldIndex, target);
+            return true;
         }
 
         /// <summary>Removes a <see cref="WindowPaneViewModel"/> that is currently a tab.</summary>
@@ -333,6 +380,7 @@ namespace Meringue.Workspaces.ViewModels
             }
 
             this.UpdateSelected(eventArgs);
+            this.TabsChanged?.Invoke(this, eventArgs);
         }
 
         /// <summary>

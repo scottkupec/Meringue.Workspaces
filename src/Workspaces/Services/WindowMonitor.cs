@@ -15,7 +15,7 @@ namespace Meringue.Workspaces.Services
     /// <para>
     /// Unlike the legacy tree-based monitor, this watches the flat
     /// <see cref="IReadOnlyList{T}"/> of windows and each window's
-    /// <see cref="WorkspaceWindowViewModel.ObservableTabs"/> collection.
+    /// <see cref="WorkspaceWindowViewModel.TabsChanged"/> event.
     /// </para>
     /// </summary>
     internal sealed class WindowMonitor
@@ -118,7 +118,7 @@ namespace Meringue.Workspaces.Services
         /// <param name="window">The window to hook.</param>
         private void HookWindow(WorkspaceWindowViewModel window)
         {
-            window.ObservableTabs.CollectionChanged += this.OnWindowTabsCollectionChanged;
+            window.TabsChanged += this.OnWindowTabsCollectionChanged;
 
             foreach (WindowPaneViewModel item in window.Tabs)
             {
@@ -132,7 +132,7 @@ namespace Meringue.Workspaces.Services
         /// <param name="window">The window to unhook.</param>
         private void UnhookWindow(WorkspaceWindowViewModel window)
         {
-            window.ObservableTabs.CollectionChanged -= this.OnWindowTabsCollectionChanged;
+            window.TabsChanged -= this.OnWindowTabsCollectionChanged;
 
             foreach (WindowPaneViewModel item in window.Tabs)
             {
