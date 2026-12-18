@@ -18,16 +18,14 @@ namespace Meringue.Workspaces.Controls
         public static readonly StyledProperty<WorkspaceManager?> ManagerProperty =
             AvaloniaProperty.Register<WorkspaceControl, WorkspaceManager?>(nameof(Manager));
 
-        /// <summary>
-        /// Initializes static members of the <see cref="WorkspaceControl"/> class.
-        /// </summary>
+        /// <summary>Initializes static members of the <see cref="WorkspaceControl"/> class.</summary>
         static WorkspaceControl()
         {
             _ = ManagerProperty.Changed.AddClassHandler<WorkspaceControl>((sender, eventArgs) =>
             {
                 if (eventArgs.NewValue is WorkspaceManager manager)
                 {
-                    manager.PrimaryWorkspaceSizeProvider = sender.GetPrimaryWorkspaceCanvasSize;
+                    manager.WorkspaceSizeProvider = sender.GetWorkspaceCanvasSize;
                 }
             });
         }
@@ -47,7 +45,7 @@ namespace Meringue.Workspaces.Controls
         /// <returns>
         /// The canvas size, or <see cref="Size"/>.Empty if the canvas has not been created yet.
         /// </returns>
-        private Size GetPrimaryWorkspaceCanvasSize()
+        private Size GetWorkspaceCanvasSize()
         {
             return this.GetVisualDescendants()
                 .OfType<Workspace>()

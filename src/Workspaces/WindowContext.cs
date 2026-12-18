@@ -90,20 +90,18 @@ namespace Meringue.Workspaces
             ArgumentNullException.ThrowIfNull(item);
             ItemState current = GetItemState(item) ?? Workspaces.ItemState.Normal;
 
-            if ((current & state) != state)
+            if ((current & state) == state)
             {
-                return;
-            }
+                current &= ~state;
 
-            current &= ~state;
-
-            if (current == Workspaces.ItemState.Normal)
-            {
-                _ = item.Tags.Remove(WindowContext.ItemState);
-            }
-            else
-            {
-                item.Tags[WindowContext.ItemState] = current;
+                if (current == Workspaces.ItemState.Normal)
+                {
+                    _ = item.Tags.Remove(WindowContext.ItemState);
+                }
+                else
+                {
+                    item.Tags[WindowContext.ItemState] = current;
+                }
             }
         }
 

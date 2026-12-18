@@ -1129,7 +1129,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             WorkspaceManager manager = new()
             {
                 WindowManager = new WindowManager(new TestWindowFactory()),
-                PrimaryWorkspaceSizeProvider = () => new Size(1200, 800),
+                WorkspaceSizeProvider = () => new Size(1200, 800),
             };
 
             WindowPaneViewModel item = new() { Id = "item", Title = "Item" };

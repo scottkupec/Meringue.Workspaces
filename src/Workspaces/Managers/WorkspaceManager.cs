@@ -439,7 +439,7 @@ namespace Meringue.Workspaces.Managers
         /// canvas. When <c>null</c>, attached windows fall back to the floating window's own
         /// relative size.
         /// </remarks>
-        internal Func<Size>? PrimaryWorkspaceSizeProvider { get; set; }
+        internal Func<Size>? WorkspaceSizeProvider { get; set; }
 
         /// <summary>
         /// Gets the <see cref="Workspaces.Services.WindowMonitor"/> used to monitor for <see cref="WindowPaneViewModel"/>
@@ -1135,7 +1135,7 @@ namespace Meringue.Workspaces.Managers
             // close handler does not close the window's items.
             window.Floating = false;
 
-            Size canvasSize = this.PrimaryWorkspaceSizeProvider?.Invoke() ?? default;
+            Size canvasSize = this.WorkspaceSizeProvider?.Invoke() ?? default;
             Boolean canPreserveSize = canvasSize.Width > 0
                 && canvasSize.Height > 0
                 && floatingSize.Width > 0

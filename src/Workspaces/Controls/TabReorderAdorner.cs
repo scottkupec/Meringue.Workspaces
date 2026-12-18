@@ -4,7 +4,6 @@ using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Avalonia.Styling;
 
 namespace Meringue.Workspaces.Controls
 {
@@ -13,6 +12,13 @@ namespace Meringue.Workspaces.Controls
     /// </summary>
     public class TabReorderAdorner : Control
     {
+        /// <summary>The height of the insertion indicator for tab reorder drops.</summary>
+        private const Double InsertIndicatorHeight = 1.125;
+
+        /// <summary>Adjusts the vertical center of the indicator to account for control padding space.</summary>
+        /// <remarks>lower value = higher on screen.</remarks>
+        private const Double InsertIndicatorVerticalCenter = 0.3;
+
         /// <summary>The size for the <see cref="Pen"/> used to draw the highlight line.</summary>
         private const Int32 PenSize = 2;
 
@@ -125,8 +131,8 @@ namespace Meringue.Workspaces.Controls
                 case Dock.Top:
                 case Dock.Bottom:
                     {
-                        Double lineHeight = itemRect.Height * 1.125;
-                        Double centerY = itemRect.Top + (itemRect.Height * 0.3);
+                        Double lineHeight = itemRect.Height * TabReorderAdorner.InsertIndicatorHeight;
+                        Double centerY = itemRect.Top + (itemRect.Height * TabReorderAdorner.InsertIndicatorVerticalCenter);
                         Double halfHeight = lineHeight / 2;
                         Double x = itemRect.Left - TabReorderAdorner.PenSize;
 

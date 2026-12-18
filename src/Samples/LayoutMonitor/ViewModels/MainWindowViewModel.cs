@@ -6,6 +6,7 @@ using System.ComponentModel;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Meringue.Workspaces;
 using Meringue.Workspaces.Managers;
 using Meringue.Workspaces.ViewModels;
 
@@ -47,51 +48,41 @@ namespace LayoutMonitor.ViewModels
         /// <returns>The workspace manager.</returns>
         private static WorkspaceManager BuildLayoutRoot()
         {
-            // Create the workspace manager.
-            WorkspaceManager layout = new();
+            WindowPaneViewModel? cantCloseTool = new()
+            {
+                Id = "2",
+                Title = "Center Item",
+                Context = new TextBlock { Text = "Center (Close disabled)" },
+            };
 
-            // Add an item to the left panel
-            _ = layout.AddItem(
-                new WindowPaneViewModel()
-                {
-                    Id = "1",
-                    Title = "Left Item",
-                    Context = new TextBlock { Text = "Left" },
-                },
-                preferredTabPanelId: "left");
+            cantCloseTool.DisableClose = true;
 
-            WindowPaneViewModel? cantCloseTool = layout.AddItem(
-                new WindowPaneViewModel()
-                {
-                    Id = "2",
-                    Title = "Center Item",
-                    Context = new TextBlock { Text = "Center" },
-                },
-                preferredTabPanelId: "center");
-
-            cantCloseTool!.DisableClose = true;
-            cantCloseTool!.DisableHide = true;
-
-            // Add two items to the right tab panel and stack them
-            _ = layout.AddItem(
-                new WindowPaneViewModel()
-                {
-                    Id = "3",
-                    Title = "Right Item 1",
-                    Context = new TextBlock { Text = "Right 1" },
-                },
-                preferredTabPanelId: "right");
-
-            _ = layout.AddItem(
-                new WindowPaneViewModel()
-                {
-                    Id = "4",
-                    Title = "Right Item 2",
-                    Context = new TextBlock { Text = "Right 2" },
-                },
-                preferredTabPanelId: "right");
-
-            return layout;
+            return WorkspaceBuilder.Workspace(
+                WorkspaceBuilder.Window(
+                    id: "left",
+                    WorkspaceBuilder.Position(0, 0.1),
+                    WorkspaceBuilder.Size(0.25, 0.25),
+                    WorkspaceBuilder.Pane(
+                        context: new TextBlock { Text = "Left Item" },
+                        id: "1",
+                        title: "Left Item")),
+                WorkspaceBuilder.Window(
+                    id: "center",
+                    WorkspaceBuilder.Position(0.25, 0),
+                    WorkspaceBuilder.Size(0.5, 0.5),
+                    cantCloseTool),
+                WorkspaceBuilder.Window(
+                    id: "right",
+                    WorkspaceBuilder.Position(0.75, 0.25),
+                    WorkspaceBuilder.Size(0.25, 0.25),
+                    WorkspaceBuilder.Pane(
+                        context: new TextBlock { Text = "Right Item 1" },
+                        id: "3",
+                        title: "Right Item 1"),
+                    WorkspaceBuilder.Pane(
+                        context: new TextBlock { Text = "Right Item 2" },
+                        id: "4",
+                        title: "Right Item 2")));
         }
 
         /// <summary>

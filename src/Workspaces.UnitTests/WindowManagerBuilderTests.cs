@@ -13,48 +13,48 @@ namespace Meringue.Workspaces.UnitTests
         [Fact]
         public void Workspace_AddsWindow()
         {
-            WindowPaneViewModel item = WindowManagerBuilder.Pane(null, "item-1", "Item One");
-            WorkspaceWindowViewModel window = WindowManagerBuilder.Window(item);
+            WindowPaneViewModel item = WorkspaceBuilder.Pane(null, "item-1", "Item One");
+            WorkspaceWindowViewModel window = WorkspaceBuilder.Window(item);
 
-            WorkspaceManager workspace = WindowManagerBuilder.Workspace(window);
+            WorkspaceManager workspace = WorkspaceBuilder.Workspace(window);
 
             workspace.Windows.ShouldContain(
                 window,
-                $"A window passed to {nameof(WindowManagerBuilder.Window)} should be added to the workspace.");
+                $"A window passed to {nameof(WorkspaceBuilder.Window)} should be added to the workspace.");
         }
 
         [Fact]
         public void Workspace_AddsMultipleWindows()
         {
-            WorkspaceWindowViewModel window1 = WindowManagerBuilder.Window(WindowManagerBuilder.Pane(null, "item-1", "Item One"));
-            WorkspaceWindowViewModel window2 = WindowManagerBuilder.Window(WindowManagerBuilder.Pane(null, "item-2", "Item Two"));
+            WorkspaceWindowViewModel window1 = WorkspaceBuilder.Window(WorkspaceBuilder.Pane(null, "item-1", "Item One"));
+            WorkspaceWindowViewModel window2 = WorkspaceBuilder.Window(WorkspaceBuilder.Pane(null, "item-2", "Item Two"));
 
-            WorkspaceManager workspace = WindowManagerBuilder.Workspace(window1, window2);
+            WorkspaceManager workspace = WorkspaceBuilder.Workspace(window1, window2);
 
             workspace.Windows.ShouldContain(
                 window1,
-                $"The first window passed to {nameof(WindowManagerBuilder.Window)} should be added to the workspace.");
+                $"The first window passed to {nameof(WorkspaceBuilder.Window)} should be added to the workspace.");
 
             workspace.Windows.ShouldContain(
                 window2,
-                $"The second window passed to {nameof(WindowManagerBuilder.Window)} should be added to the workspace.");
+                $"The second window passed to {nameof(WorkspaceBuilder.Window)} should be added to the workspace.");
         }
 
         [Fact]
         public void Window_CreatesWindowWithTabs()
         {
-            WindowPaneViewModel item1 = WindowManagerBuilder.Pane(null, "item-1", "Item One");
-            WindowPaneViewModel item2 = WindowManagerBuilder.Pane(null, "item-2", "Item Two");
+            WindowPaneViewModel item1 = WorkspaceBuilder.Pane(null, "item-1", "Item One");
+            WindowPaneViewModel item2 = WorkspaceBuilder.Pane(null, "item-2", "Item Two");
 
-            WorkspaceWindowViewModel window = WindowManagerBuilder.Window(item1, item2);
+            WorkspaceWindowViewModel window = WorkspaceBuilder.Window(item1, item2);
 
             window.Tabs.ShouldContain(
                 item1,
-                $"The first tab passed to {nameof(WindowManagerBuilder.Window)} should be added to the window.");
+                $"The first tab passed to {nameof(WorkspaceBuilder.Window)} should be added to the window.");
 
             window.Tabs.ShouldContain(
                 item2,
-                $"The second tab passed to {nameof(WindowManagerBuilder.Window)} should be added to the window.");
+                $"The second tab passed to {nameof(WorkspaceBuilder.Window)} should be added to the window.");
         }
     }
 }

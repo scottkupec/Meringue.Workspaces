@@ -18,34 +18,34 @@ namespace HelloWorkspace.ViewModels
         public MainWindowViewModel()
         {
             EventLogControl eventLog = new();
-            this.WorkspaceManager = WindowManagerBuilder.Workspace(
-                WindowManagerBuilder.Window(
+            this.WorkspaceManager = WorkspaceBuilder.Workspace(
+                WorkspaceBuilder.Window(
                     "hello",
                     0.05,
                     0.05,
                     0.4,
                     0.4,
-                    WindowManagerBuilder.Pane(
+                    WorkspaceBuilder.Pane(
                         id: "hello-id",
                         title: "Hello Item",
                         context: new TextBlock { Text = "Hello", Margin = new Thickness(8) })),
-                WindowManagerBuilder.Window(
+                WorkspaceBuilder.Window(
                     "workspace",
                     0.5,
                     0.5,
                     0.4,
                     0.4,
-                    WindowManagerBuilder.Pane(
+                    WorkspaceBuilder.Pane(
                         id: "workspace-id",
                         title: "Workspace Item",
                         context: new TextBlock { Text = "Workspace", Margin = new Thickness(8) })),
-                WindowManagerBuilder.Window(
+                WorkspaceBuilder.Window(
                     "events",
                     0.05,
                     0.5,
                     0.4,
                     0.4,
-                    WindowManagerBuilder.Pane(
+                    WorkspaceBuilder.Pane(
                         id: "events-id",
                         title: "Event Log",
                         context: eventLog)));

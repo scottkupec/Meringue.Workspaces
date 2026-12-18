@@ -38,9 +38,9 @@ namespace ThemeTest.ViewModels
             this.targetWindow = window;
             this.isDark = window.RequestedThemeVariant == ThemeVariant.Dark;
 
-            this.WorkspaceManager = WindowManagerBuilder.Workspace(
-                WindowManagerBuilder.Window(
-                    WindowManagerBuilder.Pane(
+            this.WorkspaceManager = WorkspaceBuilder.Workspace(
+                WorkspaceBuilder.Window(
+                    WorkspaceBuilder.Pane(
                         context: new ControlGallery(),
                         id: "gallery-pane",
                         title: "Gallery")));
@@ -59,12 +59,12 @@ namespace ThemeTest.ViewModels
 
             this.floatingGalleryOpen = true;
 
-            WindowPaneViewModel item = WindowManagerBuilder.Pane(
+            WindowPaneViewModel item = WorkspaceBuilder.Pane(
                 context: new ControlGallery(),
                 id: "gallery-float",
                 title: "Gallery (Float)");
 
-            _ = this.WorkspaceManager.AddWindow(WindowManagerBuilder.Window(item));
+            _ = this.WorkspaceManager.AddWindow(WorkspaceBuilder.Window(item));
 
             (PixelPoint? location, Size size) = this.GetWorkspacePositionAndSize();
 

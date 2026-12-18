@@ -26,18 +26,14 @@ namespace Meringue.Workspaces.Controls
         public static readonly StyledProperty<String> TitleProperty =
             AvaloniaProperty.Register<WindowPane, String>(nameof(Title));
 
-        /// <summary>
-        /// Gets or sets a value indicating whether or not the item is active.
-        /// </summary>
+        /// <summary>Gets or sets a value indicating whether or not the item is active.</summary>
         public Boolean IsActive
         {
             get => this.GetValue(IsActiveProperty);
             set => this.SetValue(IsActiveProperty, value);
         }
 
-        /// <summary>
-        /// Gets or sets the title for the item.
-        /// </summary>
+        /// <summary>Gets or sets the title for the item.</summary>
         public String Title
         {
             get => this.GetValue(TitleProperty);
@@ -49,8 +45,8 @@ namespace Meringue.Workspaces.Controls
         {
             base.OnApplyTemplate(e);
 
-            this.AddHandler(InputElement.PointerPressedEvent, this.OnPanePointerPressed, handledEventsToo: true);
-            this.AddHandler(InputElement.GotFocusEvent, this.OnPaneGotFocus, RoutingStrategies.Bubble, handledEventsToo: true);
+            this.AddHandler(InputElement.PointerPressedEvent, this.OnPointerPressed, handledEventsToo: true);
+            this.AddHandler(InputElement.GotFocusEvent, this.OnGotFocus, RoutingStrategies.Bubble, handledEventsToo: true);
         }
 
         /// <inheritdoc/>
@@ -68,12 +64,10 @@ namespace Meringue.Workspaces.Controls
             }
         }
 
-        /// <summary>
-        /// Handles the item getting focus.
-        /// </summary>
+        /// <summary>Handles the item getting focus.</summary>
         /// <param name="sender">The sender.</param>
         /// <param name="eventArgs">The event args.</param>
-        private void OnPaneGotFocus(Object? sender, RoutedEventArgs eventArgs)
+        private void OnGotFocus(Object? sender, RoutedEventArgs eventArgs)
         {
             if (this.DataContext is WindowPaneViewModel item)
             {
@@ -81,12 +75,10 @@ namespace Meringue.Workspaces.Controls
             }
         }
 
-        /// <summary>
-        /// Handles pointer pressed events to activate the item.
-        /// </summary>
+        /// <summary>Handles pointer pressed events to activate the item.</summary>
         /// <param name="sender">The sender.</param>
         /// <param name="eventArgs">The event args.</param>
-        private void OnPanePointerPressed(Object? sender, PointerPressedEventArgs eventArgs)
+        private void OnPointerPressed(Object? sender, PointerPressedEventArgs eventArgs)
         {
             if (this.DataContext is WindowPaneViewModel item)
             {
