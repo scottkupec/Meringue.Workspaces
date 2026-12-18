@@ -73,11 +73,11 @@ namespace Meringue.Workspaces.Controls
         /// </summary>
         private INotifyCollectionChanged? CurrentItemsCollection { get; set; }
 
-        /// <summary>Gets or sets the <see cref="DragContext"/> for a drag operation in progress.</summary>
+        /// <summary>Gets or sets the <see cref="DragContext"/> for a pointer press that may become a drag.</summary>
         private DragContext? DragOperationContext { get; set; }
 
-        /// <summary>Gets or sets the <see cref="DragInitiation"/> for a pointer press that may become a drag.</summary>
-        private DragInitiation? PendingDrag { get; set; }
+        /// <summary>Gets or sets the <see cref="DropContext"/> for a drag operation in progress.</summary>
+        private DropContext? DropOperationContext { get; set; }
 
         /// <inheritdoc/>
         protected override void ClearContainerForItemOverride(Control element)
@@ -179,8 +179,8 @@ namespace Meringue.Workspaces.Controls
 
             if (eventArgs.DataTransfer.Formats.Contains(WindowContext.WindowPaneDragFormat))
             {
-                this.DragOperationContext ??= new DragContext(this, eventArgs);
-                this.DragOperationContext.ShowAdorners();
+                this.DropOperationContext ??= new DropContext(this, eventArgs);
+                this.DropOperationContext.ShowAdorners();
                 eventArgs.Handled = true;
             }
         }
@@ -190,8 +190,8 @@ namespace Meringue.Workspaces.Controls
         /// <param name="eventArgs">The <see cref="DragEventArgs"/> for the event.</param>
         private void OnDragLeave(Object? sender, DragEventArgs eventArgs)
         {
-            this.DragOperationContext?.RemoveAdorners();
-            this.DragOperationContext = null;
+            this.DropOperationContext?.RemoveAdorners();
+            this.DropOperationContext = null;
         }
 
         /// <summary>Called when dragging a tab over the current control.</summary>
@@ -206,7 +206,7 @@ namespace Meringue.Workspaces.Controls
                 // Only handle the event if the pointer is actually over this panel
                 if (this.Bounds.Contains(pointerPosition))
                 {
-                    this.DragOperationContext?.UpdateVisualFeedback(pointerPosition);
+                    this.DropOperationContext?.UpdateVisualFeedback(pointerPosition);
                     eventArgs.DragEffects = DragDropEffects.Move;
                     eventArgs.Handled = true;
                 }
@@ -225,7 +225,7 @@ namespace Meringue.Workspaces.Controls
         private async void OnPanelPointerMovedAsync(Object? sender, PointerEventArgs eventArgs)
         {
             // Only start drag for the tab that was initially pressed
-            if (this.PendingDrag is not { } initiation || initiation.SourceTab.DataContext is not WindowPaneViewModel pane)
+            if (this.DragOperationContext is not { } initiation || initiation.SourceTab.DataContext is not WindowPaneViewModel pane)
             {
                 return;
             }
@@ -261,7 +261,7 @@ namespace Meringue.Workspaces.Controls
             }
 
             Point position = eventArgs.GetPosition(this);
-            this.PendingDrag = new DragInitiation(tabItem, position, eventArgs);
+            this.DragOperationContext = new DragContext(tabItem, position, eventArgs);
         }
 
         /// <summary>Processes <see cref="PointerReleasedEventArgs"/> events when the pointer is released.</summary>
@@ -270,7 +270,7 @@ namespace Meringue.Workspaces.Controls
         private void OnPanelPointerReleased(Object? sender, PointerReleasedEventArgs eventArgs)
         {
             // Reset drag state on release
-            this.PendingDrag = null;
+            this.DragOperationContext = null;
         }
 
         /// <summary>Called when dropping a tab onto the current control.</summary>
@@ -278,21 +278,21 @@ namespace Meringue.Workspaces.Controls
         /// <param name="eventArgs">The <see cref="DragEventArgs"/> for the event.</param>
         private void OnTabDropped(Object? sender, DragEventArgs eventArgs)
         {
-            if (this.DragOperationContext?.IsValid is true)
+            if (this.DropOperationContext?.IsValid is true)
             {
-                if (!this.DragOperationContext.TryReorder())
+                if (!this.DropOperationContext.TryReorder())
                 {
-                    this.DragOperationContext.DropPanel();
+                    this.DropOperationContext.DropPanel();
 
                     if (this is SelectingItemsControl selecting)
                     {
-                        selecting.SelectedItem = this.DragOperationContext.DraggedTab;
+                        selecting.SelectedItem = this.DropOperationContext.DraggedTab;
                     }
                 }
             }
 
-            this.DragOperationContext?.RemoveAdorners();
-            this.DragOperationContext = null;
+            this.DropOperationContext?.RemoveAdorners();
+            this.DropOperationContext = null;
         }
 
         /// <summary>
@@ -328,15 +328,15 @@ namespace Meringue.Workspaces.Controls
         /// Tracks the pointer press that may become a drag operation, from the initial
         /// <see cref="PointerPressedEventArgs"/> until the pointer is released or the drag starts.
         /// </summary>
-        private class DragInitiation
+        private class DragContext
         {
             /// <summary>
-            /// Initializes a new instance of the <see cref="DragInitiation"/> class.
+            /// Initializes a new instance of the <see cref="DragContext"/> class.
             /// </summary>
             /// <param name="sourceTab">The tab item where the pointer was initially pressed.</param>
             /// <param name="startPoint">The point where the pointer was initially clicked.</param>
             /// <param name="eventArgs">The pointer pressed event args captured at drag start.</param>
-            public DragInitiation(TabItem sourceTab, Point startPoint, PointerPressedEventArgs eventArgs)
+            public DragContext(TabItem sourceTab, Point startPoint, PointerPressedEventArgs eventArgs)
             {
                 this.SourceTab = sourceTab;
                 this.StartPoint = startPoint;
@@ -344,38 +344,38 @@ namespace Meringue.Workspaces.Controls
                 this.IsDragging = false;
             }
 
-            /// <summary>Gets the tab item where the pointer was initially pressed.</summary>
-            public TabItem SourceTab { get; }
-
-            /// <summary>Gets the point where the pointer was initially clicked.</summary>
-            public Point StartPoint { get; }
-
             /// <summary>Gets the pointer pressed event args captured at drag start.</summary>
             public PointerPressedEventArgs EventArgs { get; }
 
             /// <summary>Gets or sets a value indicating whether a drag operation is currently in effect.</summary>
             public Boolean IsDragging { get; set; }
+
+            /// <summary>Gets the tab item where the pointer was initially pressed.</summary>
+            public TabItem SourceTab { get; }
+
+            /// <summary>Gets the point where the pointer was initially clicked.</summary>
+            public Point StartPoint { get; }
         }
 
         /// <summary>
         /// Represents the full context of a drag-and-drop operation within a <see cref="TabPanel"/>.
         /// Combines logical state (dragged tab, target node, drop index) with visual feedback (adorners).
-        /// Used to coordinate drag behavior and visuals across the drag lifecycle.
+        /// Used to coordinate drop behavior and visuals across the drop lifecycle.
         /// </summary>
-        private class DragContext
+        private class DropContext
         {
             /// <summary>
-            /// Initializes a new instance of the <see cref="DragContext"/> class using the drag event data.
+            /// Initializes a new instance of the <see cref="DropContext"/> class using the drag event data.
             /// </summary>
             /// <param name="owner">The parent <see cref="TabPanel"/> initiating the drag.</param>
             /// <param name="eventArgs">The drag event arguments containing the drag data and pointer position.</param>
-            public DragContext(TabPanel owner, DragEventArgs eventArgs)
+            public DropContext(TabPanel owner, DragEventArgs eventArgs)
             {
                 this.Owner = owner;
 
                 this.DraggedTab = eventArgs.DataTransfer.TryGetValue(WindowContext.WindowPaneDragFormat);
                 this.DropIndex = this.HitTestTabIndex(eventArgs.GetPosition(owner));
-                this.TargetWindow = DragContext.GetTargetWindow(eventArgs);
+                this.TargetWindow = DropContext.GetTargetWindow(eventArgs);
             }
 
             /// <summary>Gets the tab being dragged, if available.</summary>
