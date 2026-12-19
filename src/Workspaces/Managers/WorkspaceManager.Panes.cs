@@ -160,8 +160,6 @@ namespace Meringue.Workspaces.Managers
 
             if (success)
             {
-                this.CloseEmptyWindows();
-
                 if (this.ActivePane == pane)
                 {
                     this.ActivePane = null;
@@ -235,29 +233,11 @@ namespace Meringue.Workspaces.Managers
             }
 
             newWindow.AddTab(pane);
-            this.CloseEmptyWindows();
             _ = this.ActivateWindow(newWindow);
 
             this.OnWindowUnstacked(new WindowUnstackedEventArgs(sourceWindow));
             this.OnPaneUnstacked(new PaneUnstackedEventArgs(pane));
             return newWindow;
-        }
-
-        /// <summary>
-        /// Closes any <see cref="WorkspaceWindowViewModel"/> that no longer contains any tabs.
-        /// </summary>
-        /// <remarks>
-        /// Called after pane removal so that windows do not linger once their last tab is
-        /// minimized, hidden, or removed.
-        /// </remarks>
-        private void CloseEmptyWindows()
-        {
-            List<WorkspaceWindowViewModel> emptyWindows = [.. this.Windows.Where(window => window.Tabs.Count == 0)];
-
-            foreach (WorkspaceWindowViewModel window in emptyWindows)
-            {
-                _ = this.CloseWindow(window);
-            }
         }
 
         /// <summary>
@@ -329,36 +309,6 @@ namespace Meringue.Workspaces.Managers
 
             windowSize ??= new Size(300, 200);
             _ = this.FloatWindow(newWindow, screenLocation, windowSize.Value);
-        }
-
-        /// <summary>
-        /// Moves a <see cref="WindowPaneViewModel"/> to a target <see cref="WorkspaceWindowViewModel"/>,
-        /// either reordering it within the same window or transferring it to a different window.
-        /// </summary>
-        /// <param name="pane">The <see cref="WindowPaneViewModel"/> to move.</param>
-        /// <param name="targetWindow">The <see cref="WorkspaceWindowViewModel"/> to move the pane to.</param>
-        /// <param name="insertionIndex">The zero-based index at which to insert the pane, if applicable.</param>
-        /// <returns><c>true</c> if the pane was moved; otherwise, <c>false</c>.</returns>
-        private Boolean MoveTab(WindowPaneViewModel pane, WorkspaceWindowViewModel targetWindow, Int32? insertionIndex)
-        {
-            ArgumentNullException.ThrowIfNull(pane);
-            ArgumentNullException.ThrowIfNull(targetWindow);
-
-            // Reorder within the same window.
-            if (ReferenceEquals(pane.Window, targetWindow))
-            {
-                return targetWindow.MoveTab(pane, insertionIndex);
-            }
-
-            // Transfer between windows.
-            if (pane.Window is not null && !pane.Window.RemoveTab(pane))
-            {
-                return false;
-            }
-
-            targetWindow.InsertTab(pane, insertionIndex ?? targetWindow.Tabs.Count);
-            this.CloseEmptyWindows();
-            return true;
         }
 
         /// <inheritdoc/>

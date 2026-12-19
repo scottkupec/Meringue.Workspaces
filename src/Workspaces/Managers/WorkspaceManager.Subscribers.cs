@@ -85,7 +85,6 @@ namespace Meringue.Workspaces.Managers
                     if (window is not null)
                     {
                         _ = window.RemoveTab(item);
-                        this.CloseEmptyWindows();
                     }
                 }
 
@@ -166,7 +165,7 @@ namespace Meringue.Workspaces.Managers
 
             if (!movingEventArgs.Cancel)
             {
-                Boolean result = this.MoveTab(item, targetWindow, insertionIndex);
+                Boolean result = WorkspaceManager.MoveTab(item, targetWindow, insertionIndex);
 
                 if (result)
                 {

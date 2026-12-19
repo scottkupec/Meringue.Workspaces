@@ -578,6 +578,35 @@ namespace Meringue.Workspaces.Managers
             }
         }
 
+        /// <summary>
+        /// Moves a <see cref="WindowPaneViewModel"/> to a target <see cref="WorkspaceWindowViewModel"/>,
+        /// either reordering it within the same window or transferring it to a different window.
+        /// </summary>
+        /// <param name="pane">The <see cref="WindowPaneViewModel"/> to move.</param>
+        /// <param name="targetWindow">The <see cref="WorkspaceWindowViewModel"/> to move the pane to.</param>
+        /// <param name="insertionIndex">The zero-based index at which to insert the pane, if applicable.</param>
+        /// <returns><c>true</c> if the pane was moved; otherwise, <c>false</c>.</returns>
+        private static Boolean MoveTab(WindowPaneViewModel pane, WorkspaceWindowViewModel targetWindow, Int32? insertionIndex)
+        {
+            ArgumentNullException.ThrowIfNull(pane);
+            ArgumentNullException.ThrowIfNull(targetWindow);
+
+            // Reorder within the same window.
+            if (ReferenceEquals(pane.Window, targetWindow))
+            {
+                return targetWindow.MoveTab(pane, insertionIndex);
+            }
+
+            // Transfer between windows.
+            if (pane.Window is not null && !pane.Window.RemoveTab(pane))
+            {
+                return false;
+            }
+
+            targetWindow.InsertTab(pane, insertionIndex ?? targetWindow.Tabs.Count);
+            return true;
+        }
+
         /// <summary>Raises a non-cancellable after item event for each item in the collection.</summary>
         /// <typeparam name="TArgs">The type of the item event arguments.</typeparam>
         /// <param name="items">The items to raise the event for.</param>

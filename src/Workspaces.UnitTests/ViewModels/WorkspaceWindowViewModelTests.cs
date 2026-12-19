@@ -179,6 +179,36 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
         }
 
         [Fact]
+        public void RemoveTab_LastTab_RaisesCloseRequested()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowPaneViewModel pane = new() { Id = "pane1" };
+            window.AddTab(pane);
+            Boolean closeRequested = false;
+
+            window.CloseRequested += (_, _) => closeRequested = true;
+            window.RemoveTab(pane);
+
+            closeRequested.ShouldBeTrue("Removing the last tab should raise CloseRequested");
+        }
+
+        [Fact]
+        public void RemoveTab_NotLastTab_DoesNotRaiseCloseRequested()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowPaneViewModel pane1 = new() { Id = "pane1" };
+            WindowPaneViewModel pane2 = new() { Id = "pane2" };
+            window.AddTab(pane1);
+            window.AddTab(pane2);
+            Boolean closeRequested = false;
+
+            window.CloseRequested += (_, _) => closeRequested = true;
+            window.RemoveTab(pane1);
+
+            closeRequested.ShouldBeFalse("Removing a tab that leaves others should not raise CloseRequested");
+        }
+
+        [Fact]
         public void RequestMaximize_RaisesMaximizeRequested()
         {
             WorkspaceWindowViewModel window = new();

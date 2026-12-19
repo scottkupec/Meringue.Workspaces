@@ -91,7 +91,14 @@ namespace Meringue.Workspaces.ViewModels
         /// <summary>Occurs when a request is made to attach this (floated) window back to the primary workspace.</summary>
         public event EventHandler<WindowAttachRequestedEventArgs>? AttachRequested;
 
-        /// <summary>Occurs when a request is made to close this window.</summary>
+        /// <summary>
+        /// Occurs when a request is made to close this window.
+        /// </summary>
+        /// <remarks>
+        /// This event is raised both by <see cref="RequestClose"/> and automatically when the
+        /// <see cref="Tabs"/> collection becomes empty. If the resulting <c>WindowClosing</c>
+        /// event is cancelled, the empty window remains on the canvas.
+        /// </remarks>
         public event EventHandler<WindowCloseRequestedEventArgs>? CloseRequested;
 
         /// <summary>Occurs when a request is made to maximize this window.</summary>
@@ -391,6 +398,11 @@ namespace Meringue.Workspaces.ViewModels
 
             this.UpdateSelected(eventArgs);
             this.TabsChanged?.Invoke(this, eventArgs);
+
+            if (this.ObservableTabs.Count == 0)
+            {
+                this.RequestClose();
+            }
         }
 
         /// <summary>
