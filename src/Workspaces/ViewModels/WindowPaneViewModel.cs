@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Windows.Input;
 using Avalonia;
+using Avalonia.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Meringue.Workspaces.Controls;
@@ -17,6 +18,12 @@ namespace Meringue.Workspaces.ViewModels
     //       observable so the commands can be updated as necessary.
     public partial class WindowPaneViewModel : ObservableObject
     {
+        /// <summary>
+        /// The <see cref="DataFormat{T}"/> for dragging a <see cref="WindowPaneViewModel"/> in Avalonia 12.
+        /// </summary>
+        public static readonly DataFormat<WindowPaneViewModel> WindowPaneDragFormat =
+            DataFormat.CreateInProcessFormat<WindowPaneViewModel>("application/x-meringuewindowpane");
+
         /// <summary>Gets the close command.</summary>
         private readonly RelayCommand closeCommand;
 
@@ -127,6 +134,12 @@ namespace Meringue.Workspaces.ViewModels
 
         /// <summary>Gets a property dictionary usable for implementation specific purposes.</summary>
         public Dictionary<Object, Object> Tags { get; } = [];
+
+        /// <summary>
+        /// Gets or sets the id of the <see cref="WorkspaceWindowViewModel"/> that this pane should
+        /// return to when re-added, or <c>null</c> if no preference is set.
+        /// </summary>
+        internal String? PreferredWindowId { get; set; }
 
         /// <summary>Requests that the current item be floated.</summary>
         /// <param name="screenLocation">The top-left position of the floated window in screen coordinates. Optional.</param>

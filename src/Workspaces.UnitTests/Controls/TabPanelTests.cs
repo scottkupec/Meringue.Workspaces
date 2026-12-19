@@ -40,7 +40,7 @@ namespace Meringue.Workspaces.Controls.UnitTests
             hostWindow.Show();
 
             DataTransferItem itemData = new();
-            itemData.Set(WindowContext.WindowPaneDragFormat, draggedItem);
+            itemData.Set(WindowPaneViewModel.WindowPaneDragFormat, draggedItem);
 
 #pragma warning disable CA2000 // Avalonia disposes the DataTransfer. See remarks on https://github.com/AvaloniaUI/Avalonia/blob/main/src/Avalonia.Base/Input/IDataTransfer.cs
             DataTransfer dataTransfer = new();
@@ -79,7 +79,7 @@ namespace Meringue.Workspaces.Controls.UnitTests
             headerCenter = headerToPanel!.Value.Transform(headerCenter);
 
             DataTransferItem itemData = new();
-            itemData.Set(WindowContext.WindowPaneDragFormat, draggedItem);
+            itemData.Set(WindowPaneViewModel.WindowPaneDragFormat, draggedItem);
 
 #pragma warning disable CA2000 // Avalonia disposes the DataTransfer. See remarks on https://github.com/AvaloniaUI/Avalonia/blob/main/src/Avalonia.Base/Input/IDataTransfer.cs
             DataTransfer dataTransfer = new();
@@ -169,7 +169,7 @@ namespace Meringue.Workspaces.Controls.UnitTests
             hostWindow.Show();
 
             DataTransferItem itemData = new();
-            itemData.Set(WindowContext.WindowPaneDragFormat, draggedItem);
+            itemData.Set(WindowPaneViewModel.WindowPaneDragFormat, draggedItem);
 
 #pragma warning disable CA2000 // Avalonia disposes the DataTransfer. See remarks on https://github.com/AvaloniaUI/Avalonia/blob/main/src/Avalonia.Base/Input/IDataTransfer.cs
             DataTransfer dataTransfer = new();
@@ -197,7 +197,7 @@ namespace Meringue.Workspaces.Controls.UnitTests
             _ = manager.AddWindow(targetWindow);
 
             WindowPaneViewModel item = new() { Title = "Item A" };
-            WindowContext.SetPreferredTabPanelId(item, sourceWindow.Id);
+            item.PreferredWindowId = sourceWindow.Id;
             _ = manager.AddItem(item);
 
             sourceWindow.Tabs
@@ -209,7 +209,7 @@ namespace Meringue.Workspaces.Controls.UnitTests
             hostWindow.Show();
 
             DataTransferItem itemData = new();
-            itemData.Set(WindowContext.WindowPaneDragFormat, item);
+            itemData.Set(WindowPaneViewModel.WindowPaneDragFormat, item);
 
 #pragma warning disable CA2000 // Avalonia disposes the DataTransfer. See remarks on https://github.com/AvaloniaUI/Avalonia/blob/main/src/Avalonia.Base/Input/IDataTransfer.cs
             DataTransfer dataTransfer = new();
@@ -253,7 +253,7 @@ namespace Meringue.Workspaces.Controls.UnitTests
 
             WindowPaneViewModel draggedItem = new();
             DataTransferItem itemData = new();
-            itemData.Set(WindowContext.WindowPaneDragFormat, draggedItem);
+            itemData.Set(WindowPaneViewModel.WindowPaneDragFormat, draggedItem);
 
 #pragma warning disable CA2000 // Avalonia disposes the DataTransfer. See remarks on https://github.com/AvaloniaUI/Avalonia/blob/main/src/Avalonia.Base/Input/IDataTransfer.cs
             DataTransfer dataTransfer = new();

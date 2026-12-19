@@ -668,7 +668,7 @@ namespace Meringue.Workspaces.Managers
             foreach (WindowPaneViewModel item in items)
             {
                 _ = this.RemovePane(item);
-                WindowContext.SetPreferredTabPanelId(item, targetWindow.Id);
+                item.PreferredWindowId = targetWindow.Id;
                 _ = this.AddItem(item);
             }
 

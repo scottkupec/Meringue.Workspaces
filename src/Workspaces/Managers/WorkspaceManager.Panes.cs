@@ -32,7 +32,7 @@ namespace Meringue.Workspaces.Managers
             WorkspaceWindowViewModel? window = null;
 
             // Prefer to insert back into the original window.
-            String? preferredWindowId = WindowContext.GetPreferredTabPanelId(pane);
+            String? preferredWindowId = pane.PreferredWindowId;
 
             if (preferredWindowId is not null)
             {
@@ -46,7 +46,7 @@ namespace Meringue.Workspaces.Managers
             window ??= this.CascadeWindows();
 
             window.AddTab(pane);
-            WindowContext.ClearPreferredTabPanelId(pane);
+            pane.PreferredWindowId = null;
             return true;
         }
 
@@ -62,7 +62,7 @@ namespace Meringue.Workspaces.Managers
 
             if (preferredTabPanelId is not null)
             {
-                WindowContext.SetPreferredTabPanelId(pane, preferredTabPanelId);
+                pane.PreferredWindowId = preferredTabPanelId;
             }
 
             return this.AddItem(pane) ? pane : null;

@@ -144,7 +144,7 @@ namespace Meringue.Workspaces.Controls
         {
             // Create the application specific DataTransferItem.
             DataTransferItem itemData = new();
-            itemData.Set(WindowContext.WindowPaneDragFormat, item);
+            itemData.Set(WindowPaneViewModel.WindowPaneDragFormat, item);
 
             // Build the drag payload and attach application data.
 #pragma warning disable CA2000 // Avalonia disposes the DataTransfer. See remarks on https://github.com/AvaloniaUI/Avalonia/blob/main/src/Avalonia.Base/Input/IDataTransfer.cs
@@ -172,7 +172,7 @@ namespace Meringue.Workspaces.Controls
             TabPanel.LastPanelOver?.OnDragLeave(sender, eventArgs);
             TabPanel.LastPanelOver = this;
 
-            if (eventArgs.DataTransfer.Formats.Contains(WindowContext.WindowPaneDragFormat))
+            if (eventArgs.DataTransfer.Formats.Contains(WindowPaneViewModel.WindowPaneDragFormat))
             {
                 this.DropOperationContext ??= new DropContext(this, eventArgs);
                 this.DropOperationContext.ShowAdorners();
@@ -194,7 +194,7 @@ namespace Meringue.Workspaces.Controls
         /// <param name="eventArgs">The <see cref="DragEventArgs"/> for the event.</param>
         private void OnDragOver(Object? sender, DragEventArgs eventArgs)
         {
-            if (eventArgs.DataTransfer.Formats.Contains(WindowContext.WindowPaneDragFormat))
+            if (eventArgs.DataTransfer.Formats.Contains(WindowPaneViewModel.WindowPaneDragFormat))
             {
                 Point pointerPosition = eventArgs.GetPosition(this);
 
@@ -368,7 +368,7 @@ namespace Meringue.Workspaces.Controls
             {
                 this.Owner = owner;
 
-                this.DraggedTab = eventArgs.DataTransfer.TryGetValue(WindowContext.WindowPaneDragFormat);
+                this.DraggedTab = eventArgs.DataTransfer.TryGetValue(WindowPaneViewModel.WindowPaneDragFormat);
                 this.DropIndex = this.HitTestTabIndex(eventArgs.GetPosition(owner));
                 this.TargetWindow = DropContext.GetTargetWindow(eventArgs);
             }

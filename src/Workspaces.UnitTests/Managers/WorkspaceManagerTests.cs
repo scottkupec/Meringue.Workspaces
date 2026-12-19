@@ -70,7 +70,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             WorkspaceWindowViewModel preferredWindow = new() { Id = "anywindow" };
             WorkspaceManager manager = new();
             _ = manager.AddWindow(preferredWindow);
-            WindowContext.SetPreferredTabPanelId(item, preferredWindow.Id);
+            item.PreferredWindowId = preferredWindow.Id;
 
             Boolean result = manager.AddItem(item);
 
@@ -80,8 +80,8 @@ namespace Meringue.Workspaces.Managers.UnitTests
             item.Window
                 .ShouldBe(preferredWindow, $"Item should be inserted into preferred {nameof(WorkspaceWindowViewModel)}.");
 
-            WindowContext.GetPreferredTabPanelId(item)
-                .ShouldBeNull("PreferredTabPanelId should be cleared after insertion.");
+            item.PreferredWindowId
+                .ShouldBeNull("PreferredWindowId should be cleared after insertion.");
         }
 
         [Fact]
@@ -98,8 +98,8 @@ namespace Meringue.Workspaces.Managers.UnitTests
             item.Window
                 .ShouldNotBeNull($"Item should be inserted into a {nameof(WorkspaceWindowViewModel)}.");
 
-            WindowContext.GetPreferredTabPanelId(item)
-                .ShouldBeNull("PreferredTabPanelId should be cleared after insertion.");
+            item.PreferredWindowId
+                .ShouldBeNull("PreferredWindowId should be cleared after insertion.");
         }
 
         [Fact]
@@ -107,7 +107,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
         {
             WindowPaneViewModel item = new() { Title = "Tab With Missing Preference" };
             WorkspaceManager manager = new();
-            WindowContext.SetPreferredTabPanelId(item, "not-present-window");
+            item.PreferredWindowId = "not-present-window";
 
             Boolean result = manager.AddItem(item);
 
@@ -117,8 +117,8 @@ namespace Meringue.Workspaces.Managers.UnitTests
             item.Window
                 .ShouldNotBeNull($"Item should be inserted into a {nameof(WorkspaceWindowViewModel)}.");
 
-            WindowContext.GetPreferredTabPanelId(item)
-                .ShouldBeNull("PreferredTabPanelId should be cleared after insertion.");
+            item.PreferredWindowId
+                .ShouldBeNull("PreferredWindowId should be cleared after insertion.");
         }
 
         [Fact]

@@ -819,7 +819,7 @@ namespace Meringue.Workspaces.Controls
         /// <param name="eventArgs">The <see cref="DragEventArgs"/> for the event.</param>
         private void OnTitleBarDragOver(Object? sender, DragEventArgs eventArgs)
         {
-            if (this.boundWindow is not null && eventArgs.DataTransfer.Formats.Contains(WindowContext.WindowPaneDragFormat))
+            if (this.boundWindow is not null && eventArgs.DataTransfer.Formats.Contains(WindowPaneViewModel.WindowPaneDragFormat))
             {
                 eventArgs.DragEffects = DragDropEffects.Move;
                 eventArgs.Handled = true;
@@ -833,12 +833,12 @@ namespace Meringue.Workspaces.Controls
         /// <param name="eventArgs">The <see cref="DragEventArgs"/> for the event.</param>
         private void OnTitleBarDrop(Object? sender, DragEventArgs eventArgs)
         {
-            if (this.boundWindow is null || !eventArgs.DataTransfer.Formats.Contains(WindowContext.WindowPaneDragFormat))
+            if (this.boundWindow is null || !eventArgs.DataTransfer.Formats.Contains(WindowPaneViewModel.WindowPaneDragFormat))
             {
                 return;
             }
 
-            if (eventArgs.DataTransfer.TryGetValue(WindowContext.WindowPaneDragFormat) is { } item)
+            if (eventArgs.DataTransfer.TryGetValue(WindowPaneViewModel.WindowPaneDragFormat) is { } item)
             {
                 item.RequestMove(this.boundWindow);
                 this.boundWindow.Selected = item;
