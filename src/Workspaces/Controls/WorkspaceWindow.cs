@@ -6,6 +6,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
@@ -34,6 +35,10 @@ namespace Meringue.Workspaces.Controls
         /// window's title bar is treated as a stack request rather than a simple click.
         /// </summary>
         private const Double StackDropMinimumDragDistance = 4;
+
+        /// <summary>Defines the <see cref="IsActive"/> property for binding.</summary>
+        public static readonly StyledProperty<Boolean> IsActiveProperty =
+            AvaloniaProperty.Register<WorkspaceWindow, Boolean>(nameof(IsActive));
 
         /// <summary>The <see cref="WorkspaceWindowViewModel"/> currently bound, if any.</summary>
         private WorkspaceWindowViewModel? boundWindow;
@@ -116,6 +121,19 @@ namespace Meringue.Workspaces.Controls
         }
 
         /// <summary>
+        /// Gets or sets a value indicating whether this window is the active window in its workspace.
+        /// </summary>
+        /// <remarks>
+        /// Bound to <see cref="WorkspaceWindowViewModel.IsActive"/>. Consumers can style the active
+        /// window, e.g. <c>&lt;Style Selector="workspaces|WorkspaceWindow[IsActive=true]"&gt;</c>.
+        /// </remarks>
+        public Boolean IsActive
+        {
+            get => this.GetValue(IsActiveProperty);
+            set => this.SetValue(IsActiveProperty, value);
+        }
+
+        /// <summary>
         /// Enables or disables the title bar menu items based on whether the window
         /// is floating so that unavailable options are greyed out.
         /// </summary>
@@ -171,9 +189,18 @@ namespace Meringue.Workspaces.Controls
 
             this.boundWindow = this.DataContext as WorkspaceWindowViewModel;
 
-            if (this.boundWindow is not null && this.templateNameScope is not null)
+            if (this.boundWindow is not null)
             {
-                this.BindWindow(this.boundWindow);
+                // Bind IsActive to DataContext.IsActive. Binding tracks DataContext changes
+                // automatically, so we don't need to unbind manually.
+                _ = this.Bind(
+                    WorkspaceWindow.IsActiveProperty,
+                    new Binding(nameof(WorkspaceWindowViewModel.IsActive)));
+
+                if (this.templateNameScope is not null)
+                {
+                    this.BindWindow(this.boundWindow);
+                }
             }
         }
 

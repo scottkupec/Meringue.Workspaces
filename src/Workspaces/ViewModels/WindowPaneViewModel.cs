@@ -32,10 +32,6 @@ namespace Meringue.Workspaces.ViewModels
         /// <summary>Gets the unstack command.</summary>
         private readonly RelayCommand unstackCommand;
 
-        /// <summary>Gets or sets a value indicating whether the item is currently active.</summary>
-        [ObservableProperty]
-        private Boolean active;
-
         /// <summary>Gets or sets the context of the item.</summary>
         /// <remarks>This is the app-specific control or templated view model being displayed.</remarks>
         [ObservableProperty]

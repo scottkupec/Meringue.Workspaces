@@ -43,6 +43,16 @@ namespace Meringue.Workspaces.ViewModels
         [ObservableProperty]
         private Boolean isHidden;
 
+        /// <summary>
+        /// Gets or sets a value indicating whether this window is the active window in its workspace.
+        /// </summary>
+        /// <remarks>
+        /// Maintained by the workspace manager when the active window changes. Consumers can style
+        /// the active window, e.g. <c>&lt;Style Selector="workspaces|WorkspaceWindow[IsActive=true]"&gt;</c>.
+        /// </remarks>
+        [ObservableProperty]
+        private Boolean isActive;
+
         /// <summary>Gets or sets a value indicating whether the window is being shown as a hover preview.</summary>
         /// <remarks>
         /// Set while the user hovers the window's entry in the <c>Taskbar</c>. A previewed minimized window is shown at its

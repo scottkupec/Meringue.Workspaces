@@ -38,8 +38,6 @@ namespace HelloWorkspace.ViewModels
         private void Subscribe()
         {
             // Pane events.
-            this.Manager.PaneActivated += (sender, e) => this.Log("Pane", "Activated", e.Pane.Id);
-            this.Manager.PaneActivating += (sender, e) => this.Log("Pane", "Activating", e.Pane.Id);
             this.Manager.PaneClosed += (sender, e) => this.Log("Pane", "Closed", e.Pane.Id);
             this.Manager.PaneClosing += (sender, e) => this.Log("Pane", "Closing", e.Pane.Id);
             this.Manager.PaneFloatRequested += (sender, e) => this.Log("Pane", "FloatRequested", e.Pane.Id);

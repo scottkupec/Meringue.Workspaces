@@ -4,7 +4,6 @@ using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Meringue.Workspaces.ViewModels;
@@ -18,20 +17,9 @@ namespace Meringue.Workspaces.Controls
     /// </summary>
     public partial class WindowPane : ContentControl
     {
-        /// <summary>Defines the <see cref="IsActive"/> property for binding.</summary>
-        public static readonly StyledProperty<Boolean> IsActiveProperty =
-            AvaloniaProperty.Register<WindowPane, Boolean>(nameof(IsActive));
-
         /// <summary>Defines the <see cref="Title"/> property for binding.</summary>
         public static readonly StyledProperty<String> TitleProperty =
             AvaloniaProperty.Register<WindowPane, String>(nameof(Title));
-
-        /// <summary>Gets or sets a value indicating whether or not the item is active.</summary>
-        public Boolean IsActive
-        {
-            get => this.GetValue(IsActiveProperty);
-            set => this.SetValue(IsActiveProperty, value);
-        }
 
         /// <summary>Gets or sets the title for the item.</summary>
         public String Title
@@ -47,21 +35,6 @@ namespace Meringue.Workspaces.Controls
 
             this.AddHandler(InputElement.PointerPressedEvent, this.OnPointerPressed, handledEventsToo: true);
             this.AddHandler(InputElement.GotFocusEvent, this.OnGotFocus, RoutingStrategies.Bubble, handledEventsToo: true);
-        }
-
-        /// <inheritdoc/>
-        protected override void OnDataContextChanged(EventArgs e)
-        {
-            base.OnDataContextChanged(e);
-
-            if (this.DataContext is WindowPaneViewModel)
-            {
-                // Bind IsActive to DataContext.Active. Binding tracks DataContext changes automatically,
-                // so we don't need to unbind manually.
-                _ = this.Bind(
-                    WindowPane.IsActiveProperty,
-                    new Binding(nameof(WindowPaneViewModel.Active)));
-            }
         }
 
         /// <summary>Handles the item getting focus.</summary>

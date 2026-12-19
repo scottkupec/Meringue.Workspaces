@@ -18,12 +18,6 @@ namespace Meringue.Workspaces.Managers
     public partial class WorkspaceManager : ObservableObject
     {
         /// <summary>
-        /// Gets or sets the currently active <see cref="WindowPaneViewModel"/> in this workspace.
-        /// </summary>
-        [ObservableProperty]
-        private WindowPaneViewModel? activePane;
-
-        /// <summary>
         /// Adds a <see cref="WindowPaneViewModel"/> to the current instance.
         /// </summary>
         /// <param name="pane">The <see cref="WindowPaneViewModel"/> to process.</param>
@@ -96,6 +90,7 @@ namespace Meringue.Workspaces.Managers
         /// </summary>
         /// <param name="pane">The <see cref="WindowPaneViewModel"/> to process.</param>
         /// <returns><c>true</c> if the <see cref="WindowPaneViewModel"/> is no longer part of the current instance; otherwise <c>false</c>.</returns>
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Manager pane operation; kept non-static alongside the RemovePane(String) overload.")]
         internal Boolean RemovePane(WindowPaneViewModel pane)
         {
             ArgumentNullException.ThrowIfNull(pane);
@@ -117,14 +112,6 @@ namespace Meringue.Workspaces.Managers
             else
             {
                 success = true;
-            }
-
-            if (success)
-            {
-                if (this.ActivePane == pane)
-                {
-                    this.ActivePane = null;
-                }
             }
 
             return success;
@@ -270,13 +257,6 @@ namespace Meringue.Workspaces.Managers
 
             windowSize ??= new Size(300, 200);
             _ = this.FloatWindow(newWindow, screenLocation, windowSize.Value);
-        }
-
-        /// <inheritdoc/>
-        partial void OnActivePaneChanged(WindowPaneViewModel? oldValue, WindowPaneViewModel? newValue)
-        {
-            oldValue?.Active = false;
-            newValue?.Active = true;
         }
     }
 }

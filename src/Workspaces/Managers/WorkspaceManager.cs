@@ -720,5 +720,19 @@ namespace Meringue.Workspaces.Managers
                 ordered[i].ZIndex = i;
             }
         }
+
+        /// <summary>
+        /// Synchronizes <see cref="WorkspaceWindowViewModel.IsActive"/> with the active window.
+        /// </summary>
+        /// <param name="oldValue">The previous active window, or <c>null</c>.</param>
+        /// <param name="newValue">The new active window, or <c>null</c>.</param>
+        partial void OnActiveWindowChanged(WorkspaceWindowViewModel? oldValue, WorkspaceWindowViewModel? newValue)
+        {
+            if (!ReferenceEquals(oldValue, newValue))
+            {
+                oldValue?.IsActive = false;
+                newValue?.IsActive = true;
+            }
+        }
     }
 }

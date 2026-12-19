@@ -19,48 +19,48 @@ namespace Meringue.Workspaces.Managers.UnitTests
     public class WorkspaceManagerTests
     {
         [Fact]
-        public void ActivePane_SetClearsPreviousItemActiveFlag()
+        public void ActiveWindow_SetClearsPreviousWindowActiveFlag()
         {
-            WindowPaneViewModel item1 = new() { Title = "Item1" };
-            WindowPaneViewModel item2 = new() { Title = "Item2" };
+            WorkspaceWindowViewModel window1 = new();
+            WorkspaceWindowViewModel window2 = new();
             WorkspaceManager manager = new();
-            _ = manager.AddItem(item1);
-            _ = manager.AddItem(item2);
-            manager.ActivePane = item1;
+            _ = manager.AddWindow(window1);
+            _ = manager.AddWindow(window2);
+            manager.ActiveWindow = window1;
 
-            manager.ActivePane = item2;
+            manager.ActiveWindow = window2;
 
-            item1.Active.ShouldBeFalse("Previous active item should have Active flag cleared.");
-            item2.Active.ShouldBeTrue("New active item should have Active flag set.");
+            window1.IsActive.ShouldBeFalse("Previous active window should have IsActive cleared.");
+            window2.IsActive.ShouldBeTrue("New active window should have IsActive set.");
         }
 
         [Fact]
-        public void ActivePane_SetToNullClearsActiveFlag()
+        public void ActiveWindow_SetToNullClearsActiveFlag()
         {
-            WindowPaneViewModel item = new() { Title = "Item" };
+            WorkspaceWindowViewModel window = new();
             WorkspaceManager manager = new();
-            _ = manager.AddItem(item);
-            manager.ActivePane = item;
+            _ = manager.AddWindow(window);
+            manager.ActiveWindow = window;
 
-            manager.ActivePane = null;
+            manager.ActiveWindow = null;
 
-            item.Active.ShouldBeFalse("Active flag should be cleared when ActivePane is set to null.");
-            manager.ActivePane.ShouldBeNull("ActivePane should be null.");
+            window.IsActive.ShouldBeFalse("IsActive should be cleared when ActiveWindow is set to null.");
+            manager.ActiveWindow.ShouldBeNull("ActiveWindow should be null.");
         }
 
         [Fact]
-        public void ActivePane_SetUpdatesItemActiveFlag()
+        public void ActiveWindow_SetUpdatesWindowActiveFlag()
         {
-            WindowPaneViewModel item1 = new() { Title = "Item1" };
-            WindowPaneViewModel item2 = new() { Title = "Item2" };
+            WorkspaceWindowViewModel window1 = new();
+            WorkspaceWindowViewModel window2 = new();
             WorkspaceManager manager = new();
-            _ = manager.AddItem(item1);
-            _ = manager.AddItem(item2);
+            _ = manager.AddWindow(window1);
+            _ = manager.AddWindow(window2);
 
-            manager.ActivePane = item1;
+            manager.ActiveWindow = window1;
 
-            item1.Active.ShouldBeTrue("Active item should have Active flag set.");
-            item2.Active.ShouldBeFalse("Inactive item should not have Active flag set.");
+            window1.IsActive.ShouldBeTrue("Active window should have IsActive set.");
+            window2.IsActive.ShouldBeFalse("Inactive window should not have IsActive set.");
         }
 
         [Fact]
@@ -190,12 +190,11 @@ namespace Meringue.Workspaces.Managers.UnitTests
             WorkspaceManager manager = new();
             _ = manager.AddItem(item);
 
-            manager.PaneActivating += (_, e) => e.Cancel = true;
+            manager.WindowActivating += (_, e) => e.Cancel = true;
 
             item.MakeActiveCommand.Execute(null);
 
-            manager.ActivePane.ShouldBeNull("ActivePane should remain null when activation is cancelled.");
-            item.Active.ShouldBeFalse("Item Active flag should remain false when activation is cancelled.");
+            manager.ActiveWindow.ShouldBeNull("ActiveWindow should remain null when activation is cancelled.");
         }
 
         [Fact]
@@ -207,17 +206,17 @@ namespace Meringue.Workspaces.Managers.UnitTests
             _ = manager.AddItem(itemInWorkspace);
 
             Boolean activatingRaised = false;
-            manager.PaneActivating += (_, _) => activatingRaised = true;
+            manager.WindowActivating += (_, _) => activatingRaised = true;
 
             // Simulate request for item not in workspace
             itemOutside.MakeActiveCommand.Execute(null);
 
-            activatingRaised.ShouldBeFalse("ItemActivating should not be raised for item not in workspace.");
-            manager.ActivePane.ShouldBeNull("ActivePane should remain null.");
+            activatingRaised.ShouldBeFalse("WindowActivating should not be raised for item not in workspace.");
+            manager.ActiveWindow.ShouldBeNull("ActiveWindow should remain null.");
         }
 
         [Fact]
-        public void MakeActiveRequested_RaisesItemActivatingAndItemActivated()
+        public void MakeActiveRequested_RaisesWindowActivatingAndWindowActivated()
         {
             WindowPaneViewModel item = new() { Title = "Item" };
             WorkspaceWindowViewModel window = new();
@@ -226,26 +225,26 @@ namespace Meringue.Workspaces.Managers.UnitTests
             _ = manager.AddWindow(window);
             _ = manager.AddItem(item);
 
-            PaneActivatingEventArgs? activatingArgs = null;
-            PaneActivatedEventArgs? activatedArgs = null;
-            manager.PaneActivating += (_, e) => activatingArgs = e;
-            manager.PaneActivated += (_, e) => activatedArgs = e;
+            WindowActivatingEventArgs? activatingArgs = null;
+            WindowActivatedEventArgs? activatedArgs = null;
+            manager.WindowActivating += (_, e) => activatingArgs = e;
+            manager.WindowActivated += (_, e) => activatedArgs = e;
 
             item.MakeActiveCommand.Execute(null);
 
-            activatingArgs.ShouldNotBeNull("ItemActivating should be raised.");
-            activatingArgs.Pane.ShouldBe(item, "ItemActivating args should reference the activated item.");
-            activatingArgs.Cancel.ShouldBeFalse("ItemActivating should not be cancelled by default.");
+            activatingArgs.ShouldNotBeNull("WindowActivating should be raised.");
+            activatingArgs.Window.ShouldBe(window, "WindowActivating args should reference the activated window.");
+            activatingArgs.Cancel.ShouldBeFalse("WindowActivating should not be cancelled by default.");
 
-            activatedArgs.ShouldNotBeNull("ItemActivated should be raised.");
-            activatedArgs.Pane.ShouldBe(item, "ItemActivated args should reference the activated item.");
+            activatedArgs.ShouldNotBeNull("WindowActivated should be raised.");
+            activatedArgs.Window.ShouldBe(window, "WindowActivated args should reference the activated window.");
 
-            manager.ActivePane.ShouldBe(item, "Manager ActivePane should be set after activation request.");
-            item.Active.ShouldBeTrue("Item Active flag should be true after activation.");
+            manager.ActiveWindow.ShouldBe(window, "Manager ActiveWindow should be set after activation request.");
+            window.IsActive.ShouldBeTrue("Window IsActive flag should be true after activation.");
         }
 
         [Fact]
-        public void MakeActiveRequested_AlreadyActivePane_RaisesNoEvents()
+        public void MakeActiveRequested_AlreadyActiveWindow_RaisesNoEvents()
         {
             WindowPaneViewModel item = new() { Title = "Item" };
             WorkspaceManager manager = new();
@@ -253,17 +252,17 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             Int32 activatingCount = 0;
             Int32 activatedCount = 0;
-            manager.PaneActivating += (_, _) => activatingCount++;
-            manager.PaneActivated += (_, _) => activatedCount++;
+            manager.WindowActivating += (_, _) => activatingCount++;
+            manager.WindowActivated += (_, _) => activatedCount++;
 
             // Simulate the pane requesting activation twice (pointer press followed by the
             // focus change that follows it).
             item.MakeActiveCommand.Execute(null);
             item.MakeActiveCommand.Execute(null);
 
-            activatingCount.ShouldBe(1, "ItemActivating should only be raised for the initial activation.");
-            activatedCount.ShouldBe(1, "ItemActivated should only be raised for the initial activation.");
-            manager.ActivePane.ShouldBe(item, "Manager ActivePane should remain the activated item.");
+            activatingCount.ShouldBe(1, "WindowActivating should only be raised for the initial activation.");
+            activatedCount.ShouldBe(1, "WindowActivated should only be raised for the initial activation.");
+            manager.ActiveWindow.ShouldBe(item.Window, "Manager ActiveWindow should remain the activated window.");
         }
 
         [AvaloniaFact]
@@ -394,26 +393,6 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             manager.FindPane(item.Id)
                 .ShouldBeNull($"Item should not exist in the {nameof(WorkspaceManager)}.");
-        }
-
-        [Fact]
-        public void RemoveItem_RemovesActivePaneAndClearsActivePane()
-        {
-            WindowPaneViewModel activeItem = new() { Title = "Active" };
-            WindowPaneViewModel otherItem = new() { Title = "Other" };
-            WorkspaceWindowViewModel window = new();
-
-            WorkspaceManager manager = new();
-            _ = manager.AddWindow(window);
-            _ = manager.AddItem(activeItem);
-            _ = manager.AddItem(otherItem);
-            manager.ActivePane = activeItem;
-
-            Boolean result = manager.RemovePane(activeItem);
-
-            result.ShouldBeTrue("RemoveItem should succeed for active item.");
-            manager.ActivePane.ShouldBeNull("ActivePane should be cleared when active item is removed.");
-            manager.FindPane(otherItem.Id).ShouldNotBeNull("Other item should remain.");
         }
 
         [Fact]
@@ -1216,52 +1195,6 @@ namespace Meringue.Workspaces.Managers.UnitTests
             WorkspaceManager manager = new();
             Boolean result = manager.RemovePane("nonexistent");
             result.ShouldBeFalse("RemoveItem should return false when item id is not found.");
-        }
-
-        [Fact]
-        public void ActivePane_ClearedWhenRemovedItemIsActive()
-        {
-            WindowPaneViewModel item = new() { Id = "active", Title = "Active" };
-            WindowPaneViewModel other = new() { Id = "other", Title = "Other" };
-            WorkspaceManager manager = new();
-            _ = manager.AddItem(item);
-            _ = manager.AddItem(other);
-
-            manager.ActivePane = item;
-            manager.ActivePane.ShouldBe(item, "Manager active item should mirror workspace active item.");
-
-            Boolean removed = manager.RemovePane(item.Id);
-
-            removed.ShouldBeTrue("RemoveItem should succeed.");
-            manager.ActivePane.ShouldBeNull("Manager active item should be cleared when active item is removed.");
-        }
-
-        [Fact]
-        public void ActivePane_PropagatesWhenWorkspaceActivePaneChanges()
-        {
-            WindowPaneViewModel item1 = new() { Id = "1" };
-            WindowPaneViewModel item2 = new() { Id = "2" };
-            WorkspaceManager manager = new();
-
-            manager.ActivePane = item1;
-            manager.ActivePane.ShouldBe(item1, "Manager active item should mirror workspace active item.");
-
-            manager.ActivePane = item2;
-            manager.ActivePane.ShouldBe(item2, "Manager active item should update when workspace active item changes.");
-        }
-
-        [Fact]
-        public void ActivePane_ClearedWhenPrimaryWorkspaceActivePaneSetToNull()
-        {
-            WindowPaneViewModel item = new() { Id = "item" };
-            WorkspaceManager manager = new();
-            _ = manager.AddItem(item);
-
-            manager.ActivePane = item;
-
-            manager.ActivePane = null;
-
-            manager.ActivePane.ShouldBeNull("Active item should be cleared when set to null.");
         }
 
         /// <summary>

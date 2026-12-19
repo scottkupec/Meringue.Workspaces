@@ -19,12 +19,6 @@ namespace Meringue.Workspaces.Managers
         /// <summary>Occurs when the layout of the workspace has changed.</summary>
         public event EventHandler<LayoutChangedEventArgs>? LayoutChanged;
 
-        /// <summary>Occurs when a <see cref="WindowPaneViewModel"/> has been made active.</summary>
-        public event EventHandler<PaneActivatedEventArgs>? PaneActivated;
-
-        /// <summary>Occurs when a <see cref="WindowPaneViewModel"/> is being made active</summary>
-        public event EventHandler<PaneActivatingEventArgs>? PaneActivating;
-
         /// <summary>Occurs when a <see cref="WindowPaneViewModel"/> has been closed.</summary>
         public event EventHandler<PaneClosedEventArgs>? PaneClosed;
 
@@ -177,18 +171,6 @@ namespace Meringue.Workspaces.Managers
         /// </summary>
         /// <param name="eventArgs">The event arguments.</param>
         protected virtual void OnLayoutChanged(LayoutChangedEventArgs eventArgs) => this.LayoutChanged?.Invoke(this, eventArgs);
-
-        /// <summary>
-        /// Raises the <see cref="PaneActivated"/> event when an item is made active.
-        /// </summary>
-        /// <param name="eventArgs">The <see cref="PaneActivatedEventArgs"/> for the event.</param>
-        protected virtual void OnPaneActivated(PaneActivatedEventArgs eventArgs) => this.PaneActivated?.Invoke(this, eventArgs);
-
-        /// <summary>
-        /// Raises the <see cref="PaneActivating"/> event when item is in the process of being made active.
-        /// </summary>
-        /// <param name="eventArgs">The <see cref="PaneActivatingEventArgs"/> for the event.</param>
-        protected virtual void OnPaneActivating(PaneActivatingEventArgs eventArgs) => this.PaneActivating?.Invoke(this, eventArgs);
 
         /// <summary>
         /// Raises the <see cref="PaneClosed"/> event when an item is closed.

@@ -40,18 +40,10 @@ namespace Meringue.Workspaces.Managers
             if (item.Window is not null)
             {
                 // A pane can request activation from both a pointer press and the focus change
-                // that follows it, so re-activating the already-active item is a no-op. This
-                // ensures ItemActivating/ItemActivated only fire for real activation changes.
-                if (!ReferenceEquals(this.ActivePane, item))
+                // that follows it, so re-activating the already-active window is a no-op.
+                if (!ReferenceEquals(this.ActiveWindow, item.Window))
                 {
-                    PaneActivatingEventArgs activatingEventArgs = new(item);
-                    this.OnPaneActivating(activatingEventArgs);
-
-                    if (!activatingEventArgs.Cancel)
-                    {
-                        this.ActivePane = item;
-                        this.OnPaneActivated(new PaneActivatedEventArgs(item));
-                    }
+                    _ = this.ActivateWindow(item.Window);
                 }
             }
             else
