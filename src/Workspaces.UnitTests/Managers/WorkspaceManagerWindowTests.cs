@@ -467,7 +467,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
-        public void HideWindow_RaisesItemEventsForEachTabAndSetsIsHidden()
+        public void HideWindow_RaisesWindowEventsAndSetsIsHidden()
         {
             WorkspaceManager manager = CreateManager();
             WorkspaceWindowViewModel window = manager.CascadeWindows();
@@ -476,25 +476,21 @@ namespace Meringue.Workspaces.Managers.UnitTests
             window.AddTab(item1);
             window.AddTab(item2);
 
-            List<WindowPaneViewModel> hiding = [];
-            List<WindowPaneViewModel> hidden = [];
-            manager.PaneHiding += (s, e) => hiding.Add(e.Pane);
-            manager.PaneHidden += (s, e) => hidden.Add(e.Pane);
+            Boolean hidingRaised = false;
+            Boolean hiddenRaised = false;
+            manager.WindowHiding += (s, e) => hidingRaised = true;
+            manager.WindowHidden += (s, e) => hiddenRaised = true;
 
             Boolean result = manager.HideWindow(window);
 
             result.ShouldBeTrue("HideWindow should return true when the window is hidden.");
             window.IsHidden.ShouldBeTrue("Window IsHidden should be true after hiding.");
-            hiding.Count.ShouldBe(2, "ItemHiding should be raised once per tab.");
-            hiding.ShouldContain(item1, "ItemHiding should be raised for the first tab.");
-            hiding.ShouldContain(item2, "ItemHiding should be raised for the second tab.");
-            hidden.Count.ShouldBe(2, "ItemHidden should be raised once per tab.");
-            hidden.ShouldContain(item1, "ItemHidden should be raised for the first tab.");
-            hidden.ShouldContain(item2, "ItemHidden should be raised for the second tab.");
+            hidingRaised.ShouldBeTrue("WindowHiding should be raised when the window is hidden.");
+            hiddenRaised.ShouldBeTrue("WindowHidden should be raised when the window is hidden.");
         }
 
         [Fact]
-        public void ShowWindow_RaisesItemEventsForEachTabAndClearsIsHidden()
+        public void ShowWindow_RaisesWindowEventsAndClearsIsHidden()
         {
             WorkspaceManager manager = CreateManager();
             WorkspaceWindowViewModel window = manager.CascadeWindows();
@@ -504,21 +500,17 @@ namespace Meringue.Workspaces.Managers.UnitTests
             window.AddTab(item2);
             _ = manager.HideWindow(window);
 
-            List<WindowPaneViewModel> showing = [];
-            List<WindowPaneViewModel> shown = [];
-            manager.PaneShowing += (s, e) => showing.Add(e.Pane);
-            manager.PaneShown += (s, e) => shown.Add(e.Pane);
+            Boolean showingRaised = false;
+            Boolean shownRaised = false;
+            manager.WindowShowing += (s, e) => showingRaised = true;
+            manager.WindowShown += (s, e) => shownRaised = true;
 
             Boolean result = manager.ShowWindow(window);
 
             result.ShouldBeTrue("ShowWindow should return true when the window is shown.");
             window.IsHidden.ShouldBeFalse("Window IsHidden should be false after showing.");
-            showing.Count.ShouldBe(2, "ItemShowing should be raised once per tab.");
-            showing.ShouldContain(item1, "ItemShowing should be raised for the first tab.");
-            showing.ShouldContain(item2, "ItemShowing should be raised for the second tab.");
-            shown.Count.ShouldBe(2, "ItemShown should be raised once per tab.");
-            shown.ShouldContain(item1, "ItemShown should be raised for the first tab.");
-            shown.ShouldContain(item2, "ItemShown should be raised for the second tab.");
+            showingRaised.ShouldBeTrue("WindowShowing should be raised when the window is shown.");
+            shownRaised.ShouldBeTrue("WindowShown should be raised when the window is shown.");
         }
 
         [Fact]
@@ -578,7 +570,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
-        public void HideWindow_ItemCancelAbortsWindowOperation()
+        public void HideWindow_CancelAbortsWindowOperation()
         {
             WorkspaceManager manager = CreateManager();
             WorkspaceWindowViewModel window = manager.CascadeWindows();
@@ -587,12 +579,9 @@ namespace Meringue.Workspaces.Managers.UnitTests
             window.AddTab(item1);
             window.AddTab(item2);
 
-            manager.PaneHiding += (s, e) =>
+            manager.WindowHiding += (s, e) =>
             {
-                if (e.Pane == item2)
-                {
-                    e.Cancel = true;
-                }
+                e.Cancel = true;
             };
 
             Boolean hiddenRaised = false;
@@ -600,9 +589,9 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             Boolean result = manager.HideWindow(window);
 
-            result.ShouldBeFalse("HideWindow should return false when an item cancels.");
-            window.IsHidden.ShouldBeFalse("Window IsHidden should remain false when an item cancels hide.");
-            hiddenRaised.ShouldBeFalse("WindowHidden should not be raised when an item cancels hide.");
+            result.ShouldBeFalse("HideWindow should return false when hiding is cancelled.");
+            window.IsHidden.ShouldBeFalse("Window IsHidden should remain false when hiding is cancelled.");
+            hiddenRaised.ShouldBeFalse("WindowHidden should not be raised when hiding is cancelled.");
         }
 
         [Fact]

@@ -145,30 +145,6 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
-        public void CloseItem_RemovesItemFromHiddenItems()
-        {
-            WindowPaneViewModel item = new()
-            {
-                Id = "close1",
-                Title = "Closable",
-                Context = new Object(),
-            };
-
-            WindowContext.AddItemState(item, ItemState.Hidden);
-
-            WorkspaceManager manager = new();
-            manager.AddItem(item);
-
-            manager.HiddenPanes
-                .ShouldContain(item, $"Item should be in {nameof(manager.HiddenPanes)} before CloseCommand is executed.");
-
-            item.CloseCommand.Execute(null);
-
-            manager.HiddenPanes
-                .ShouldNotContain(item, $"Item should be removed from {nameof(manager.HiddenPanes)} after CloseCommand is executed.");
-        }
-
-        [Fact]
         public void CloseItem_RemovesItemFromItems()
         {
             WindowPaneViewModel item = new()
@@ -191,28 +167,6 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
-        public void HideItem_MovesItemFromWindowToHiddenItems()
-        {
-            WindowPaneViewModel item = new() { Title = "Test Item" };
-            WorkspaceManager manager = new();
-            manager.AddItem(item);
-
-            manager.HiddenPanes
-                .ShouldNotContain(item, $"Item should not be in {nameof(WorkspaceManager.HiddenPanes)} initially.");
-
-            item.Window
-                .ShouldNotBeNull($"Item should be in a window initially.");
-
-            item.HideCommand.Execute(null);
-
-            manager.HiddenPanes
-                .ShouldContain(item, $"Item should be in {nameof(WorkspaceManager.HiddenPanes)} after hide command.");
-
-            item.Window
-                .ShouldBeNull($"Item should no longer be in a window after hiding.");
-        }
-
-        [Fact]
         public void ItemClosing_CancelPreventsClose()
         {
             WindowPaneViewModel item = new() { Title = "Closeable" };
@@ -227,24 +181,6 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             item.Window.ShouldNotBeNull("Item should remain in a window when closing is cancelled.");
             closedRaised.ShouldBeFalse("ItemClosed should not be raised when closing is cancelled.");
-        }
-
-        [Fact]
-        public void ItemHiding_CancelPreventsHide()
-        {
-            WindowPaneViewModel item = new() { Title = "Hideable" };
-            WorkspaceManager manager = new();
-            manager.AddItem(item);
-
-            Boolean hiddenRaised = false;
-            manager.PaneHiding += (_, e) => e.Cancel = true;
-            manager.PaneHidden += (_, _) => hiddenRaised = true;
-
-            item.HideCommand.Execute(null);
-
-            item.Window.ShouldNotBeNull("Item should remain in a window when hiding is cancelled.");
-            manager.HiddenPanes.ShouldNotContain(item, "Item should not be moved to hidden items when hiding is cancelled.");
-            hiddenRaised.ShouldBeFalse("ItemHidden should not be raised when hiding is cancelled.");
         }
 
         [Fact]
@@ -481,52 +417,6 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
-        public void RemoveItem_RemovesItemFromHiddenCollection()
-        {
-            WindowPaneViewModel item = new() { Title = "Hidden" };
-            WorkspaceManager manager = new();
-            _ = manager.AddItem(item);
-            item.HideCommand.Execute(null);
-
-            manager.HiddenPanes.ShouldContain(item, "Item should be hidden.");
-
-            Boolean result = manager.RemovePane(item);
-
-            result.ShouldBeTrue("RemoveItem should succeed for hidden item.");
-            manager.HiddenPanes.ShouldNotContain(item, "Item should be removed from hidden collection.");
-            manager.FindPane(item.Id).ShouldBeNull("Item should not be found after removal.");
-        }
-
-        [Fact]
-        public void ShowItem_MovesItemBackToWorkspace()
-        {
-            WindowPaneViewModel item = new()
-            {
-                Id = "show2",
-                Title = "Showable Secondary",
-                Context = new Object(),
-            };
-
-            WorkspaceManager manager = new();
-            WindowContext.AddItemState(item, ItemState.Hidden);
-            manager.AddItem(item);
-
-            manager.HiddenPanes
-                .ShouldContain(item, "Sanity: Item should be in HiddenItems before ShowCommand is executed.");
-
-            item.Window
-                .ShouldBeNull("Sanity: Item should not be in a window before ShowCommand is executed.");
-
-            item.ShowCommand.Execute(null);
-
-            manager.HiddenPanes
-                .ShouldNotContain(item, "Item should be removed from HiddenItems after ShowCommand is executed.");
-
-            item.Window
-                .ShouldNotBeNull("Item should be added back to a window after ShowCommand is executed.");
-        }
-
-        [Fact]
         public void MinimizeWindow_ShouldAddWindowToMinimizedWindows()
         {
             WorkspaceWindowViewModel window = new();
@@ -619,25 +509,6 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
-        public void FindItem_LocatesHiddenItem()
-        {
-            WindowPaneViewModel item = new()
-            {
-                Id = "hidden-item",
-                Title = "Hidden",
-            };
-
-            WorkspaceManager manager = new();
-            _ = manager.AddItem(item);
-
-            item.HideCommand.Execute(null);
-
-            WindowPaneViewModel? found = manager.FindPane("hidden-item");
-
-            found.ShouldBe(item, "FindItem should locate a hidden item via HiddenItems enumeration.");
-        }
-
-        [Fact]
         public void FindItem_ReturnsNullWhenNotFound()
         {
             WorkspaceManager manager = new();
@@ -656,8 +527,8 @@ namespace Meringue.Workspaces.Managers.UnitTests
             {
             }
 
-            manager.HiddenItemsChanged += Handler;
-            manager.HiddenItemsChanged -= Handler;
+            manager.WindowsChanged += Handler;
+            manager.WindowsChanged -= Handler;
         }
 
         [Fact]
@@ -674,19 +545,6 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
-        public void LayoutChangedRaised_WhenItemHidden()
-        {
-            TestWorkspaceManager manager = new();
-            Boolean raised = false;
-            manager.LayoutChanged += (_, _) => raised = true;
-            WindowPaneViewModel item = new() { Id = "item1" };
-
-            manager.RaiseItemHidden(item);
-
-            raised.ShouldBeTrue("LayoutChanged should be raised when item is hidden.");
-        }
-
-        [Fact]
         public void LayoutChangedRaised_WhenItemMoved()
         {
             TestWorkspaceManager manager = new();
@@ -699,19 +557,6 @@ namespace Meringue.Workspaces.Managers.UnitTests
             manager.RaiseItemMoved(item, source, target, 0);
 
             raised.ShouldBeTrue("LayoutChanged should be raised when item is moved.");
-        }
-
-        [Fact]
-        public void LayoutChangedRaised_WhenItemShown()
-        {
-            TestWorkspaceManager manager = new();
-            Boolean raised = false;
-            manager.LayoutChanged += (_, _) => raised = true;
-            WindowPaneViewModel item = new() { Id = "item1" };
-
-            manager.RaiseItemShown(item);
-
-            raised.ShouldBeTrue("LayoutChanged should be raised when item is shown.");
         }
 
         [Fact]
@@ -742,19 +587,6 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
-        public void EventForwarded_WhenItemHidden()
-        {
-            TestWorkspaceManager manager = new();
-            Boolean raised = false;
-            WindowPaneViewModel item = new() { Id = "item1" };
-            manager.PaneHidden += (_, _) => raised = true;
-
-            manager.RaiseItemHidden(item);
-
-            raised.ShouldBeTrue("ItemHidden should be raised on the control manager.");
-        }
-
-        [Fact]
         public void EventForwarded_WhenItemMoved()
         {
             TestWorkspaceManager manager = new();
@@ -767,19 +599,6 @@ namespace Meringue.Workspaces.Managers.UnitTests
             manager.RaiseItemMoved(item, source, target, 0);
 
             raised.ShouldBeTrue("ItemMoved should be raised on the control manager.");
-        }
-
-        [Fact]
-        public void EventForwarded_WhenItemShown()
-        {
-            TestWorkspaceManager manager = new();
-            Boolean raised = false;
-            WindowPaneViewModel item = new() { Id = "item1" };
-            manager.PaneShown += (_, _) => raised = true;
-
-            manager.RaiseItemShown(item);
-
-            raised.ShouldBeTrue("ItemShown should be raised on the control manager.");
         }
 
         [Fact]
@@ -886,34 +705,6 @@ namespace Meringue.Workspaces.Managers.UnitTests
             raised.ShouldBeTrue("WindowResized should be raised on the control manager.");
         }
 
-        [Fact]
-        public void HiddenItems_PropertyChanged_RaisedWhenChanged()
-        {
-            WorkspaceManager manager = new();
-            WindowPaneViewModel item = new() { Id = "item1", Title = "Item 1" };
-            _ = manager.AddItem(item);
-            String? changedProperty = null;
-            manager.PropertyChanged += (_, e) => changedProperty = e.PropertyName;
-
-            item.HideCommand.Execute(null);
-
-            changedProperty.ShouldBe(nameof(WorkspaceManager.HiddenPanes), "PropertyChanged should be raised for HiddenItems.");
-        }
-
-        [Fact]
-        public void HiddenItemsChanged_ForwardedFromPrimaryWorkspace()
-        {
-            WorkspaceManager manager = new();
-            WindowPaneViewModel item = new() { Id = "item1", Title = "Item 1" };
-            _ = manager.AddItem(item);
-            Boolean raised = false;
-            manager.HiddenItemsChanged += (_, _) => raised = true;
-
-            item.HideCommand.Execute(null);
-
-            raised.ShouldBeTrue("HiddenItemsChanged should be raised when hidden items change.");
-        }
-
         [AvaloniaFact]
         public void DockWindow_RemovesWindowFromFloatingState()
         {
@@ -965,7 +756,6 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             manager.Windows.ShouldNotContain(window, "Closing the floating OS window should close the workspace window.");
             item.Window.ShouldBeNull("Closing the floating OS window should close the pane.");
-            manager.HiddenPanes.ShouldNotContain(item, "Closing the floating OS window should not hide the pane.");
         }
 
         [AvaloniaFact]
@@ -1486,12 +1276,8 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             public void RaiseItemClosed(WindowPaneViewModel item) => this.OnPaneClosed(new PaneClosedEventArgs(item));
 
-            public void RaiseItemHidden(WindowPaneViewModel item) => this.OnPaneHidden(new PaneHiddenEventArgs(item));
-
             public void RaiseItemMoved(WindowPaneViewModel item, WorkspaceWindowViewModel? source, WorkspaceWindowViewModel? target, Int32? insertionIndex = null)
                 => this.OnPaneMoved(new PaneMovedEventArgs(item, source, target, insertionIndex));
-
-            public void RaiseItemShown(WindowPaneViewModel item) => this.OnPaneShown(new PaneShownEventArgs(item));
 
             public void RaiseWindowCreated(WorkspaceWindowViewModel window) => this.OnWindowCreated(new WindowCreatedEventArgs(window));
 

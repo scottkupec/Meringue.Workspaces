@@ -60,27 +60,11 @@ namespace Meringue.Workspaces.Managers
         /// </summary>
         public WorkspaceManager()
         {
-            this.hiddenPanes.CollectionChanged += this.OnHiddenItemsChanged;
             this.MinimizedWindows = new ReadOnlyObservableCollection<WorkspaceWindowViewModel>(this.minimizedWindows);
             this.Windows = new ReadOnlyObservableCollection<WorkspaceWindowViewModel>(this.windows);
             this.windows.CollectionChanged += this.OnWindowsChanged;
             this.WindowMonitor = new(this.HookPane, this.UnhookPane);
             this.WindowMonitor.Monitor(this.windows);
-        }
-
-        /// <summary>
-        /// Occurs when the contents of the <see cref="HiddenPanes"/> collection change.
-        /// </summary>
-        /// <remarks>
-        /// The event is raised whenever items are added to, removed from, or replaced
-        /// within the <see cref="HiddenPanes"/> collection. It mirrors the behavior of
-        /// the <see cref="ObservableCollection{T}.CollectionChanged"/> event on the
-        /// private backing collection.
-        /// </remarks>
-        public event NotifyCollectionChangedEventHandler? HiddenItemsChanged
-        {
-            add => this.hiddenPanes.CollectionChanged += value;
-            remove => this.hiddenPanes.CollectionChanged -= value;
         }
 
         /// <summary>
@@ -128,6 +112,16 @@ namespace Meringue.Workspaces.Managers
         /// </remarks>
         [EditorBrowsable(EditorBrowsableState.Advanced)]
         public IEnumerable<WorkspaceWindowViewModel> FloatingWindows => this.Windows.Where(window => window.IsFloating);
+
+        /// <summary>
+        /// Gets the <see cref="WorkspaceWindowViewModel"/>s that are currently hidden from the canvas.
+        /// </summary>
+        /// <remarks>
+        /// A window is hidden when its <see cref="WorkspaceWindowViewModel.IsHidden"/> flag is set.
+        /// Panes have no hidden state of their own; a pane is hidden only while its containing
+        /// window is hidden.
+        /// </remarks>
+        public IEnumerable<WorkspaceWindowViewModel> HiddenWindows => this.Windows.Where(window => window.IsHidden);
 
         /// <summary>Gets or sets the manager for floating windows.</summary>
         // TODO: Refactor so this is private instead of internal.
@@ -424,8 +418,7 @@ namespace Meringue.Workspaces.Managers
         /// Hides a <see cref="WorkspaceWindowViewModel"/> from the canvas while keeping it in the workspace.
         /// </summary>
         /// <remarks>
-        /// Hiding a window raises the corresponding before/after item events for each item it hosts.
-        /// If the window before event or any item before event is cancelled, the window is not hidden.
+        /// If the <see cref="WindowHiding"/> event is cancelled, the window is not hidden.
         /// </remarks>
         /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to hide.</param>
         /// <returns><c>true</c> if the window was hidden; otherwise <c>false</c>.</returns>
@@ -438,17 +431,15 @@ namespace Meringue.Workspaces.Managers
                 return false;
             }
 
-            List<WindowPaneViewModel> items = [.. window.Tabs];
             WindowHidingEventArgs hidingArgs = new(window);
             this.OnWindowHiding(hidingArgs);
 
-            if (hidingArgs.Cancel || WorkspaceManager.RaiseItemBeforeEvents(items, (item) => new PaneHidingEventArgs(item), this.OnPaneHiding))
+            if (hidingArgs.Cancel)
             {
                 return false;
             }
 
             window.IsHidden = true;
-            WorkspaceManager.RaiseItemAfterEvents(items, (item) => new PaneHiddenEventArgs(item), this.OnPaneHidden);
             this.OnWindowHidden(new WindowHiddenEventArgs(window));
             return true;
         }
@@ -457,8 +448,7 @@ namespace Meringue.Workspaces.Managers
         /// Shows a previously hidden <see cref="WorkspaceWindowViewModel"/> on the canvas.
         /// </summary>
         /// <remarks>
-        /// Showing a window raises the corresponding before/after item events for each item it hosts.
-        /// If the window before event or any item before event is cancelled, the window is not shown.
+        /// If the <see cref="WindowShowing"/> event is cancelled, the window is not shown.
         /// </remarks>
         /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to show.</param>
         /// <returns><c>true</c> if the window was shown; otherwise <c>false</c>.</returns>
@@ -471,17 +461,15 @@ namespace Meringue.Workspaces.Managers
                 return false;
             }
 
-            List<WindowPaneViewModel> items = [.. window.Tabs];
             WindowShowingEventArgs showingArgs = new(window);
             this.OnWindowShowing(showingArgs);
 
-            if (showingArgs.Cancel || WorkspaceManager.RaiseItemBeforeEvents(items, (item) => new PaneShowingEventArgs(item), this.OnPaneShowing))
+            if (showingArgs.Cancel)
             {
                 return false;
             }
 
             window.IsHidden = false;
-            WorkspaceManager.RaiseItemAfterEvents(items, (item) => new PaneShownEventArgs(item), this.OnPaneShown);
             this.OnWindowShown(new WindowShownEventArgs(window));
             return true;
         }

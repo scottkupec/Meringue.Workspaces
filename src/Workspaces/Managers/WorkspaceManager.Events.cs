@@ -34,12 +34,6 @@ namespace Meringue.Workspaces.Managers
         /// <summary>Occurs when a <see cref="WindowPaneViewModel"/> requests to be floated into its own window.</summary>
         public event EventHandler<PaneFloatRequestedEventArgs>? PaneFloatRequested;
 
-        /// <summary>Occurs when a <see cref="WindowPaneViewModel"/> has been hidden.</summary>
-        public event EventHandler<PaneHiddenEventArgs>? PaneHidden;
-
-        /// <summary>Occurs when a <see cref="WindowPaneViewModel"/> is being hidden</summary>
-        public event EventHandler<PaneHidingEventArgs>? PaneHiding;
-
         /// <summary>Occurs when a <see cref="WindowPaneViewModel"/> is maximized as part of a window operation.</summary>
         public event EventHandler<PaneMaximizedEventArgs>? PaneMaximized;
 
@@ -69,12 +63,6 @@ namespace Meringue.Workspaces.Managers
 
         /// <summary>Occurs when a <see cref="WindowPaneViewModel"/> is being resized as part of a window operation.</summary>
         public event EventHandler<PaneResizingEventArgs>? PaneResizing;
-
-        /// <summary>Occurs when a <see cref="WindowPaneViewModel"/> is being shown (restored from hidden state).</summary>
-        public event EventHandler<PaneShowingEventArgs>? PaneShowing;
-
-        /// <summary>Occurs when a <see cref="WindowPaneViewModel"/> has been shown (restored from hidden state).</summary>
-        public event EventHandler<PaneShownEventArgs>? PaneShown;
 
         /// <summary>Occurs when a <see cref="WindowPaneViewModel"/> is stacked onto another window.</summary>
         public event EventHandler<PaneStackedEventArgs>? PaneStacked;
@@ -226,22 +214,6 @@ namespace Meringue.Workspaces.Managers
         protected virtual void OnPaneFloatRequested(PaneFloatRequestedEventArgs eventArgs) => this.PaneFloatRequested?.Invoke(this, eventArgs);
 
         /// <summary>
-        /// Raises the <see cref="PaneHidden"/> event when an item is hidden.
-        /// </summary>
-        /// <param name="eventArgs">The <see cref="PaneHiddenEventArgs"/> for the event.</param>
-        protected virtual void OnPaneHidden(PaneHiddenEventArgs eventArgs)
-        {
-            this.PaneHidden?.Invoke(this, eventArgs);
-            this.OnLayoutChanged(new LayoutChangedEventArgs());
-        }
-
-        /// <summary>
-        /// Raises the <see cref="PaneHiding"/> event when a item is being hidden.
-        /// </summary>
-        /// <param name="eventArgs">The <see cref="PaneHidingEventArgs"/> for the event.</param>
-        protected virtual void OnPaneHiding(PaneHidingEventArgs eventArgs) => this.PaneHiding?.Invoke(this, eventArgs);
-
-        /// <summary>
         /// Raises the <see cref="PaneMaximized"/> event when an item has been maximized.
         /// </summary>
         /// <param name="eventArgs">The <see cref="PaneMaximizedEventArgs"/> for the event.</param>
@@ -304,22 +276,6 @@ namespace Meringue.Workspaces.Managers
         /// </summary>
         /// <param name="eventArgs">The <see cref="PaneRestoringEventArgs"/> for the event.</param>
         protected virtual void OnPaneRestoring(PaneRestoringEventArgs eventArgs) => this.PaneRestoring?.Invoke(this, eventArgs);
-
-        /// <summary>
-        /// Raises the <see cref="PaneShowing"/> event when a workspace is in the process of being attached.
-        /// </summary>
-        /// <param name="eventArgs">The <see cref="PaneShowingEventArgs"/> for the event.</param>
-        protected virtual void OnPaneShowing(PaneShowingEventArgs eventArgs) => this.PaneShowing?.Invoke(this, eventArgs);
-
-        /// <summary>
-        /// Raises the <see cref="PaneShown"/> event.
-        /// </summary>
-        /// <param name="eventArgs">The <see cref="PaneShownEventArgs"/> for the event.</param>
-        protected virtual void OnPaneShown(PaneShownEventArgs eventArgs)
-        {
-            this.PaneShown?.Invoke(this, eventArgs);
-            this.OnLayoutChanged(new LayoutChangedEventArgs());
-        }
 
         /// <summary>
         /// Raises the <see cref="PaneStacked"/> event when an item has been stacked onto another window.

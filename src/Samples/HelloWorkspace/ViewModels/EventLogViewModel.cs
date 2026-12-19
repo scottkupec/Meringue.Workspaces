@@ -43,12 +43,8 @@ namespace HelloWorkspace.ViewModels
             this.Manager.PaneClosed += (sender, e) => this.Log("Pane", "Closed", e.Pane.Id);
             this.Manager.PaneClosing += (sender, e) => this.Log("Pane", "Closing", e.Pane.Id);
             this.Manager.PaneFloatRequested += (sender, e) => this.Log("Pane", "FloatRequested", e.Pane.Id);
-            this.Manager.PaneHidden += (sender, e) => this.Log("Pane", "Hidden", e.Pane.Id);
-            this.Manager.PaneHiding += (sender, e) => this.Log("Pane", "Hiding", e.Pane.Id);
             this.Manager.PaneMoved += (sender, e) => this.Log("Pane", "Moved", e.Pane.Id);
             this.Manager.PaneMoving += (sender, e) => this.Log("Pane", "Moving", e.Pane.Id);
-            this.Manager.PaneShowing += (sender, e) => this.Log("Pane", "Showing", e.Pane.Id);
-            this.Manager.PaneShown += (sender, e) => this.Log("Pane", "Shown", e.Pane.Id);
             this.Manager.PaneMaximized += (sender, e) => this.Log("Pane", "Maximized", e.Pane.Id);
             this.Manager.PaneMaximizing += (sender, e) => this.Log("Pane", "Maximizing", e.Pane.Id);
             this.Manager.PaneMinimized += (sender, e) => this.Log("Pane", "Minimized", e.Pane.Id);

@@ -17,19 +17,11 @@ namespace Meringue.Workspaces.Managers
     /// </summary>
     public partial class WorkspaceManager : ObservableObject
     {
-        /// <summary>Mutatable backing field for <see cref="HiddenPanes"/>.</summary>
-        private readonly ObservableCollection<WindowPaneViewModel> hiddenPanes = [];
-
         /// <summary>
         /// Gets or sets the currently active <see cref="WindowPaneViewModel"/> in this workspace.
         /// </summary>
         [ObservableProperty]
         private WindowPaneViewModel? activePane;
-
-        /// <summary>
-        /// Gets the list of <see cref="WindowPaneViewModel"/> that are currently soft-closed and not part of the visuals.
-        /// </summary>
-        public IEnumerable<WindowPaneViewModel> HiddenPanes => this.hiddenPanes;
 
         /// <summary>
         /// Adds a <see cref="WindowPaneViewModel"/> to the current instance.
@@ -38,44 +30,30 @@ namespace Meringue.Workspaces.Managers
         /// <returns><c>true</c> if the <see cref="WindowPaneViewModel"/> is part of the current instance; otherwise <c>false</c>.</returns>
         internal Boolean AddItem(WindowPaneViewModel pane)
         {
-            Boolean success;
-
-            if (this.hiddenPanes.Contains(pane) || pane.Window is not null)
+            if (pane.Window is not null)
             {
                 return false;
             }
 
-            ItemState state = WindowContext.GetItemState(pane) ?? ItemState.Normal;
+            WorkspaceWindowViewModel? window = null;
 
-            if (state.HasFlag(ItemState.Hidden))
+            // Prefer to insert back into the original window.
+            String? preferredWindowId = WindowContext.GetPreferredTabPanelId(pane);
+
+            if (preferredWindowId is not null)
             {
-                this.hiddenPanes.Add(pane);
-                success = true;
-            }
-            else
-            {
-                WorkspaceWindowViewModel? window = null;
-
-                // Prefer to insert back into the original window.
-                String? preferredWindowId = WindowContext.GetPreferredTabPanelId(pane);
-
-                if (preferredWindowId is not null)
-                {
-                    window = this.FindWindow(preferredWindowId);
-                }
-
-                // Fallback to the first available window.
-                window ??= this.Windows.FirstOrDefault();
-
-                // Otherwise, create a new cascaded window.
-                window ??= this.CascadeWindows();
-
-                window.AddTab(pane);
-                WindowContext.ClearPreferredTabPanelId(pane);
-                success = true;
+                window = this.FindWindow(preferredWindowId);
             }
 
-            return success;
+            // Fallback to the first available window.
+            window ??= this.Windows.FirstOrDefault();
+
+            // Otherwise, create a new cascaded window.
+            window ??= this.CascadeWindows();
+
+            window.AddTab(pane);
+            WindowContext.ClearPreferredTabPanelId(pane);
+            return true;
         }
 
         /// <summary>
@@ -108,11 +86,9 @@ namespace Meringue.Workspaces.Managers
                 return null;
             }
 
-            WindowPaneViewModel? existingItem = this.Windows
+            return this.Windows
                 .SelectMany(window => window.Tabs)
                 .FirstOrDefault(pane => pane.Id == paneId);
-            existingItem ??= this.HiddenPanes.FirstOrDefault(pane => pane.Id == paneId);
-            return existingItem;
         }
 
         /// <summary>
@@ -125,29 +101,22 @@ namespace Meringue.Workspaces.Managers
             ArgumentNullException.ThrowIfNull(pane);
             Boolean success = false;
 
-            if (this.hiddenPanes.Contains(pane))
-            {
-                success = this.hiddenPanes.Remove(pane);
-            }
-            else
-            {
-                WorkspaceWindowViewModel? window = pane.Window;
+            WorkspaceWindowViewModel? window = pane.Window;
 
-                if (window is not null)
-                {
-                    if (window.RemoveTab(pane))
-                    {
-                        success = true;
-                    }
-                    else
-                    {
-                        System.Diagnostics.Debug.Assert(false, "Failed to remove pane from window.");
-                    }
-                }
-                else
+            if (window is not null)
+            {
+                if (window.RemoveTab(pane))
                 {
                     success = true;
                 }
+                else
+                {
+                    System.Diagnostics.Debug.Assert(false, "Failed to remove pane from window.");
+                }
+            }
+            else
+            {
+                success = true;
             }
 
             if (success)

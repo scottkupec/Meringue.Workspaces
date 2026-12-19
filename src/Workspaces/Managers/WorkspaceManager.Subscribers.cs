@@ -73,56 +73,15 @@ namespace Meringue.Workspaces.Managers
 
             if (!closingEventArgs.Cancel)
             {
-                if (this.hiddenPanes.Contains(item))
-                {
-                    _ = this.hiddenPanes.Remove(item);
-                }
-                else
-                {
-                    WorkspaceWindowViewModel? window = item.Window;
-                    System.Diagnostics.Debug.Assert(window is not null, "Couldn't find item being closed.");
+                WorkspaceWindowViewModel? window = item.Window;
+                System.Diagnostics.Debug.Assert(window is not null, "Couldn't find item being closed.");
 
-                    if (window is not null)
-                    {
-                        _ = window.RemoveTab(item);
-                    }
+                if (window is not null)
+                {
+                    _ = window.RemoveTab(item);
                 }
 
                 this.OnPaneClosed(new PaneClosedEventArgs(item));
-            }
-        }
-
-        /// <summary>
-        /// Handles a request from a <see cref="WindowPaneViewModel"/> to be hidden in the UI.
-        /// </summary>
-        /// <param name="sender">The <see cref="Object"/> that requested to be hidden.</param>
-        /// <param name="eventArgs">The event arguments containing additional information about the hide request.</param>
-        private void HandlePaneHideRequested(Object? sender, PaneHideRequestedEventArgs eventArgs)
-        {
-            WindowPaneViewModel item = eventArgs.Pane;
-
-            if (!this.hiddenPanes.Contains(item))
-            {
-                if (item.Window is not null)
-                {
-                    PaneHidingEventArgs hidingEventArgs = new(item);
-                    this.OnPaneHiding(hidingEventArgs);
-
-                    if (!hidingEventArgs.Cancel)
-                    {
-                        if (this.RemovePane(item))
-                        {
-                            WindowContext.AddItemState(item, ItemState.Hidden);
-                            this.hiddenPanes.Add(item);
-                            this.OnPropertyChanged(nameof(this.HiddenPanes));
-                            this.OnPaneHidden(new PaneHiddenEventArgs(item));
-                        }
-                    }
-                }
-            }
-            else
-            {
-                System.Diagnostics.Debug.Assert(!this.hiddenPanes.Contains(item), "Can't re-hide a hidden item.");
             }
         }
 
@@ -171,39 +130,6 @@ namespace Meringue.Workspaces.Managers
                 {
                     this.OnPaneMoved(new PaneMovedEventArgs(item, sourceWindow, targetWindow, insertionIndex));
                 }
-            }
-        }
-
-        /// <summary>
-        /// Handles a request from a <see cref="WindowPaneViewModel"/> to be show in the UI.
-        /// </summary>
-        /// <param name="sender">The <see cref="Object"/> that requested to be shown.</param>
-        /// <param name="eventArgs">The event arguments containing additional information about the show request.</param>
-        private void HandlePaneShowRequested(Object? sender, PaneShowRequestedEventArgs eventArgs)
-        {
-            WindowPaneViewModel item = eventArgs.Pane;
-
-            if (this.hiddenPanes.Contains(item))
-            {
-                PaneShowingEventArgs showingEventArgs = new(item);
-                this.OnPaneShowing(showingEventArgs);
-
-                if (!showingEventArgs.Cancel)
-                {
-                    if (this.hiddenPanes.Remove(item))
-                    {
-                        WindowContext.RemoveItemState(item, ItemState.Hidden);
-                        Boolean added = this.AddItem(item);
-                        System.Diagnostics.Debug.Assert(added, "Failed to add item to workspace during show request.");
-
-                        this.OnPropertyChanged(nameof(this.HiddenPanes));
-                        this.OnPaneShown(new PaneShownEventArgs(item));
-                    }
-                }
-            }
-            else
-            {
-                System.Diagnostics.Debug.Assert(this.hiddenPanes.Contains(item), "Can't show an item that isn't hidden.");
             }
         }
 
@@ -320,8 +246,12 @@ namespace Meringue.Workspaces.Managers
         /// <param name="pane">The <see cref="WindowPaneViewModel"/> to process.</param>
         private void HookPane(WindowPaneViewModel pane)
         {
-            this.MonitorPane(pane);
+            this.UnhookPane(pane); // Safety: make hooking idempotent.
+            pane.CloseRequested += this.HandlePaneCloseRequested;
             pane.FloatRequested += this.HandlePaneFloatRequested;
+            pane.MakeActiveRequested += this.HandlePaneActivateRequested;
+            pane.MaximizeRequested += this.HandlePaneMaximizeRequested;
+            pane.MoveRequested += this.HandlePaneMoveRequested;
         }
 
         /// <summary>
@@ -340,74 +270,6 @@ namespace Meringue.Workspaces.Managers
             window.ResizeRequested += this.HandleWindowResizeRequested;
             window.UnstackRequested += this.HandleWindowUnstackRequested;
             window.StackRequested += this.HandleWindowStackRequested;
-        }
-
-        /// <summary>
-        /// Handles hooking a single <see cref="WindowPaneViewModel"/> so the current instance
-        /// will be notified of changes.
-        /// </summary>
-        /// <param name="pane">The <see cref="WindowPaneViewModel"/> to process.</param>
-        private void MonitorPane(WindowPaneViewModel pane)
-        {
-            this.UnmonitorPane(pane); // Safety mechanism for HiddenItems collection changes.
-            pane.CloseRequested += this.HandlePaneCloseRequested;
-            pane.HideRequested += this.HandlePaneHideRequested;
-            pane.MakeActiveRequested += this.HandlePaneActivateRequested;
-            pane.MaximizeRequested += this.HandlePaneMaximizeRequested;
-            pane.MoveRequested += this.HandlePaneMoveRequested;
-            pane.ShowRequested += this.HandlePaneShowRequested;
-        }
-
-        /// <summary>
-        /// Handles changes to the <see cref="hiddenPanes"/> collection by attaching
-        /// or detaching event handlers for each added or removed <see cref="WindowPaneViewModel"/>.
-        /// </summary>
-        /// <param name="sender">
-        /// The <see cref="Object"/> that raised the event (the <see cref="ObservableCollection{T}"/>).
-        /// </param>
-        /// <param name="eventArgs">
-        /// The <see cref="NotifyCollectionChangedEventArgs"/> containing details
-        /// about which items were added, removed, or reset.
-        /// </param>
-        private void OnHiddenItemsChanged(Object? sender, NotifyCollectionChangedEventArgs eventArgs)
-        {
-            if (eventArgs.Action is NotifyCollectionChangedAction.Add && eventArgs.NewItems is not null)
-            {
-                foreach (WindowPaneViewModel item in eventArgs.NewItems)
-                {
-                    this.MonitorPane(item);
-                }
-            }
-
-            if (eventArgs.Action is NotifyCollectionChangedAction.Remove && eventArgs.OldItems is not null)
-            {
-                foreach (WindowPaneViewModel item in eventArgs.OldItems)
-                {
-                    this.UnmonitorPane(item);
-                }
-            }
-
-            // Reset - collection replaced (rare, but possible)
-            // Note: For Reset, OldItems/NewItems are null per ObservableCollection contract.
-            // We cannot reliably unmonitor items that were removed, so items removed during a Reset
-            // may retain their request handlers until they are garbage collected. This is acceptable
-            // because the collection is owned by this workspace and items are not externally retained;
-            // the handlers are weak references from the item to this manager, not the reverse.
-            // MonitorItem is idempotent, so re-monitoring current items is safe.
-            if (eventArgs.Action is NotifyCollectionChangedAction.Reset)
-            {
-                System.Diagnostics.Debug.WriteLine($"[WorkspaceManager] HiddenItems Reset detected. OldItems count: {eventArgs.OldItems?.Count ?? 0}");
-
-                foreach (WindowPaneViewModel item in eventArgs.OldItems ?? Array.Empty<WindowPaneViewModel>())
-                {
-                    this.UnmonitorPane(item);
-                }
-
-                foreach (WindowPaneViewModel item in this.hiddenPanes)
-                {
-                    this.MonitorPane(item);
-                }
-            }
         }
 
         /// <summary>Unhooks windows that are removed from the <see cref="Windows"/> collection.</summary>
@@ -464,23 +326,11 @@ namespace Meringue.Workspaces.Managers
         /// <param name="pane">The <see cref="WindowPaneViewModel"/> to process.</param>
         private void UnhookPane(WindowPaneViewModel pane)
         {
-            this.UnmonitorPane(pane);
-            pane.FloatRequested -= this.HandlePaneFloatRequested;
-        }
-
-        /// <summary>
-        /// Removes all handlers for a <see cref="WindowPaneViewModel"/> so the current instance
-        /// will no longer be notified of changes.
-        /// </summary>
-        /// <param name="pane">The <see cref="WindowPaneViewModel"/> to process.</param>
-        private void UnmonitorPane(WindowPaneViewModel pane)
-        {
             pane.CloseRequested -= this.HandlePaneCloseRequested;
-            pane.HideRequested -= this.HandlePaneHideRequested;
+            pane.FloatRequested -= this.HandlePaneFloatRequested;
             pane.MakeActiveRequested -= this.HandlePaneActivateRequested;
             pane.MaximizeRequested -= this.HandlePaneMaximizeRequested;
             pane.MoveRequested -= this.HandlePaneMoveRequested;
-            pane.ShowRequested -= this.HandlePaneShowRequested;
         }
 
         /// <summary>

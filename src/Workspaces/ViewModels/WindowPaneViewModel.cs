@@ -23,17 +23,11 @@ namespace Meringue.Workspaces.ViewModels
         /// <summary>Gets the float command.</summary>
         private readonly RelayCommand floatCommand;
 
-        /// <summary>Gets the hide command.</summary>
-        private readonly RelayCommand hideCommand;
-
         /// <summary>Gets the make active command.</summary>
         private readonly RelayCommand makeActiveCommand;
 
         /// <summary>Gets the maximize command.</summary>
         private readonly RelayCommand maximizeCommand;
-
-        /// <summary>Gets the show command.</summary>
-        private readonly RelayCommand showCommand;
 
         /// <summary>Gets the unstack command.</summary>
         private readonly RelayCommand unstackCommand;
@@ -50,10 +44,6 @@ namespace Meringue.Workspaces.ViewModels
         /// <summary>Gets or sets a value indicating whether the item blocks being closed.</summary>
         [ObservableProperty]
         private Boolean disableClose;
-
-        /// <summary>Gets or sets a value indicating whether the item blocks being hidden.</summary>
-        [ObservableProperty]
-        private Boolean disableHide;
 
         /// <summary>Gets the title for the item.</summary>
         /// <remarks>
@@ -81,10 +71,8 @@ namespace Meringue.Workspaces.ViewModels
         {
             this.closeCommand = new RelayCommand(this.CloseItem, () => !this.DisableClose);
             this.floatCommand = new RelayCommand(this.FloatItem);
-            this.hideCommand = new RelayCommand(this.HideItem, () => !this.DisableHide);
             this.makeActiveCommand = new RelayCommand(this.MakeActive);
             this.maximizeCommand = new RelayCommand(this.MaximizeItem);
-            this.showCommand = new RelayCommand(this.ShowItem);
             this.unstackCommand = new RelayCommand(this.UnstackItem);
         }
 
@@ -94,9 +82,6 @@ namespace Meringue.Workspaces.ViewModels
         /// <summary>Occurs when a request is made to float this item.</summary>
         public event EventHandler<PaneFloatRequestedEventArgs>? FloatRequested;
 
-        /// <summary>Occurs when a request is made to hide this item.</summary>
-        public event EventHandler<PaneHideRequestedEventArgs>? HideRequested;
-
         /// <summary>Occurs when a request is made to make this item the active item.</summary>
         public event EventHandler<PaneActivateRequestedEventArgs>? MakeActiveRequested;
 
@@ -105,9 +90,6 @@ namespace Meringue.Workspaces.ViewModels
 
         /// <summary>Occurs when a request is made to move this item.</summary>
         public event EventHandler<PaneMoveRequestedEventArgs>? MoveRequested;
-
-        /// <summary>Occurs when a request is made to show this item.</summary>
-        public event EventHandler<PaneShowRequestedEventArgs>? ShowRequested;
 
         /// <summary>Gets the command that requests the item be closed.</summary>
         /// <remarks>
@@ -122,13 +104,6 @@ namespace Meringue.Workspaces.ViewModels
         /// </remarks>
         [EditorBrowsable(EditorBrowsableState.Never)]
         public ICommand FloatCommand => this.floatCommand;
-
-        /// <summary>Gets the command that requests the item be hidden.</summary>
-        /// <remarks>
-        /// UI-only binding surface. Use the <see cref="HideRequested"/> event for programmatic requests.
-        /// </remarks>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        public ICommand HideCommand => this.hideCommand;
 
         /// <summary>Gets or sets the id of the item.</summary>
         public String Id { get; set; } = Guid.NewGuid().ToString("N");
@@ -146,13 +121,6 @@ namespace Meringue.Workspaces.ViewModels
         /// </remarks>
         [EditorBrowsable(EditorBrowsableState.Never)]
         public ICommand MaximizeCommand => this.maximizeCommand;
-
-        /// <summary>Gets the command that requests the item be shown.</summary>
-        /// <remarks>
-        /// UI-only binding surface. Use the <see cref="ShowRequested"/> event for programmatic requests.
-        /// </remarks>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        public ICommand ShowCommand => this.showCommand;
 
         /// <summary>Gets the command that requests the item be unstacked from its containing window.</summary>
         /// <remarks>
@@ -205,16 +173,6 @@ namespace Meringue.Workspaces.ViewModels
             this.FloatRequested?.Invoke(this, args);
         }
 
-        /// <summary>Invokes the <see cref="HideRequested"/> event if <see cref="DisableHide"/> is <c>false</c>.</summary>
-        private void HideItem()
-        {
-            if (!this.DisableHide)
-            {
-                PaneHideRequestedEventArgs args = new(this);
-                this.HideRequested?.Invoke(this, args);
-            }
-        }
-
         /// <summary>Invokes the <see cref="MakeActiveRequested"/> event.</summary>
         private void MakeActive()
         {
@@ -227,13 +185,6 @@ namespace Meringue.Workspaces.ViewModels
         {
             PaneMaximizeRequestedEventArgs args = new(this);
             this.MaximizeRequested?.Invoke(this, args);
-        }
-
-        /// <summary>Invokes the <see cref="ShowRequested"/> event.</summary>
-        private void ShowItem()
-        {
-            PaneShowRequestedEventArgs args = new(this);
-            this.ShowRequested?.Invoke(this, args);
         }
 
         /// <summary>Routes an unstack request to the containing window.</summary>
@@ -252,18 +203,6 @@ namespace Meringue.Workspaces.ViewModels
         partial void OnDisableCloseChanged(bool oldValue, bool newValue)
         {
             closeCommand.NotifyCanExecuteChanged();
-        }
-
-        /// <inheritdoc/>
-        partial void OnDisableHideChanged(bool value)
-        {
-            hideCommand.NotifyCanExecuteChanged();
-        }
-
-        /// <inheritdoc/>
-        partial void OnDisableHideChanged(bool oldValue, bool newValue)
-        {
-            hideCommand.NotifyCanExecuteChanged();
         }
     }
 }

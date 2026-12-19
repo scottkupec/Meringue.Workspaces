@@ -98,45 +98,6 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
         }
 
         [Fact]
-        public void HideCommand_ShouldNotExecuteWhenDisableHideIsTrue()
-        {
-            WindowPaneViewModel item = new() { DisableHide = true };
-            Boolean eventRaised = false;
-
-            item.HideRequested += (_, _) => eventRaised = true;
-
-            Boolean canExecute = item.HideCommand.CanExecute(null);
-            item.HideCommand.Execute(null);
-
-            canExecute
-                .ShouldBeFalse($"{nameof(item.HideCommand)} should not be executable when {nameof(item.DisableHide)} is true");
-
-            eventRaised
-                .ShouldBeFalse($"{nameof(item.HideRequested)} event should not be raised");
-        }
-
-        [Fact]
-        public void HideCommand_ShouldRaiseHideRequestedWhenDisableHideIsFalse()
-        {
-            WindowPaneViewModel item = new() { DisableHide = false };
-            PaneHideRequestedEventArgs? receivedArgs = null;
-
-            item.HideRequested += (_, args) => receivedArgs = args;
-
-            Boolean canExecute = item.HideCommand.CanExecute(null);
-            item.HideCommand.Execute(null);
-
-            canExecute
-                .ShouldBeTrue($"{nameof(item.HideCommand)} should be executable when {nameof(item.DisableHide)} is false");
-
-            receivedArgs
-                .ShouldNotBeNull($"{nameof(item.HideRequested)} event should be raised");
-
-            receivedArgs.Pane
-                .ShouldBe(item, $"{nameof(PaneHideRequestedEventArgs)} should reference the correct {nameof(WindowPaneViewModel)}");
-        }
-
-        [Fact]
         public void Id_AssignmentPreservesValue()
         {
             String id = "custom-item-id";
@@ -190,27 +151,6 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
 
             viewModel.Window
                 .ShouldBe(window, $"Assignment of {nameof(viewModel.Window)} should preserve the value set");
-        }
-
-        [Fact]
-        public void ShowCommand_ShouldRaiseShowRequested()
-        {
-            WindowPaneViewModel item = new();
-            PaneShowRequestedEventArgs? receivedArgs = null;
-
-            item.ShowRequested += (_, args) => receivedArgs = args;
-
-            Boolean canExecute = item.ShowCommand.CanExecute(null);
-            item.ShowCommand.Execute(null);
-
-            canExecute
-                .ShouldBeTrue($"{nameof(item.ShowCommand)} should be executable");
-
-            receivedArgs
-                .ShouldNotBeNull($"{nameof(item.ShowRequested)} event should be raised");
-
-            receivedArgs.Pane
-                .ShouldBe(item, $"{nameof(PaneShowRequestedEventArgs)} should reference the correct {nameof(WindowPaneViewModel)}");
         }
 
         [Fact]
