@@ -220,6 +220,13 @@ namespace Meringue.Workspaces.Managers
 
             this.UnhookWindow(window);
 
+            // Detach the tabs after the window is unhooked so a close request raised during
+            // detach cannot re-enter this method.
+            foreach (WindowPaneViewModel item in items)
+            {
+                _ = window.RemoveTab(item);
+            }
+
             if (this.ActiveWindow == window)
             {
                 this.ActiveWindow = null;

@@ -40,14 +40,14 @@ namespace Meringue.Workspaces.Controls.UnitTests
             window.Content = control;
             window.Show();
 
-            controlManager.FindWindowContainingPane(item)
+            item.Window
                 .ShouldNotBeNull($"Sanity: '{nameof(item)}' should initially be in the manager.");
 
             controlManager.FloatItem(item, null, null);
             Dispatcher.UIThread.RunJobs();
 
             // Assert
-            WorkspaceWindowViewModel? floatedWindow = controlManager.FindWindowContainingPane(item);
+            WorkspaceWindowViewModel? floatedWindow = item.Window;
             floatedWindow.ShouldNotBeNull($"'{nameof(item)}' should remain in the manager when floated.");
             floatedWindow.IsFloating.ShouldBeTrue($"'{nameof(WorkspaceWindowViewModel.IsFloating)}' should be set when the window is floated.");
 

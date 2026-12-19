@@ -165,19 +165,29 @@ namespace Meringue.Workspaces.ViewModels
         private ObservableCollection<WindowPaneViewModel> ObservableTabs { get; } = [];
 
         /// <summary>Adds a <see cref="WindowPaneViewModel"/> as a tab.</summary>
+        /// <remarks>
+        /// If the item is already a tab of another window, it is removed from that window first,
+        /// so an item can never be a member of two windows' tab lists.
+        /// </remarks>
         /// <param name="item">The <see cref="WindowPaneViewModel"/> to be added.</param>
         public void AddTab(WindowPaneViewModel item)
         {
             ArgumentNullException.ThrowIfNull(item);
+            _ = item.Window?.RemoveTab(item);
             this.ObservableTabs.Add(item);
         }
 
         /// <summary>Inserts a <see cref="WindowPaneViewModel"/> as a tab at the specified position.</summary>
+        /// <remarks>
+        /// If the item is already a tab of another window, it is removed from that window first,
+        /// so an item can never be a member of two windows' tab lists.
+        /// </remarks>
         /// <param name="item">The <see cref="WindowPaneViewModel"/> to be inserted.</param>
         /// <param name="index">The zero-based index at which to insert the item, clamped to the valid range.</param>
         public void InsertTab(WindowPaneViewModel item, Int32 index)
         {
             ArgumentNullException.ThrowIfNull(item);
+            _ = item.Window?.RemoveTab(item);
             Int32 clamped = Math.Clamp(index, 0, this.ObservableTabs.Count);
             this.ObservableTabs.Insert(clamped, item);
         }

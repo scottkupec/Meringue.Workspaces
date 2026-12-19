@@ -175,15 +175,14 @@ namespace Meringue.Workspaces.ViewModels
         }
 
         /// <summary>Requests a move to be performed on the current instance.</summary>
-        /// <param name="sourceWindow">The <see cref="WorkspaceWindowViewModel"/> that the item is being moved from, if known.</param>
         /// <param name="targetWindow">The <see cref="WorkspaceWindowViewModel"/> representing the target of the move.</param>
         /// <param name="insertionIndex">The zero-based index at which the item should be inserted within the target window, if applicable.</param>
         [EditorBrowsable(EditorBrowsableState.Never)] // Intended for UI use only.
-        public void RequestMove(WorkspaceWindowViewModel? sourceWindow, WorkspaceWindowViewModel targetWindow, Int32? insertionIndex = null)
+        public void RequestMove(WorkspaceWindowViewModel targetWindow, Int32? insertionIndex = null)
         {
             PaneMoveRequestedEventArgs moveEvent = new(
                 this,
-                sourceWindow,
+                this.Window,
                 targetWindow,
                 insertionIndex);
             this.MoveRequested?.Invoke(this, moveEvent);

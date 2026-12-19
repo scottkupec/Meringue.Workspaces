@@ -1,4 +1,4 @@
-﻿// Copyright (C) Scott Kupec. All rights reserved.
+// Copyright (C) Scott Kupec. All rights reserved.
 
 using System;
 using Avalonia;
@@ -68,7 +68,7 @@ namespace ThemeTest.ViewModels
 
             (PixelPoint? location, Size size) = this.GetWorkspacePositionAndSize();
 
-            if (this.WorkspaceManager.FindWindowContainingPane(item) is { } window)
+            if (item.Window is { } window)
             {
                 _ = this.WorkspaceManager.FloatWindow(window, location, size);
             }

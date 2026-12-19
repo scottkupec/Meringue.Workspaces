@@ -813,9 +813,7 @@ namespace Meringue.Workspaces.Controls
 
             if (eventArgs.DataTransfer.TryGetValue(WindowContext.WindowPaneDragFormat) is { } item)
             {
-                // Pass null for the source window so the manager resolves the window that
-                // actually contains the dragged tab.
-                item.RequestMove(null, this.boundWindow, null);
+                item.RequestMove(this.boundWindow);
                 this.boundWindow.Selected = item;
                 this.Activate();
             }

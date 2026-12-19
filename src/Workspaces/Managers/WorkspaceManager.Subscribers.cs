@@ -37,7 +37,7 @@ namespace Meringue.Workspaces.Managers
         {
             WindowPaneViewModel item = eventArgs.Pane;
 
-            if (this.Items.Contains(item))
+            if (item.Window is not null)
             {
                 // A pane can request activation from both a pointer press and the focus change
                 // that follows it, so re-activating the already-active item is a no-op. This
@@ -56,7 +56,7 @@ namespace Meringue.Workspaces.Managers
             }
             else
             {
-                System.Diagnostics.Debug.Assert(this.Items.Contains(item), "Can't activate an item that isn't present");
+                System.Diagnostics.Debug.Assert(item.Window is not null, "Can't activate an item that isn't present");
             }
         }
 
@@ -79,7 +79,7 @@ namespace Meringue.Workspaces.Managers
                 }
                 else
                 {
-                    WorkspaceWindowViewModel? window = this.FindWindowContainingPane(item);
+                    WorkspaceWindowViewModel? window = item.Window;
                     System.Diagnostics.Debug.Assert(window is not null, "Couldn't find item being closed.");
 
                     if (window is not null)
@@ -104,7 +104,7 @@ namespace Meringue.Workspaces.Managers
 
             if (!this.hiddenPanes.Contains(item))
             {
-                if (this.Items.Contains(item))
+                if (item.Window is not null)
                 {
                     PaneHidingEventArgs hidingEventArgs = new(item);
                     this.OnPaneHiding(hidingEventArgs);
@@ -135,7 +135,7 @@ namespace Meringue.Workspaces.Managers
         private void HandlePaneMaximizeRequested(Object? sender, PaneMaximizeRequestedEventArgs eventArgs)
         {
             WindowPaneViewModel item = eventArgs.Pane;
-            WorkspaceWindowViewModel? window = this.FindWindowContainingPane(item);
+            WorkspaceWindowViewModel? window = item.Window;
 
             if (window is not null)
             {
@@ -156,7 +156,7 @@ namespace Meringue.Workspaces.Managers
         {
             WindowPaneViewModel item = eventArgs.Pane;
             WorkspaceWindowViewModel targetWindow = eventArgs.ToWindow;
-            WorkspaceWindowViewModel? sourceWindow = eventArgs.FromWindow ?? this.FindWindowContainingPane(item);
+            WorkspaceWindowViewModel? sourceWindow = item.Window;
             Int32? insertionIndex = eventArgs.InsertionIndex;
 
             ArgumentNullException.ThrowIfNull(item);
@@ -166,7 +166,7 @@ namespace Meringue.Workspaces.Managers
 
             if (!movingEventArgs.Cancel)
             {
-                Boolean result = this.MoveTab(item, sourceWindow, targetWindow, insertionIndex);
+                Boolean result = this.MoveTab(item, targetWindow, insertionIndex);
 
                 if (result)
                 {

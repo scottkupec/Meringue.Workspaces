@@ -35,7 +35,7 @@ namespace Meringue.Workspaces.UnitTests
             ArgumentNullException.ThrowIfNull(manager);
             ArgumentNullException.ThrowIfNull(item);
 
-            WorkspaceWindowViewModel? sourceWindow = manager.FindWindowContainingPane(item);
+            WorkspaceWindowViewModel? sourceWindow = item.Window;
 
             if (sourceWindow is null)
             {

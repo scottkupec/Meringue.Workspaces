@@ -109,10 +109,10 @@ namespace Meringue.Workspaces.Controls.UnitTests
                 .ShouldNotBeNull("Sanity: the adorner should be in the same visual tree as the panel.");
 
             Matrix matrix = panelToAdorner.Value;
-            matrix.M11.ShouldBe(1.0, $"Transform must be a pure translation, but M11 is {m.M11}.");
-            matrix.M22.ShouldBe(1.0, $"Transform must be a pure translation, but M22 is {m.M22}.");
-            matrix.M12.ShouldBe(0.0, $"Transform must be a pure translation, but M12 is {m.M12}.");
-            matrix.M21.ShouldBe(0.0, $"Transform must be a pure translation, but M21 is {m.M21}.");
+            matrix.M11.ShouldBe(1.0, $"Transform must be a pure translation, but M11 is {matrix.M11}.");
+            matrix.M22.ShouldBe(1.0, $"Transform must be a pure translation, but M22 is {matrix.M22}.");
+            matrix.M12.ShouldBe(0.0, $"Transform must be a pure translation, but M12 is {matrix.M12}.");
+            matrix.M21.ShouldBe(0.0, $"Transform must be a pure translation, but M21 is {matrix.M21}.");
 
             // Verify the line would be drawn within the tab strip's vertical range.
             // Replicate the Render logic: transform header and presenter to adorner space.

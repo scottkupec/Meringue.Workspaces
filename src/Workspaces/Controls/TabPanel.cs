@@ -409,10 +409,7 @@ namespace Meringue.Workspaces.Controls
                     ? this.DropIndex.Value
                     : null;
 
-                // Pass null for the source window so the manager resolves the window that actually
-                // contains the dragged tab. The owner panel is the drop target, not the source, so
-                // using its DataContext would make source and target identical and break transfers.
-                this.DraggedTab.RequestMove(null, this.TargetWindow, insertionIndex);
+                this.DraggedTab.RequestMove(this.TargetWindow, insertionIndex);
             }
 
             /// <summary>Removes drag adorners from the visual tree and clears their state.</summary>
@@ -442,10 +439,9 @@ namespace Meringue.Workspaces.Controls
             {
                 if (this.DraggedTab is not null && this.TargetWindow is not null && this.DropIndex.HasValue)
                 {
-                    // Pass null for the source window so the manager resolves the window that actually
-                    // contains the dragged tab. This also allows a drop on a tab header to transfer the
-                    // tab into a different window (creating a stack) rather than only reordering.
-                    this.DraggedTab.RequestMove(null, this.TargetWindow, this.DropIndex.Value);
+                    // A drop on a tab header transfers the tab into a different window (creating a
+                    // stack) rather than only reordering.
+                    this.DraggedTab.RequestMove(this.TargetWindow, this.DropIndex.Value);
                     return true;
                 }
                 else

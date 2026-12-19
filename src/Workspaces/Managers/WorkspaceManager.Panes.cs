@@ -105,18 +105,8 @@ namespace Meringue.Workspaces.Managers
         }
 
         /// <summary>
-        /// Finds the <see cref="WorkspaceWindowViewModel"/> that currently contains the specified
-        /// <see cref="WindowPaneViewModel"/>.
+        /// Finds the <see cref="WindowPaneViewModel"/> with the specified id.
         /// </summary>
-        /// <param name="pane">The <see cref="WindowPaneViewModel"/> to locate.</param>
-        /// <returns>The containing <see cref="WorkspaceWindowViewModel"/>, or <c>null</c> if the pane is not in any window.</returns>
-        public WorkspaceWindowViewModel? FindWindowContainingPane(WindowPaneViewModel pane)
-        {
-            ArgumentNullException.ThrowIfNull(pane);
-            return this.Windows.FirstOrDefault(window => window.Tabs.Contains(pane));
-        }
-
-        /// <summary>Find an existing <see cref="WindowPaneViewModel"/> by id.</summary>
         /// <param name="paneId">The id of the <see cref="WindowPaneViewModel"/> to find.</param>
         /// <returns>The <see cref="WindowPaneViewModel"/> found or <c>null</c> if no such <see cref="WindowPaneViewModel"/> exists.</returns>
         public WindowPaneViewModel? FindPane(String paneId)
@@ -126,7 +116,9 @@ namespace Meringue.Workspaces.Managers
                 return null;
             }
 
-            WindowPaneViewModel? existingItem = this.Items.FirstOrDefault(pane => pane.Id == paneId);
+            WindowPaneViewModel? existingItem = this.Windows
+                .SelectMany(window => window.Tabs)
+                .FirstOrDefault(pane => pane.Id == paneId);
             existingItem ??= this.HiddenPanes.FirstOrDefault(pane => pane.Id == paneId);
             return existingItem;
         }
@@ -147,7 +139,7 @@ namespace Meringue.Workspaces.Managers
             }
             else
             {
-                WorkspaceWindowViewModel? window = this.FindWindowContainingPane(pane);
+                WorkspaceWindowViewModel? window = pane.Window;
 
                 if (window is not null)
                 {
@@ -287,7 +279,7 @@ namespace Meringue.Workspaces.Managers
             // Float the whole window the pane belongs to, not just the pane, so the user's
             // tab group stays together. The window stays owned by the current instance; only
             // its floating flag and OS host change.
-            WorkspaceWindowViewModel? sourceWindow = this.FindWindowContainingPane(pane);
+            WorkspaceWindowViewModel? sourceWindow = pane.Window;
 
             if (sourceWindow is null)
             {
@@ -319,7 +311,7 @@ namespace Meringue.Workspaces.Managers
         /// </param>
         private void FloatSinglePane(WindowPaneViewModel pane, PixelPoint? screenLocation, Size? windowSize)
         {
-            WorkspaceWindowViewModel? sourceWindow = this.FindWindowContainingPane(pane);
+            WorkspaceWindowViewModel? sourceWindow = pane.Window;
 
             if (sourceWindow is null)
             {
@@ -344,28 +336,24 @@ namespace Meringue.Workspaces.Managers
         /// either reordering it within the same window or transferring it to a different window.
         /// </summary>
         /// <param name="pane">The <see cref="WindowPaneViewModel"/> to move.</param>
-        /// <param name="sourceWindow">The <see cref="WorkspaceWindowViewModel"/> the pane is currently in, if known.</param>
         /// <param name="targetWindow">The <see cref="WorkspaceWindowViewModel"/> to move the pane to.</param>
         /// <param name="insertionIndex">The zero-based index at which to insert the pane, if applicable.</param>
         /// <returns><c>true</c> if the pane was moved; otherwise, <c>false</c>.</returns>
-        private Boolean MoveTab(WindowPaneViewModel pane, WorkspaceWindowViewModel? sourceWindow, WorkspaceWindowViewModel targetWindow, Int32? insertionIndex)
+        private Boolean MoveTab(WindowPaneViewModel pane, WorkspaceWindowViewModel targetWindow, Int32? insertionIndex)
         {
             ArgumentNullException.ThrowIfNull(pane);
             ArgumentNullException.ThrowIfNull(targetWindow);
 
             // Reorder within the same window.
-            if (ReferenceEquals(sourceWindow, targetWindow))
+            if (ReferenceEquals(pane.Window, targetWindow))
             {
                 return targetWindow.MoveTab(pane, insertionIndex);
             }
 
             // Transfer between windows.
-            if (sourceWindow is not null)
+            if (pane.Window is not null && !pane.Window.RemoveTab(pane))
             {
-                if (!sourceWindow.RemoveTab(pane))
-                {
-                    return false;
-                }
+                return false;
             }
 
             targetWindow.InsertTab(pane, insertionIndex ?? targetWindow.Tabs.Count);
