@@ -181,13 +181,13 @@ namespace Meringue.Workspaces.Managers.UnitTests
             WorkspaceManager manager = new();
             manager.AddItem(item);
 
-            manager.Items
-                .ShouldContain(item, $"Item should be in {nameof(manager.Items)} before CloseCommand is executed.");
+            item.Window
+                .ShouldNotBeNull("Item should be in a window before CloseCommand is executed.");
 
             item.CloseCommand.Execute(null);
 
-            manager.Items
-                .ShouldNotContain(item, $"Item should be removed from {nameof(manager.Items)} after CloseCommand is executed.");
+            item.Window
+                .ShouldBeNull("Item should be removed from its window after CloseCommand is executed.");
         }
 
         [Fact]
@@ -225,7 +225,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             item.CloseCommand.Execute(null);
 
-            manager.Items.ShouldContain(item, "Item should remain in the manager when closing is cancelled.");
+            item.Window.ShouldNotBeNull("Item should remain in a window when closing is cancelled.");
             closedRaised.ShouldBeFalse("ItemClosed should not be raised when closing is cancelled.");
         }
 
@@ -242,7 +242,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             item.HideCommand.Execute(null);
 
-            manager.Items.ShouldContain(item, "Item should remain in the manager when hiding is cancelled.");
+            item.Window.ShouldNotBeNull("Item should remain in a window when hiding is cancelled.");
             manager.HiddenPanes.ShouldNotContain(item, "Item should not be moved to hidden items when hiding is cancelled.");
             hiddenRaised.ShouldBeFalse("ItemHidden should not be raised when hiding is cancelled.");
         }
@@ -514,16 +514,16 @@ namespace Meringue.Workspaces.Managers.UnitTests
             manager.HiddenPanes
                 .ShouldContain(item, "Sanity: Item should be in HiddenItems before ShowCommand is executed.");
 
-            manager.Items
-                .ShouldNotContain(item, "Sanity: Item should not be in the manager before ShowCommand is executed.");
+            item.Window
+                .ShouldBeNull("Sanity: Item should not be in a window before ShowCommand is executed.");
 
             item.ShowCommand.Execute(null);
 
             manager.HiddenPanes
                 .ShouldNotContain(item, "Item should be removed from HiddenItems after ShowCommand is executed.");
 
-            manager.Items
-                .ShouldContain(item, "Item should be added back to the manager after ShowCommand is executed.");
+            item.Window
+                .ShouldNotBeNull("Item should be added back to a window after ShowCommand is executed.");
         }
 
         [Fact]
@@ -658,8 +658,6 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             manager.HiddenItemsChanged += Handler;
             manager.HiddenItemsChanged -= Handler;
-            manager.ItemsChanged += Handler;
-            manager.ItemsChanged -= Handler;
         }
 
         [Fact]
@@ -916,34 +914,6 @@ namespace Meringue.Workspaces.Managers.UnitTests
             raised.ShouldBeTrue("HiddenItemsChanged should be raised when hidden items change.");
         }
 
-        [Fact]
-        public void Items_PropertyChanged_RaisedWhenChanged()
-        {
-            WorkspaceManager manager = new();
-            WindowPaneViewModel item = new() { Id = "item1", Title = "Item 1" };
-            manager.AddItem(item);
-            String? changedProperty = null;
-            manager.PropertyChanged += (_, e) => changedProperty = e.PropertyName;
-
-            item.CloseCommand.Execute(null);
-
-            changedProperty.ShouldBe(nameof(WorkspaceManager.Items), "PropertyChanged should be raised for Items.");
-        }
-
-        [Fact]
-        public void ItemsChanged_ForwardedFromPrimaryWorkspace()
-        {
-            WorkspaceManager manager = new();
-            WindowPaneViewModel item = new() { Id = "item1", Title = "Item 1" };
-            manager.AddItem(item);
-            Boolean raised = false;
-            manager.ItemsChanged += (_, _) => raised = true;
-
-            item.CloseCommand.Execute(null);
-
-            raised.ShouldBeTrue("ItemsChanged should be raised when items change.");
-        }
-
         [AvaloniaFact]
         public void DockWindow_RemovesWindowFromFloatingState()
         {
@@ -966,7 +936,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             Dispatcher.UIThread.RunJobs();
 
             window.IsFloating.ShouldBeFalse("The window should no longer be floating after docking.");
-            manager.Items.ShouldContain(item, "The item should remain in the manager after docking.");
+            item.Window.ShouldNotBeNull("The item should remain in a window after docking.");
         }
 
         [AvaloniaFact]
@@ -994,7 +964,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             Dispatcher.UIThread.RunJobs();
 
             manager.Windows.ShouldNotContain(window, "Closing the floating OS window should close the workspace window.");
-            manager.Items.ShouldNotContain(item, "Closing the floating OS window should close the pane.");
+            item.Window.ShouldBeNull("Closing the floating OS window should close the pane.");
             manager.HiddenPanes.ShouldNotContain(item, "Closing the floating OS window should not hide the pane.");
         }
 
@@ -1023,7 +993,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             Dispatcher.UIThread.RunJobs();
 
             window.IsFloating.ShouldBeTrue("Closing should be cancelled when a tab has DisableClose set.");
-            manager.Items.ShouldContain(item, "The pane should remain open when a tab has DisableClose set.");
+            item.Window.ShouldNotBeNull("The pane should remain open when a tab has DisableClose set.");
         }
 
         [AvaloniaFact]
@@ -1078,8 +1048,8 @@ namespace Meringue.Workspaces.Managers.UnitTests
             sourceWindow.IsFloating.ShouldBeTrue($"{nameof(WorkspaceManagerTestExtensions.FloatItem)} should float the whole window, not just the requested tab.");
             sourceWindow.Tabs.ShouldContain(firstItem, "The floated window should retain the requested tab.");
             sourceWindow.Tabs.ShouldContain(secondItem, "The floated window should retain the other tab.");
-            manager.Items.ShouldContain(firstItem, "The floated window's tabs should remain in the manager.");
-            manager.Items.ShouldContain(secondItem, "The floated window's tabs should remain in the manager.");
+            firstItem.Window.ShouldNotBeNull("The floated window's tabs should remain in a window.");
+            secondItem.Window.ShouldNotBeNull("The floated window's tabs should remain in a window.");
             sourceWindow.Selected
                 .ShouldBe(firstItem, "The requested item should be the selected tab of the floated window.");
         }

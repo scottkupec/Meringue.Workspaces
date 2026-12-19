@@ -320,7 +320,6 @@ namespace Meringue.Workspaces.Managers
         /// <param name="pane">The <see cref="WindowPaneViewModel"/> to process.</param>
         private void HookPane(WindowPaneViewModel pane)
         {
-            this.panes.Add(pane);
             this.MonitorPane(pane);
             pane.FloatRequested += this.HandlePaneFloatRequested;
         }
@@ -411,23 +410,6 @@ namespace Meringue.Workspaces.Managers
             }
         }
 
-        /// <summary>
-        /// Handles changes to the <see cref="panes"/> collection by notifying
-        /// <see cref="INotifyPropertyChanged"/> subscribers that the <see cref="Items"/>
-        /// property has changed.
-        /// </summary>
-        /// <param name="sender">
-        /// The <see cref="Object"/> that raised the event (the <see cref="ObservableCollection{T}"/>).
-        /// </param>
-        /// <param name="eventArgs">
-        /// The <see cref="NotifyCollectionChangedEventArgs"/> containing details
-        /// about which items were added, removed, or reset.
-        /// </param>
-        private void OnItemsChanged(Object? sender, NotifyCollectionChangedEventArgs eventArgs)
-        {
-            this.OnPropertyChanged(nameof(this.Items));
-        }
-
         /// <summary>Unhooks windows that are removed from the <see cref="Windows"/> collection.</summary>
         /// <param name="sender">The sender of the event.</param>
         /// <param name="eventArgs">The <see cref="NotifyCollectionChangedEventArgs"/> for the event.</param>
@@ -482,7 +464,6 @@ namespace Meringue.Workspaces.Managers
         /// <param name="pane">The <see cref="WindowPaneViewModel"/> to process.</param>
         private void UnhookPane(WindowPaneViewModel pane)
         {
-            _ = this.panes.Remove(pane);
             this.UnmonitorPane(pane);
             pane.FloatRequested -= this.HandlePaneFloatRequested;
         }

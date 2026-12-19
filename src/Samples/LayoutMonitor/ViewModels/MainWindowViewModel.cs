@@ -91,24 +91,25 @@ namespace LayoutMonitor.ViewModels
         [RelayCommand]
         private void AddItem()
         {
-            WindowPaneViewModel? newItem = this.WorkspaceManager.AddPane(
-                new CustomToolViewModel()
-                {
-                    Id = $"item_{DateTime.Now.Ticks}",
-                    Title = "New Item",
-                    Context = new TextBlock { Text = $"Added item at {MainWindowViewModel.Now}" },
-                },
-                preferredTabPanelId: "right");
+            WindowPaneViewModel newItem = new CustomToolViewModel()
+            {
+                Id = $"item_{DateTime.Now.Ticks}",
+                Title = "New Item",
+                Context = new TextBlock { Text = $"Added item at {MainWindowViewModel.Now}" },
+            };
 
-            this.StatusMessage = $"[{MainWindowViewModel.Now}] Added new item: {newItem?.Title}";
+            WorkspaceWindowViewModel? target = this.WorkspaceManager.FindWindow("right") ?? this.WorkspaceManager.CascadeWindows();
+            target.AddTab(newItem);
+
+            this.StatusMessage = $"[{MainWindowViewModel.Now}] Added new item: {newItem.Title}";
         }
 
         /// <summary>
-        /// Handles items collection changes in the workspace.
+        /// Handles windows collection changes in the workspace.
         /// </summary>
         /// <param name="sender">The sender of the event.</param>
         /// <param name="eventArgs">The <see cref="NotifyCollectionChangedEventArgs"/> for the event.</param>
-        private void OnItemsChanged(Object? sender, NotifyCollectionChangedEventArgs eventArgs)
+        private void OnWindowsChanged(Object? sender, NotifyCollectionChangedEventArgs eventArgs)
         {
             String action = eventArgs.Action switch
             {
@@ -120,7 +121,7 @@ namespace LayoutMonitor.ViewModels
                 _ => "Unknown",
             };
 
-            this.StatusMessage = $"[{MainWindowViewModel.Now}] Items collection changed: {action} {eventArgs.NewItems?.Count ?? eventArgs.OldItems?.Count} item(s)";
+            this.StatusMessage = $"[{MainWindowViewModel.Now}] Windows collection changed: {action} {eventArgs.NewItems?.Count ?? eventArgs.OldItems?.Count} window(s)";
         }
 
         /// <summary>
@@ -141,8 +142,8 @@ namespace LayoutMonitor.ViewModels
         /// </summary>
         private void SetupLayoutMonitoring()
         {
-            // Subscribe to the ItemsChanged event on the manager
-            this.WorkspaceManager.ItemsChanged += this.OnItemsChanged;
+            // Subscribe to the WindowsChanged event on the manager
+            this.WorkspaceManager.WindowsChanged += this.OnWindowsChanged;
             this.WorkspaceManager.PropertyChanged += this.OnManagerPropertyChanged;
 
             this.StatusMessage = $"[{MainWindowViewModel.Now}] Monitoring layout changes...";

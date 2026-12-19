@@ -61,8 +61,6 @@ namespace Meringue.Workspaces.Managers
         public WorkspaceManager()
         {
             this.hiddenPanes.CollectionChanged += this.OnHiddenItemsChanged;
-            this.panes.CollectionChanged += this.OnItemsChanged;
-            this.Items = new ReadOnlyObservableCollection<WindowPaneViewModel>(this.panes);
             this.MinimizedWindows = new ReadOnlyObservableCollection<WorkspaceWindowViewModel>(this.minimizedWindows);
             this.Windows = new ReadOnlyObservableCollection<WorkspaceWindowViewModel>(this.windows);
             this.windows.CollectionChanged += this.OnWindowsChanged;
@@ -83,21 +81,6 @@ namespace Meringue.Workspaces.Managers
         {
             add => this.hiddenPanes.CollectionChanged += value;
             remove => this.hiddenPanes.CollectionChanged -= value;
-        }
-
-        /// <summary>
-        /// Occurs when the contents of the <see cref="Items"/> collection change.
-        /// </summary>
-        /// <remarks>
-        /// The event is raised whenever items are added to, removed from, or replaced
-        /// within the <see cref="Items"/> collection. It mirrors the behavior of
-        /// the <see cref="ObservableCollection{T}.CollectionChanged"/> event on the
-        /// private backing collection.
-        /// </remarks>
-        public event NotifyCollectionChangedEventHandler? ItemsChanged
-        {
-            add => this.panes.CollectionChanged += value;
-            remove => this.panes.CollectionChanged -= value;
         }
 
         /// <summary>

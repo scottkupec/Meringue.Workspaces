@@ -20,9 +20,6 @@ namespace Meringue.Workspaces.Managers
         /// <summary>Mutatable backing field for <see cref="HiddenPanes"/>.</summary>
         private readonly ObservableCollection<WindowPaneViewModel> hiddenPanes = [];
 
-        /// <summary>Mutatable backing field for <see cref="Items"/>.</summary>
-        private readonly ObservableCollection<WindowPaneViewModel> panes = [];
-
         /// <summary>
         /// Gets or sets the currently active <see cref="WindowPaneViewModel"/> in this workspace.
         /// </summary>
@@ -35,20 +32,15 @@ namespace Meringue.Workspaces.Managers
         public IEnumerable<WindowPaneViewModel> HiddenPanes => this.hiddenPanes;
 
         /// <summary>
-        /// Gets the list of <see cref="WindowPaneViewModel"/> that are currently soft-closed and not part of the visuals.
-        /// </summary>
-        public ReadOnlyObservableCollection<WindowPaneViewModel> Items { get; }
-
-        /// <summary>
         /// Adds a <see cref="WindowPaneViewModel"/> to the current instance.
         /// </summary>
         /// <param name="pane">The <see cref="WindowPaneViewModel"/> to process.</param>
         /// <returns><c>true</c> if the <see cref="WindowPaneViewModel"/> is part of the current instance; otherwise <c>false</c>.</returns>
-        public Boolean AddItem(WindowPaneViewModel pane)
+        internal Boolean AddItem(WindowPaneViewModel pane)
         {
             Boolean success;
 
-            if (this.hiddenPanes.Contains(pane) || this.panes.Contains(pane))
+            if (this.hiddenPanes.Contains(pane) || pane.Window is not null)
             {
                 return false;
             }
@@ -92,7 +84,7 @@ namespace Meringue.Workspaces.Managers
         /// <param name="pane">The <see cref="WindowPaneViewModel"/> to be added.</param>
         /// <param name="preferredTabPanelId">Optional id of the preferred tab panel for the pane.</param>
         /// <returns>The added <see cref="WindowPaneViewModel"/> if successful; otherwise <c>null</c>.</returns>
-        public WindowPaneViewModel? AddPane(WindowPaneViewModel pane, String? preferredTabPanelId = null)
+        internal WindowPaneViewModel? AddPane(WindowPaneViewModel pane, String? preferredTabPanelId = null)
         {
             ArgumentNullException.ThrowIfNull(pane);
 
@@ -109,7 +101,7 @@ namespace Meringue.Workspaces.Managers
         /// </summary>
         /// <param name="paneId">The id of the <see cref="WindowPaneViewModel"/> to find.</param>
         /// <returns>The <see cref="WindowPaneViewModel"/> found or <c>null</c> if no such <see cref="WindowPaneViewModel"/> exists.</returns>
-        public WindowPaneViewModel? FindPane(String paneId)
+        internal WindowPaneViewModel? FindPane(String paneId)
         {
             if (String.IsNullOrWhiteSpace(paneId))
             {
@@ -128,7 +120,7 @@ namespace Meringue.Workspaces.Managers
         /// </summary>
         /// <param name="pane">The <see cref="WindowPaneViewModel"/> to process.</param>
         /// <returns><c>true</c> if the <see cref="WindowPaneViewModel"/> is no longer part of the current instance; otherwise <c>false</c>.</returns>
-        public Boolean RemovePane(WindowPaneViewModel pane)
+        internal Boolean RemovePane(WindowPaneViewModel pane)
         {
             ArgumentNullException.ThrowIfNull(pane);
             Boolean success = false;
@@ -174,7 +166,7 @@ namespace Meringue.Workspaces.Managers
         /// </summary>
         /// <param name="paneId">The id of the <see cref="WindowPaneViewModel"/> to remove.</param>
         /// <returns><c>true</c> if the pane was removed; otherwise <c>false</c>.</returns>
-        public Boolean RemovePane(String paneId)
+        internal Boolean RemovePane(String paneId)
         {
             WindowPaneViewModel? pane = this.FindPane(paneId);
             return pane is not null && this.RemovePane(pane);
@@ -191,7 +183,7 @@ namespace Meringue.Workspaces.Managers
         /// The new window containing the pane, or <c>null</c> if the pane is not a tab of
         /// <paramref name="sourceWindow"/>.
         /// </returns>
-        public WorkspaceWindowViewModel? UnstackPane(WorkspaceWindowViewModel sourceWindow, WindowPaneViewModel pane)
+        internal WorkspaceWindowViewModel? UnstackPane(WorkspaceWindowViewModel sourceWindow, WindowPaneViewModel pane)
         {
             ArgumentNullException.ThrowIfNull(sourceWindow);
             ArgumentNullException.ThrowIfNull(pane);
