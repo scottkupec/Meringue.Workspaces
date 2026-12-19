@@ -6,7 +6,7 @@ using Shouldly;
 namespace Meringue.Workspaces.Controls.UnitTests
 {
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
-    // TODO: Render() tests once updated to Avalonia 12 and DrawingContext is more testable.
+    // TODO: Render() tests.
     public sealed class TabReorderAdornerTests
     {
         [AvaloniaFact]

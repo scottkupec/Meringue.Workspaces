@@ -16,17 +16,13 @@ namespace Meringue.Workspaces.Services
     /// </remarks>
     internal sealed class WindowManager
     {
-        /// <summary>
-        /// Initializes a new instance of the <see cref="WindowManager"/> class.
-        /// </summary>
+        /// <summary>Initializes a new instance of the <see cref="WindowManager"/> class.</summary>
         public WindowManager()
             : this(new AvaloniaWindowFactory())
         {
         }
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="WindowManager"/> class.
-        /// </summary>
+        /// <summary>Initializes a new instance of the <see cref="WindowManager"/> class.</summary>
         /// <param name="windowFactory">
         /// The <see cref="IWindowFactory"/> to use to create new <see cref="IWindow"/>s.
         /// </param>

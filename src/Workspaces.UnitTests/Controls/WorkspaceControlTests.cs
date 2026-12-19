@@ -28,11 +28,8 @@ namespace Meringue.Workspaces.Controls.UnitTests
                 Context = new Object(),
             };
 
-            WorkspaceManager controlManager = MakeRoot();
-            WorkspaceControl control = new()
-            {
-                DataContext = controlManager,
-            };
+            WorkspaceManager controlManager = WorkspaceControlTests.MakeRoot();
+            WorkspaceControl control = new() { DataContext = controlManager };
 
             controlManager.AddItem(item);
 
@@ -43,14 +40,14 @@ namespace Meringue.Workspaces.Controls.UnitTests
             window.Content = control;
             window.Show();
 
-            controlManager.FindWindowContainingItem(item)
+            controlManager.FindWindowContainingPane(item)
                 .ShouldNotBeNull($"Sanity: '{nameof(item)}' should initially be in the manager.");
 
             controlManager.FloatItem(item, null, null);
             Dispatcher.UIThread.RunJobs();
 
             // Assert
-            WorkspaceWindowViewModel? floatedWindow = controlManager.FindWindowContainingItem(item);
+            WorkspaceWindowViewModel? floatedWindow = controlManager.FindWindowContainingPane(item);
             floatedWindow.ShouldNotBeNull($"'{nameof(item)}' should remain in the manager when floated.");
             floatedWindow.IsFloating.ShouldBeTrue($"'{nameof(WorkspaceWindowViewModel.IsFloating)}' should be set when the window is floated.");
 
@@ -62,11 +59,7 @@ namespace Meringue.Workspaces.Controls.UnitTests
         public void ManagerProperty_UpdatesWorkspaceBinding()
         {
             WorkspaceManager manager = new();
-            WorkspaceControl control = new()
-            {
-                Manager = manager,
-            };
-
+            WorkspaceControl control = new() { Manager = manager };
             WorkspaceManager? boundManager = control.Manager;
 
             // Assert

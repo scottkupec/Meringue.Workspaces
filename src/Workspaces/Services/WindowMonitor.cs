@@ -12,20 +12,13 @@ namespace Meringue.Workspaces.Services
     /// Monitors a collection of <see cref="WorkspaceWindowViewModel"/> instances for
     /// <see cref="WindowPaneViewModel"/> instances being added to or removed from the windows'
     /// tab collections. Provides callbacks for hooking and unhooking individual items.
-    /// <para>
-    /// Unlike the legacy tree-based monitor, this watches the flat
-    /// <see cref="IReadOnlyList{T}"/> of windows and each window's
-    /// <see cref="WorkspaceWindowViewModel.TabsChanged"/> event.
-    /// </para>
     /// </summary>
     internal sealed class WindowMonitor
     {
         /// <summary>The collections of windows currently being monitored.</summary>
         private readonly HashSet<IReadOnlyList<WorkspaceWindowViewModel>> monitoredCollections = [];
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="WindowMonitor"/> class.
-        /// </summary>
+        /// <summary>Initializes a new instance of the <see cref="WindowMonitor"/> class.</summary>
         /// <param name="hookItemCallback">
         /// Action invoked for every <see cref="WindowPaneViewModel"/> added to a monitored window.
         /// </param>
@@ -79,8 +72,7 @@ namespace Meringue.Workspaces.Services
         }
 
         /// <summary>
-        /// Stops monitoring a single collection of windows, leaving any other monitored
-        /// collections untouched.
+        /// Stops monitoring a single collection of windows, leaving any other monitored collections untouched.
         /// </summary>
         /// <param name="windows">The collection of windows to stop monitoring.</param>
         public void UnmonitorCollection(IReadOnlyList<WorkspaceWindowViewModel> windows)
@@ -101,9 +93,7 @@ namespace Meringue.Workspaces.Services
             }
         }
 
-        /// <summary>
-        /// Stops monitoring all collections of windows.
-        /// </summary>
+        /// <summary>Stops monitoring all collections of windows.</summary>
         public void Unmonitor()
         {
             foreach (IReadOnlyList<WorkspaceWindowViewModel> windows in this.monitoredCollections.ToList())
@@ -112,9 +102,7 @@ namespace Meringue.Workspaces.Services
             }
         }
 
-        /// <summary>
-        /// Attaches subscriptions to a single <see cref="WorkspaceWindowViewModel"/>.
-        /// </summary>
+        /// <summary>Attaches subscriptions to a single <see cref="WorkspaceWindowViewModel"/>.</summary>
         /// <param name="window">The window to hook.</param>
         private void HookWindow(WorkspaceWindowViewModel window)
         {
@@ -126,23 +114,7 @@ namespace Meringue.Workspaces.Services
             }
         }
 
-        /// <summary>
-        /// Detaches subscriptions from a single <see cref="WorkspaceWindowViewModel"/>.
-        /// </summary>
-        /// <param name="window">The window to unhook.</param>
-        private void UnhookWindow(WorkspaceWindowViewModel window)
-        {
-            window.TabsChanged -= this.OnWindowTabsCollectionChanged;
-
-            foreach (WindowPaneViewModel item in window.Tabs)
-            {
-                this.UnhookItemCallback?.Invoke(item);
-            }
-        }
-
-        /// <summary>
-        /// Handles collection changes in the monitored windows collection.
-        /// </summary>
+        /// <summary>Handles collection changes in the monitored windows collection.</summary>
         /// <param name="sender">The source of the event (the windows collection).</param>
         /// <param name="eventArgs">The event data describing the collection change.</param>
         private void OnWindowsCollectionChanged(Object? sender, NotifyCollectionChangedEventArgs eventArgs)
@@ -164,9 +136,7 @@ namespace Meringue.Workspaces.Services
             }
         }
 
-        /// <summary>
-        /// Handles collection changes in a window's tab collection.
-        /// </summary>
+        /// <summary>Handles collection changes in a window's tab collection.</summary>
         /// <param name="sender">The source of the event (a window's tab collection).</param>
         /// <param name="eventArgs">The event data describing the collection change.</param>
         private void OnWindowTabsCollectionChanged(Object? sender, NotifyCollectionChangedEventArgs eventArgs)
@@ -185,6 +155,18 @@ namespace Meringue.Workspaces.Services
                 {
                     this.UnhookItemCallback?.Invoke(item);
                 }
+            }
+        }
+
+        /// <summary>Detaches subscriptions from a single <see cref="WorkspaceWindowViewModel"/>.</summary>
+        /// <param name="window">The window to unhook.</param>
+        private void UnhookWindow(WorkspaceWindowViewModel window)
+        {
+            window.TabsChanged -= this.OnWindowTabsCollectionChanged;
+
+            foreach (WindowPaneViewModel item in window.Tabs)
+            {
+                this.UnhookItemCallback?.Invoke(item);
             }
         }
     }

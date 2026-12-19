@@ -10,6 +10,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Meringue.Workspaces.Managers;
 using Meringue.Workspaces.Services;
+using Meringue.Workspaces.UnitTests;
 using Meringue.Workspaces.ViewModels;
 using Shouldly;
 

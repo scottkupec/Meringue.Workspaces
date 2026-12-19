@@ -4,9 +4,7 @@ using Meringue.Workspaces.ViewModels;
 
 namespace LayoutMonitor.ViewModels
 {
-    /// <summary>
-    /// A simple custom tool view model.
-    /// </summary>
+    /// <summary>A simple custom tool view model.</summary>
     public partial class CustomToolViewModel : WindowPaneViewModel
     {
         /// <summary>

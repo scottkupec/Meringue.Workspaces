@@ -8,7 +8,7 @@ using Xunit;
 namespace Meringue.Workspaces.UnitTests
 {
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
-    public class WindowManagerBuilderTests
+    public class WorkspaceBuilderTests
     {
         [Fact]
         public void Workspace_AddsWindow()

@@ -160,7 +160,8 @@ namespace Meringue.Workspaces.Behaviors.UnitTests
             _ = manager.AddWindow(window);
             window.AddTab(item);
             _ = manager.MinimizeWindow(window);
-            manager.MinimizedWindows.Count.ShouldBe(1, "Window should be in MinimizedWindows.");
+            manager.MinimizedWindows.Count
+                .ShouldBe(1, "Window should be in MinimizedWindows.");
 
             return (manager, window);
         }

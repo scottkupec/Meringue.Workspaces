@@ -8,7 +8,7 @@ using ThemeTest.Windows;
 
 namespace ThemeTest
 {
-    /// <summary>The Avalonia application.</summary>
+    /// <inheritdoc/>
     public partial class App : Application
     {
         /// <inheritdoc/>

@@ -10,9 +10,7 @@ using Meringue.Workspaces.Services;
 
 namespace Meringue.Workspaces.UnitTests
 {
-    /// <summary>
-    /// A test-safe implementation of <see cref="IWindow"/> that avoids Avalonia UI dependencies.
-    /// </summary>
+    /// <summary>A test-safe implementation of <see cref="IWindow"/> that avoids Avalonia UI dependencies.</summary>
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     public sealed class TestWindow : IWindow
     {
@@ -40,6 +38,9 @@ namespace Meringue.Workspaces.UnitTests
         /// <inheritdoc/>
         public Double Height { get; set; }
 
+        /// <summary>Gets the id of this instance.</summary>
+        public String Id { get; } = Guid.NewGuid().ToString("N");
+
         /// <inheritdoc/>
         public Boolean IsVisible { get; set; }
 
@@ -58,17 +59,10 @@ namespace Meringue.Workspaces.UnitTests
         /// <inheritdoc/>
         public WindowStartupLocation WindowStartupLocation { get; set; }
 
-        /// <summary>Gets the id of this instance.</summary>
-        public String Id { get; } = Guid.NewGuid().ToString("N");
-
-        /// <summary>
-        /// Gets a collection of child windows owned by this window.
-        /// </summary>
+        /// <summary>Gets a collection of child windows owned by this window.</summary>
         private List<TestWindow> ChildWindows { get; } = [];
 
-        /// <summary>
-        /// Gets a collection of child windows owned by this window.
-        /// </summary>
+        /// <summary>Gets a collection of child windows owned by this window.</summary>
         private TestWindow? ParentWindow { get; set; }
 
         /// <inheritdoc/>

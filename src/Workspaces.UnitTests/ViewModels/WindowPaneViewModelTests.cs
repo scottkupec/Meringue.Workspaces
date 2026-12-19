@@ -151,27 +151,9 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
         }
 
         [Fact]
-        public void MaximizeCommand_ShouldNotExecuteWhenDisableMaximizeIsTrue()
+        public void MaximizeCommand_ShouldRaiseMaximizeRequested()
         {
-            WindowPaneViewModel item = new() { DisableMaximize = true };
-            Boolean eventRaised = false;
-
-            item.MaximizeRequested += (_, _) => eventRaised = true;
-
-            Boolean canExecute = item.MaximizeCommand.CanExecute(null);
-            item.MaximizeCommand.Execute(null);
-
-            canExecute
-                .ShouldBeFalse($"{nameof(item.MaximizeCommand)} should not be executable when {nameof(item.DisableMaximize)} is true");
-
-            eventRaised
-                .ShouldBeFalse($"{nameof(item.MaximizeRequested)} event should not be raised");
-        }
-
-        [Fact]
-        public void MaximizeCommand_ShouldRaiseMaximizeRequestedWhenDisableMaximizeIsFalse()
-        {
-            WindowPaneViewModel item = new() { DisableMaximize = false };
+            WindowPaneViewModel item = new();
             PaneMaximizeRequestedEventArgs? receivedArgs = null;
 
             item.MaximizeRequested += (_, args) => receivedArgs = args;
@@ -180,7 +162,7 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
             item.MaximizeCommand.Execute(null);
 
             canExecute
-                .ShouldBeTrue($"{nameof(item.MaximizeCommand)} should be executable when {nameof(item.DisableMaximize)} is false");
+                .ShouldBeTrue($"{nameof(item.MaximizeCommand)} should be executable");
 
             receivedArgs
                 .ShouldNotBeNull($"{nameof(item.MaximizeRequested)} event should be raised");

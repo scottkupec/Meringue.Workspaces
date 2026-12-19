@@ -91,7 +91,7 @@ namespace LayoutMonitor.ViewModels
         [RelayCommand]
         private void AddItem()
         {
-            WindowPaneViewModel? newItem = this.WorkspaceManager.AddItem(
+            WindowPaneViewModel? newItem = this.WorkspaceManager.AddPane(
                 new CustomToolViewModel()
                 {
                     Id = $"item_{DateTime.Now.Ticks}",

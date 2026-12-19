@@ -68,7 +68,7 @@ namespace ThemeTest.ViewModels
 
             (PixelPoint? location, Size size) = this.GetWorkspacePositionAndSize();
 
-            if (this.WorkspaceManager.FindWindowContainingItem(item) is { } window)
+            if (this.WorkspaceManager.FindWindowContainingPane(item) is { } window)
             {
                 _ = this.WorkspaceManager.FloatWindow(window, location, size);
             }

@@ -11,15 +11,7 @@ namespace Meringue.Workspaces.Controls.UnitTests
         [AvaloniaFact]
         public void TitleProperty_ShouldBindCorrectly()
         {
-            // Arrange and act
-            WindowPane dockItem = new()
-            {
-                Height = 100,
-                Title = "Test Title",
-                Width = 200,
-            };
-
-            // Assert
+            WindowPane dockItem = new() { Height = 100, Title = "Test Title", Width = 200 };
             dockItem.Title
                 .ShouldBe("Test Title", $"{nameof(WindowPane.Title)} should reflect the assigned value.");
         }
