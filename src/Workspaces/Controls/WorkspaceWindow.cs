@@ -27,9 +27,6 @@ namespace Meringue.Workspaces.Controls
         /// <summary>The minimum pixel size a floated window can be resized to.</summary>
         private const Double MinimumFloatingSize = 100;
 
-        /// <summary>The minimum workspace-relative size a window can be resized to.</summary>
-        private const Double MinimumRelativeSize = 0.1;
-
         /// <summary>
         /// The minimum pixel distance a title bar drag must travel before a drop on another
         /// window's title bar is treated as a stack request rather than a simple click.
@@ -388,45 +385,45 @@ namespace Meringue.Workspaces.Controls
             switch (this.resizeEdge)
             {
                 case ResizeEdge.North:
-                    y = Math.Clamp(y + relativeDeltaY, 0, start.Y + start.Height - MinimumRelativeSize);
+                    y = Math.Clamp(y + relativeDeltaY, 0, start.Y + start.Height - WorkspaceWindowViewModel.MinimumRelativeSize);
                     height = start.Y + start.Height - y;
                     break;
 
                 case ResizeEdge.South:
-                    height = Math.Clamp(height + relativeDeltaY, MinimumRelativeSize, 1 - start.Y);
+                    height = Math.Clamp(height + relativeDeltaY, WorkspaceWindowViewModel.MinimumRelativeSize, 1 - start.Y);
                     break;
 
                 case ResizeEdge.East:
-                    width = Math.Clamp(width + relativeDeltaX, MinimumRelativeSize, 1 - start.X);
+                    width = Math.Clamp(width + relativeDeltaX, WorkspaceWindowViewModel.MinimumRelativeSize, 1 - start.X);
                     break;
 
                 case ResizeEdge.West:
-                    x = Math.Clamp(x + relativeDeltaX, 0, start.X + start.Width - MinimumRelativeSize);
+                    x = Math.Clamp(x + relativeDeltaX, 0, start.X + start.Width - WorkspaceWindowViewModel.MinimumRelativeSize);
                     width = start.X + start.Width - x;
                     break;
 
                 case ResizeEdge.NorthEast:
-                    y = Math.Clamp(y + relativeDeltaY, 0, start.Y + start.Height - MinimumRelativeSize);
+                    y = Math.Clamp(y + relativeDeltaY, 0, start.Y + start.Height - WorkspaceWindowViewModel.MinimumRelativeSize);
                     height = start.Y + start.Height - y;
-                    width = Math.Clamp(width + relativeDeltaX, MinimumRelativeSize, 1 - start.X);
+                    width = Math.Clamp(width + relativeDeltaX, WorkspaceWindowViewModel.MinimumRelativeSize, 1 - start.X);
                     break;
 
                 case ResizeEdge.NorthWest:
-                    x = Math.Clamp(x + relativeDeltaX, 0, start.X + start.Width - MinimumRelativeSize);
+                    x = Math.Clamp(x + relativeDeltaX, 0, start.X + start.Width - WorkspaceWindowViewModel.MinimumRelativeSize);
                     width = start.X + start.Width - x;
-                    y = Math.Clamp(y + relativeDeltaY, 0, start.Y + start.Height - MinimumRelativeSize);
+                    y = Math.Clamp(y + relativeDeltaY, 0, start.Y + start.Height - WorkspaceWindowViewModel.MinimumRelativeSize);
                     height = start.Y + start.Height - y;
                     break;
 
                 case ResizeEdge.SouthEast:
-                    width = Math.Clamp(width + relativeDeltaX, MinimumRelativeSize, 1 - start.X);
-                    height = Math.Clamp(height + relativeDeltaY, MinimumRelativeSize, 1 - start.Y);
+                    width = Math.Clamp(width + relativeDeltaX, WorkspaceWindowViewModel.MinimumRelativeSize, 1 - start.X);
+                    height = Math.Clamp(height + relativeDeltaY, WorkspaceWindowViewModel.MinimumRelativeSize, 1 - start.Y);
                     break;
 
                 case ResizeEdge.SouthWest:
-                    x = Math.Clamp(x + relativeDeltaX, 0, start.X + start.Width - MinimumRelativeSize);
+                    x = Math.Clamp(x + relativeDeltaX, 0, start.X + start.Width - WorkspaceWindowViewModel.MinimumRelativeSize);
                     width = start.X + start.Width - x;
-                    height = Math.Clamp(height + relativeDeltaY, MinimumRelativeSize, 1 - start.Y);
+                    height = Math.Clamp(height + relativeDeltaY, WorkspaceWindowViewModel.MinimumRelativeSize, 1 - start.Y);
                     break;
 
                 case ResizeEdge.None:

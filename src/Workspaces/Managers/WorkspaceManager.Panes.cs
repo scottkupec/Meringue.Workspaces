@@ -1,19 +1,17 @@
 // Copyright (C) Scott Kupec. All rights reserved.
 
 using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
 using Avalonia;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Meringue.Workspaces.Controls;
 using Meringue.Workspaces.Events;
 using Meringue.Workspaces.ViewModels;
 
 namespace Meringue.Workspaces.Managers
 {
     /// <summary>
-    /// Defines the view model for use with <see cref="WorkspaceControl"/>.
+    /// Manages the windows and panes of a workspace, including their geometry, state, and
+    /// the events raised as they change.
     /// </summary>
     public partial class WorkspaceManager : ObservableObject
     {
@@ -22,7 +20,7 @@ namespace Meringue.Workspaces.Managers
         /// </summary>
         /// <param name="pane">The <see cref="WindowPaneViewModel"/> to process.</param>
         /// <returns><c>true</c> if the <see cref="WindowPaneViewModel"/> is part of the current instance; otherwise <c>false</c>.</returns>
-        internal Boolean AddItem(WindowPaneViewModel pane)
+        internal Boolean AddPane(WindowPaneViewModel pane)
         {
             if (pane.Window is not null)
             {
@@ -51,21 +49,21 @@ namespace Meringue.Workspaces.Managers
         }
 
         /// <summary>
-        /// Adds the specified <see cref="WindowPaneViewModel"/> with an optional preferred tab panel.
+        /// Adds the specified <see cref="WindowPaneViewModel"/> with an optional preferred window.
         /// </summary>
         /// <param name="pane">The <see cref="WindowPaneViewModel"/> to be added.</param>
-        /// <param name="preferredTabPanelId">Optional id of the preferred tab panel for the pane.</param>
+        /// <param name="preferredWindowId">Optional id of the preferred window for the pane.</param>
         /// <returns>The added <see cref="WindowPaneViewModel"/> if successful; otherwise <c>null</c>.</returns>
-        internal WindowPaneViewModel? AddPane(WindowPaneViewModel pane, String? preferredTabPanelId = null)
+        internal WindowPaneViewModel? AddPaneWithPreferredWindow(WindowPaneViewModel pane, String? preferredWindowId = null)
         {
             ArgumentNullException.ThrowIfNull(pane);
 
-            if (preferredTabPanelId is not null)
+            if (preferredWindowId is not null)
             {
-                pane.PreferredWindowId = preferredTabPanelId;
+                pane.PreferredWindowId = preferredWindowId;
             }
 
-            return this.AddItem(pane) ? pane : null;
+            return this.AddPane(pane) ? pane : null;
         }
 
         /// <summary>

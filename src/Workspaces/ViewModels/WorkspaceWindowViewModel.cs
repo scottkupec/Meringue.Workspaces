@@ -21,6 +21,9 @@ namespace Meringue.Workspaces.ViewModels
     /// </remarks>
     public partial class WorkspaceWindowViewModel : ObservableObject
     {
+        /// <summary>The minimum workspace-relative size a window can be resized to.</summary>
+        internal const Double MinimumRelativeSize = 0.1;
+
         /// <summary>Gets the minimize command.</summary>
         private readonly RelayCommand minimizeCommand;
 

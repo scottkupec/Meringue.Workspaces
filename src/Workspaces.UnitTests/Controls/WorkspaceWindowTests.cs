@@ -384,7 +384,7 @@ namespace Meringue.Workspaces.Controls.UnitTests
 
             WindowPaneViewModel item = new() { Title = "Item A" };
             item.PreferredWindowId = sourceWindow.Id;
-            _ = manager.AddItem(item);
+            _ = manager.AddPane(item);
 
             sourceWindow.Tabs
                 .ShouldContain(item, "Sanity: item should start in the source window.");

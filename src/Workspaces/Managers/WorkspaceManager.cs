@@ -24,15 +24,11 @@ namespace Meringue.Workspaces.Managers
     // - WorkspaceManager.Subscribers.cs - related to events this class subscribes to
 
     /// <summary>
-    /// Defines the view model for use with <see cref="WorkspaceControl"/>.
+    /// Manages the windows and panes of a workspace, including their geometry, state, and
+    /// the events raised as they change.
     /// </summary>
     public partial class WorkspaceManager : ObservableObject
     {
-        /// <summary>
-        /// The minimum workspace-relative size of a window.
-        /// </summary>
-        private const Double MinimumWindowRelativeSize = 0.1;
-
         /// <summary>
         /// The maximum z-index value before z-index values are renormalized to a dense sequence.
         /// </summary>
@@ -395,8 +391,8 @@ namespace Meringue.Workspaces.Managers
         {
             ArgumentNullException.ThrowIfNull(window);
 
-            width = Math.Clamp(width, MinimumWindowRelativeSize, 1 - window.X);
-            height = Math.Clamp(height, MinimumWindowRelativeSize, 1 - window.Y);
+            width = Math.Clamp(width, WorkspaceWindowViewModel.MinimumRelativeSize, 1 - window.X);
+            height = Math.Clamp(height, WorkspaceWindowViewModel.MinimumRelativeSize, 1 - window.Y);
 
             List<WindowPaneViewModel> items = [.. window.Tabs];
             WindowResizingEventArgs resizingArgs = new(window);
@@ -594,7 +590,7 @@ namespace Meringue.Workspaces.Managers
         /// The window's tabs are never moved; the window simply transitions from floating to
         /// attached within the current instance. The OS host's pixel size is converted to
         /// workspace-relative coordinates (clamped to
-        /// <see cref="MinimumWindowRelativeSize"/>) when the canvas size is known; otherwise the
+        /// <see cref="WorkspaceWindowViewModel.MinimumRelativeSize"/>) when the canvas size is known; otherwise the
         /// window's current relative size is preserved.
         /// </remarks>
         /// <param name="window">The floating <see cref="WorkspaceWindowViewModel"/> to attach.</param>
@@ -621,8 +617,8 @@ namespace Meringue.Workspaces.Managers
 
             if (canPreserveSize)
             {
-                window.Width = Math.Clamp(floatingSize.Width / canvasSize.Width, MinimumWindowRelativeSize, 1.0);
-                window.Height = Math.Clamp(floatingSize.Height / canvasSize.Height, MinimumWindowRelativeSize, 1.0);
+                window.Width = Math.Clamp(floatingSize.Width / canvasSize.Width, WorkspaceWindowViewModel.MinimumRelativeSize, 1.0);
+                window.Height = Math.Clamp(floatingSize.Height / canvasSize.Height, WorkspaceWindowViewModel.MinimumRelativeSize, 1.0);
             }
 
             // Keep the window fully inside the workspace.
@@ -669,7 +665,7 @@ namespace Meringue.Workspaces.Managers
             {
                 _ = this.RemovePane(item);
                 item.PreferredWindowId = targetWindow.Id;
-                _ = this.AddItem(item);
+                _ = this.AddPane(item);
             }
 
             if (activeItem is not null)

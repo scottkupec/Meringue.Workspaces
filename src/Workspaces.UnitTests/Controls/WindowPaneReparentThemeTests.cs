@@ -36,7 +36,7 @@ namespace Meringue.Workspaces.Controls.UnitTests
             TextBox textBox = new() { Text = "hello", };
             WindowPaneViewModel item = new() { Id = "t1", Title = "Tab 1", Context = textBox, };
 
-            testVariables.Manager.AddItem(item);
+            testVariables.Manager.AddPane(item);
 
             testVariables.MainWindow.Content = new WorkspaceControl
             {
@@ -92,7 +92,7 @@ namespace Meringue.Workspaces.Controls.UnitTests
             TextBox textBox = new() { Text = "hello", };
             WindowPaneViewModel item = new() { Id = "t1", Title = "Tab 1", Context = textBox, };
 
-            testVariables.Manager.AddItem(item);
+            testVariables.Manager.AddPane(item);
 
             testVariables.MainWindow.Content = new WorkspaceControl
             {

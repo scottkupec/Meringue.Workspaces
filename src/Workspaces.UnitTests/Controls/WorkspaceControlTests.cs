@@ -31,7 +31,7 @@ namespace Meringue.Workspaces.Controls.UnitTests
             WorkspaceManager controlManager = WorkspaceControlTests.MakeRoot();
             WorkspaceControl control = new() { DataContext = controlManager };
 
-            controlManager.AddItem(item);
+            controlManager.AddPane(item);
 
             control.ApplyTemplate();
 

@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Meringue.Workspaces.Controls;
 using Meringue.Workspaces.Events;
 using Meringue.Workspaces.Services;
 using Meringue.Workspaces.ViewModels;
@@ -12,7 +11,8 @@ using Meringue.Workspaces.ViewModels;
 namespace Meringue.Workspaces.Managers
 {
     /// <summary>
-    /// Defines the view model for use with <see cref="WorkspaceControl"/>.
+    /// Manages the windows and panes of a workspace, including their geometry, state, and
+    /// the events raised as they change.
     /// </summary>
     public partial class WorkspaceManager : ObservableObject
     {

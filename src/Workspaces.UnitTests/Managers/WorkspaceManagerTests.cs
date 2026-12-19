@@ -64,7 +64,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
-        public void AddItem_ShouldInsertItemUsingPreferredPanelId()
+        public void AddPane_ShouldInsertPaneUsingPreferredWindowId()
         {
             WindowPaneViewModel item = new() { Title = "Preferred Tab" };
             WorkspaceWindowViewModel preferredWindow = new() { Id = "anywindow" };
@@ -72,10 +72,10 @@ namespace Meringue.Workspaces.Managers.UnitTests
             _ = manager.AddWindow(preferredWindow);
             item.PreferredWindowId = preferredWindow.Id;
 
-            Boolean result = manager.AddItem(item);
+            Boolean result = manager.AddPane(item);
 
             result
-                .ShouldBeTrue($"{nameof(WorkspaceManager.AddItem)} should succeed when preferred window ID is set.");
+                .ShouldBeTrue($"{nameof(WorkspaceManager.AddPane)} should succeed when preferred window ID is set.");
 
             item.Window
                 .ShouldBe(preferredWindow, $"Item should be inserted into preferred {nameof(WorkspaceWindowViewModel)}.");
@@ -85,15 +85,15 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
-        public void AddItem_ShouldInsertItembWhenNoPreferredPanelId()
+        public void AddPane_ShouldInsertPaneWhenNoPreferredWindowId()
         {
             WindowPaneViewModel item = new() { Title = "Tab Without Preference" };
             WorkspaceManager manager = new();
 
-            Boolean result = manager.AddItem(item);
+            Boolean result = manager.AddPane(item);
 
             result
-                .ShouldBeTrue($"{nameof(WorkspaceManager.AddItem)} should succeed when no preferred window ID is set.");
+                .ShouldBeTrue($"{nameof(WorkspaceManager.AddPane)} should succeed when no preferred window ID is set.");
 
             item.Window
                 .ShouldNotBeNull($"Item should be inserted into a {nameof(WorkspaceWindowViewModel)}.");
@@ -103,16 +103,16 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
-        public void AddItem_ShouldInsertItembWhenPreferredPanelIsNotPresent()
+        public void AddPane_ShouldInsertPaneWhenPreferredWindowIsNotPresent()
         {
             WindowPaneViewModel item = new() { Title = "Tab With Missing Preference" };
             WorkspaceManager manager = new();
             item.PreferredWindowId = "not-present-window";
 
-            Boolean result = manager.AddItem(item);
+            Boolean result = manager.AddPane(item);
 
             result
-                .ShouldBeTrue($"{nameof(WorkspaceManager.AddItem)} should succeed when the preferred window is not present.");
+                .ShouldBeTrue($"{nameof(WorkspaceManager.AddPane)} should succeed when the preferred window is not present.");
 
             item.Window
                 .ShouldNotBeNull($"Item should be inserted into a {nameof(WorkspaceWindowViewModel)}.");
@@ -122,7 +122,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
-        public void AddItem_ShouldCreateWindowWhenNoWindowsExist()
+        public void AddPane_ShouldCreateWindowWhenNoWindowsExist()
         {
             WindowPaneViewModel item = new() { Title = "Fallback Tab Item" };
             WorkspaceManager manager = new();
@@ -130,10 +130,10 @@ namespace Meringue.Workspaces.Managers.UnitTests
             manager.Windows.Count
                 .ShouldBe(0, $"Sanity: Initial workspace should not contain any {nameof(WorkspaceWindowViewModel)}.");
 
-            Boolean result = manager.AddItem(item);
+            Boolean result = manager.AddPane(item);
 
             result
-                .ShouldBeTrue($"{nameof(WorkspaceManager.AddItem)} should succeed even when no windows exist.");
+                .ShouldBeTrue($"{nameof(WorkspaceManager.AddPane)} should succeed even when no windows exist.");
 
             WorkspaceWindowViewModel? insertedWindow = item.Window;
 
@@ -155,7 +155,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             };
 
             WorkspaceManager manager = new();
-            manager.AddItem(item);
+            manager.AddPane(item);
 
             item.Window
                 .ShouldNotBeNull("Item should be in a window before CloseCommand is executed.");
@@ -171,7 +171,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
         {
             WindowPaneViewModel item = new() { Title = "Closeable" };
             WorkspaceManager manager = new();
-            manager.AddItem(item);
+            manager.AddPane(item);
 
             Boolean closedRaised = false;
             manager.PaneClosing += (_, e) => e.Cancel = true;
@@ -188,7 +188,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
         {
             WindowPaneViewModel item = new() { Title = "Item" };
             WorkspaceManager manager = new();
-            _ = manager.AddItem(item);
+            _ = manager.AddPane(item);
 
             manager.WindowActivating += (_, e) => e.Cancel = true;
 
@@ -203,7 +203,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             WindowPaneViewModel itemInWorkspace = new() { Title = "In" };
             WindowPaneViewModel itemOutside = new() { Title = "Out" };
             WorkspaceManager manager = new();
-            _ = manager.AddItem(itemInWorkspace);
+            _ = manager.AddPane(itemInWorkspace);
 
             Boolean activatingRaised = false;
             manager.WindowActivating += (_, _) => activatingRaised = true;
@@ -223,7 +223,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             WorkspaceManager manager = new();
             _ = manager.AddWindow(window);
-            _ = manager.AddItem(item);
+            _ = manager.AddPane(item);
 
             WindowActivatingEventArgs? activatingArgs = null;
             WindowActivatedEventArgs? activatedArgs = null;
@@ -248,7 +248,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
         {
             WindowPaneViewModel item = new() { Title = "Item" };
             WorkspaceManager manager = new();
-            _ = manager.AddItem(item);
+            _ = manager.AddPane(item);
 
             Int32 activatingCount = 0;
             Int32 activatedCount = 0;
@@ -277,8 +277,8 @@ namespace Meringue.Workspaces.Managers.UnitTests
             WorkspaceManager manager = new();
             _ = manager.AddWindow(sourceWindow);
             _ = manager.AddWindow(targetWindow);
-            _ = manager.AddItem(item1);
-            _ = manager.AddItem(item2);
+            _ = manager.AddPane(item1);
+            _ = manager.AddPane(item2);
 
             item1.RequestMove(targetWindow, 0);
 
@@ -300,8 +300,8 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             WorkspaceManager manager = new();
             _ = manager.AddWindow(window);
-            _ = manager.AddItem(item1);
-            _ = manager.AddItem(item2);
+            _ = manager.AddPane(item1);
+            _ = manager.AddPane(item2);
 
             item2.RequestMove(window, 0);
 
@@ -323,8 +323,8 @@ namespace Meringue.Workspaces.Managers.UnitTests
             WorkspaceManager manager = new();
             _ = manager.AddWindow(sourceWindow);
             _ = manager.AddWindow(targetWindow);
-            _ = manager.AddItem(item1);
-            _ = manager.AddItem(item2);
+            _ = manager.AddPane(item1);
+            _ = manager.AddPane(item2);
 
             item1.RequestMove(targetWindow, 0);
             item2.RequestMove(targetWindow, 1);
@@ -342,7 +342,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
         {
             WindowPaneViewModel item = new() { Title = "Removable Item" };
             WorkspaceManager manager = new();
-            _ = manager.AddItem(item);
+            _ = manager.AddPane(item);
 
             manager.Windows.Count
                 .ShouldBe(1, "Sanity: Adding an item should create a single window.");
@@ -365,8 +365,8 @@ namespace Meringue.Workspaces.Managers.UnitTests
             WindowPaneViewModel item = new() { Title = "Removable Item" };
             WindowPaneViewModel stayingTab = new() { Title = "Staying Item" };
             WorkspaceManager manager = new();
-            _ = manager.AddItem(item);
-            _ = manager.AddItem(stayingTab);
+            _ = manager.AddPane(item);
+            _ = manager.AddPane(stayingTab);
 
             Boolean result = manager.RemovePane(item);
 
@@ -480,7 +480,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             };
 
             WorkspaceManager manager = new();
-            _ = manager.AddItem(item);
+            _ = manager.AddPane(item);
 
             WindowPaneViewModel? found = manager.FindPane("findme");
 
@@ -693,7 +693,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             };
 
             WindowPaneViewModel item = new() { Id = "item", Title = "Item" };
-            _ = manager.AddItem(item);
+            _ = manager.AddPane(item);
 
             manager.FloatItem(item, null, null);
             Dispatcher.UIThread.RunJobs();
@@ -718,7 +718,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             };
 
             WindowPaneViewModel item = new() { Id = "item", Title = "Item" };
-            _ = manager.AddItem(item);
+            _ = manager.AddPane(item);
 
             manager.FloatItem(item, null, null);
             Dispatcher.UIThread.RunJobs();
@@ -746,7 +746,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             };
 
             WindowPaneViewModel item = new() { Id = "item", Title = "Item", DisableClose = true };
-            _ = manager.AddItem(item);
+            _ = manager.AddPane(item);
 
             manager.FloatItem(item, null, null);
             Dispatcher.UIThread.RunJobs();
@@ -774,7 +774,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             };
 
             WindowPaneViewModel item = new() { Id = "item", Title = "Item" };
-            _ = manager.AddItem(item);
+            _ = manager.AddPane(item);
 
             manager.FloatItem(item, null, null);
             Dispatcher.UIThread.RunJobs();
@@ -804,8 +804,8 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             WindowPaneViewModel firstItem = new() { Id = "first", Title = "First" };
             WindowPaneViewModel secondItem = new() { Id = "second", Title = "Second" };
-            _ = manager.AddItem(firstItem);
-            _ = manager.AddItem(secondItem);
+            _ = manager.AddPane(firstItem);
+            _ = manager.AddPane(secondItem);
 
             WorkspaceWindowViewModel? sourceWindow = firstItem.Window;
             sourceWindow.ShouldNotBeNull("Sanity: the items should be in a window.");
@@ -872,7 +872,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             };
 
             WindowPaneViewModel item = new() { Id = "item", Title = "Item" };
-            _ = manager.AddItem(item);
+            _ = manager.AddPane(item);
 
             manager.FloatItem(item, null, null);
             Dispatcher.UIThread.RunJobs();
@@ -943,8 +943,8 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             WindowPaneViewModel firstItem = new() { Id = "first", Title = "First" };
             WindowPaneViewModel secondItem = new() { Id = "second", Title = "Second" };
-            _ = manager.AddItem(firstItem);
-            _ = manager.AddItem(secondItem);
+            _ = manager.AddPane(firstItem);
+            _ = manager.AddPane(secondItem);
 
             WorkspaceWindowViewModel? sourceWindow = firstItem.Window;
             sourceWindow.ShouldNotBeNull("Sanity: the items should be in a window.");
@@ -1016,7 +1016,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             };
 
             WindowPaneViewModel item = new() { Id = "item", Title = "Item" };
-            _ = manager.AddItem(item);
+            _ = manager.AddPane(item);
 
             manager.FloatItem(item, null, null);
             Dispatcher.UIThread.RunJobs();
@@ -1046,9 +1046,9 @@ namespace Meringue.Workspaces.Managers.UnitTests
             WindowPaneViewModel firstItem = new() { Id = "first", Title = "First" };
             WindowPaneViewModel secondItem = new() { Id = "second", Title = "Second" };
             WindowPaneViewModel thirdItem = new() { Id = "third", Title = "Third" };
-            _ = manager.AddItem(firstItem);
-            _ = manager.AddItem(secondItem);
-            _ = manager.AddItem(thirdItem);
+            _ = manager.AddPane(firstItem);
+            _ = manager.AddPane(secondItem);
+            _ = manager.AddPane(thirdItem);
 
             WorkspaceWindowViewModel? sourceWindow = firstItem.Window;
             sourceWindow.ShouldNotBeNull("Sanity: the items should be in a window.");
@@ -1084,9 +1084,9 @@ namespace Meringue.Workspaces.Managers.UnitTests
             WindowPaneViewModel firstItem = new() { Id = "first", Title = "First" };
             WindowPaneViewModel secondItem = new() { Id = "second", Title = "Second" };
             WindowPaneViewModel thirdItem = new() { Id = "third", Title = "Third" };
-            _ = manager.AddItem(firstItem);
-            _ = manager.AddItem(secondItem);
-            _ = manager.AddItem(thirdItem);
+            _ = manager.AddPane(firstItem);
+            _ = manager.AddPane(secondItem);
+            _ = manager.AddPane(thirdItem);
 
             WorkspaceWindowViewModel? allItemsWindow = firstItem.Window;
             allItemsWindow.ShouldNotBeNull("Sanity: the items should be in a window.");
@@ -1164,7 +1164,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             };
 
             WindowPaneViewModel item = new() { Id = "item", Title = "Item" };
-            _ = manager.AddItem(item);
+            _ = manager.AddPane(item);
 
             WorkspaceWindowViewModel? window = item.Window;
             window.ShouldNotBeNull("Sanity: the item should be in a window.");
@@ -1181,7 +1181,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
         {
             WindowPaneViewModel item = new() { Id = "item1", Title = "Item 1" };
             WorkspaceManager manager = new();
-            _ = manager.AddItem(item);
+            _ = manager.AddPane(item);
 
             Boolean result = manager.RemovePane(item.Id);
 
