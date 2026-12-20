@@ -20,12 +20,12 @@ namespace Meringue.Workspaces.Services.UnitTests
 
             IWindow window = manager.CreateWindow();
             manager.Windows
-                .ShouldContain(window, "Window should be registered before closing");
+                .ShouldContain(window, $"{nameof(manager.Windows)} should contain the window before closing");
 
             window.Close();
 
             manager.Windows
-                .ShouldNotContain(window, "Closed window should be unregistered");
+                .ShouldNotContain(window, $"{nameof(manager.Windows)} should not contain the closed window");
         }
 
         [AvaloniaFact]
@@ -35,26 +35,25 @@ namespace Meringue.Workspaces.Services.UnitTests
 
             IWindow window = manager.CreateWindow();
             manager.Windows
-                .ShouldContain(window, "Window should be registered before closing");
+                .ShouldContain(window, $"{nameof(manager.Windows)} should contain the window before closing");
 
             window.Close();
 
             manager.Windows
-                .ShouldNotContain(window, "Closed window should be unregistered even when Closed is raised with a non-self sender");
+                .ShouldNotContain(window, $"{nameof(manager.Windows)} should not contain the closed window even when {nameof(window.Closed)} is raised with a non-self sender");
         }
 
         [Fact]
         public void CreateWindow_ShouldRegisterChildWindow()
         {
             WindowManager manager = new(new TestWindowFactory());
-
             IWindow window = manager.CreateWindow();
 
             manager.Windows
                 .ShouldContain(window, $"{nameof(WindowManager.CreateWindow)} should register the new window");
 
             window.IsVisible
-                .ShouldBeFalse("Newly created window should not be visible until shown");
+                .ShouldBeFalse($"Newly created window should not have {nameof(window.IsVisible)} set until shown");
         }
 
         [Fact]
@@ -71,10 +70,8 @@ namespace Meringue.Workspaces.Services.UnitTests
         public void ShowAll_ShouldMakeAllWindowsVisible()
         {
             WindowManager manager = new(new TestWindowFactory());
-
             IWindow window1 = manager.CreateWindow();
             IWindow window2 = manager.CreateWindow();
-
             manager.ShowAll();
 
             window1.IsVisible

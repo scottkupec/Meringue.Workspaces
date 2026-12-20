@@ -29,7 +29,7 @@ namespace Meringue.Workspaces.Controls
         {
             // Use Single selection mode (not the TabControl default of AlwaysSelected) so that
             // clearing the selection (SelectedIndex = -1) is honored. This allows the window to
-            // release the selected item's content visual while minimized, letting the hover
+            // release the selected tab's content visual while minimized, letting the hover
             // preview host it without a visual double-parenting conflict.
             this.SelectionMode = SelectionMode.Single;
 
@@ -137,14 +137,14 @@ namespace Meringue.Workspaces.Controls
         /// This method packages the tab into a <see cref="DataTransfer"/> and begins the drag operation
         /// using Avalonia's <see cref="DragDrop.DoDragDropAsync"/> API.
         /// </summary>
-        /// <param name="item">The tab view model being dragged.</param>
+        /// <param name="pane">The tab view model being dragged.</param>
         /// <param name="eventArgs">The pointer event that triggered the drag, used to anchor the drag context.</param>
         /// <returns><c>true</c> on success; otherwise, <c>false</c>.</returns>
-        private static async Task<Boolean> TryStartDragAsync(WindowPaneViewModel item, PointerPressedEventArgs eventArgs)
+        private static async Task<Boolean> TryStartDragAsync(WindowPaneViewModel pane, PointerPressedEventArgs eventArgs)
         {
             // Create the application specific DataTransferItem.
             DataTransferItem itemData = new();
-            itemData.Set(WindowPaneViewModel.WindowPaneDragFormat, item);
+            itemData.Set(WindowPaneViewModel.WindowPaneDragFormat, pane);
 
             // Build the drag payload and attach application data.
 #pragma warning disable CA2000 // Avalonia disposes the DataTransfer. See remarks on https://github.com/AvaloniaUI/Avalonia/blob/main/src/Avalonia.Base/Input/IDataTransfer.cs

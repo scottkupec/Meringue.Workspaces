@@ -17,37 +17,26 @@ namespace Meringue.Workspaces.Managers
     public partial class WorkspaceManager : ObservableObject
     {
         /// <summary>
-        /// Handles a request from a <see cref="WindowPaneViewModel"/> to be floated in the UI.
-        /// </summary>
-        /// <param name="sender">The <see cref="Object"/> that requested to be floated.</param>
-        /// <param name="eventArgs">The event arguments containing additional information about the float request.</param>
-        private void HandlePaneFloatRequested(Object? sender, PaneFloatRequestedEventArgs eventArgs)
-        {
-            this.OnPaneFloatRequested(eventArgs);
-            this.FloatPane(eventArgs.Pane, eventArgs.ScreenLocation, eventArgs.WindowSize);
-        }
-
-        /// <summary>
         /// Handles a request from a <see cref="WindowPaneViewModel"/> to be activated in the UI.
         /// </summary>
         /// <param name="sender">The <see cref="Object"/> that requested to be activated.</param>
         /// <param name="eventArgs">The event arguments containing additional information about the activate request.</param>
         private void HandlePaneActivateRequested(Object? sender, PaneActivateRequestedEventArgs eventArgs)
         {
-            WindowPaneViewModel item = eventArgs.Pane;
+            WindowPaneViewModel pane = eventArgs.Pane;
 
-            if (item.Window is not null)
+            if (pane.Window is not null)
             {
                 // A pane can request activation from both a pointer press and the focus change
                 // that follows it, so re-activating the already-active window is a no-op.
-                if (!ReferenceEquals(this.ActiveWindow, item.Window))
+                if (!ReferenceEquals(this.ActiveWindow, pane.Window))
                 {
-                    _ = this.ActivateWindow(item.Window);
+                    _ = this.ActivateWindow(pane.Window);
                 }
             }
             else
             {
-                System.Diagnostics.Debug.Assert(item.Window is not null, "Can't activate an item that isn't present");
+                System.Diagnostics.Debug.Assert(pane.Window is not null, "Can't activate an pane that isn't present");
             }
         }
 
@@ -58,22 +47,34 @@ namespace Meringue.Workspaces.Managers
         /// <param name="eventArgs">The event arguments containing additional information about the close request.</param>
         private void HandlePaneCloseRequested(Object? sender, PaneCloseRequestedEventArgs eventArgs)
         {
-            WindowPaneViewModel item = eventArgs.Pane;
-            PaneClosingEventArgs closingEventArgs = new(item);
+            WindowPaneViewModel pane = eventArgs.Pane;
+            PaneClosingEventArgs closingEventArgs = new(pane);
             this.OnPaneClosing(closingEventArgs);
 
             if (!closingEventArgs.Cancel)
             {
-                WorkspaceWindowViewModel? window = item.Window;
-                System.Diagnostics.Debug.Assert(window is not null, "Couldn't find item being closed.");
+                WorkspaceWindowViewModel? window = pane.Window;
+                System.Diagnostics.Debug.Assert(window is not null, "Couldn't find pane being closed.");
 
                 if (window is not null)
                 {
-                    _ = window.RemoveTab(item);
+                    _ = window.RemoveTab(pane);
                 }
 
-                this.OnPaneClosed(new PaneClosedEventArgs(item));
+                this.OnPaneClosed(new PaneClosedEventArgs(pane));
             }
+        }
+
+        /// <summary>
+        /// Handles a request from a <see cref="WindowPaneViewModel"/> to be floated in the UI by
+        /// raising the <see cref="PaneFloatRequested"/> event and floating the pane.
+        /// </summary>
+        /// <param name="sender">The <see cref="Object"/> that requested to be floated.</param>
+        /// <param name="eventArgs">The event arguments containing additional information about the float request.</param>
+        private void HandlePaneFloatRequested(Object? sender, PaneFloatRequestedEventArgs eventArgs)
+        {
+            this.PaneFloatRequested?.Invoke(this, eventArgs);
+            this.FloatPane(eventArgs.Pane, eventArgs.ScreenLocation, eventArgs.WindowSize);
         }
 
         /// <summary>
@@ -83,8 +84,8 @@ namespace Meringue.Workspaces.Managers
         /// <param name="eventArgs">The event arguments containing additional information about the maximize request.</param>
         private void HandlePaneMaximizeRequested(Object? sender, PaneMaximizeRequestedEventArgs eventArgs)
         {
-            WindowPaneViewModel item = eventArgs.Pane;
-            WorkspaceWindowViewModel? window = item.Window;
+            WindowPaneViewModel pane = eventArgs.Pane;
+            WorkspaceWindowViewModel? window = pane.Window;
 
             if (window is not null)
             {
@@ -92,7 +93,7 @@ namespace Meringue.Workspaces.Managers
             }
             else
             {
-                System.Diagnostics.Debug.Assert(window is not null, "Couldn't find window containing item being maximized.");
+                System.Diagnostics.Debug.Assert(window is not null, "Couldn't find window containing pane being maximized.");
             }
         }
 
@@ -103,23 +104,23 @@ namespace Meringue.Workspaces.Managers
         /// <param name="eventArgs">The event arguments containing additional information about the move request.</param>
         private void HandlePaneMoveRequested(Object? sender, PaneMoveRequestedEventArgs eventArgs)
         {
-            WindowPaneViewModel item = eventArgs.Pane;
+            WindowPaneViewModel pane = eventArgs.Pane;
             WorkspaceWindowViewModel targetWindow = eventArgs.ToWindow;
-            WorkspaceWindowViewModel? sourceWindow = item.Window;
+            WorkspaceWindowViewModel? sourceWindow = pane.Window;
             Int32? insertionIndex = eventArgs.InsertionIndex;
 
-            ArgumentNullException.ThrowIfNull(item);
+            ArgumentNullException.ThrowIfNull(pane);
             ArgumentNullException.ThrowIfNull(targetWindow);
 
-            PaneMovingEventArgs movingEventArgs = new(item, sourceWindow, targetWindow, insertionIndex);
+            PaneMovingEventArgs movingEventArgs = new(pane, sourceWindow, targetWindow, insertionIndex);
 
             if (!movingEventArgs.Cancel)
             {
-                Boolean result = WorkspaceManager.MoveTab(item, targetWindow, insertionIndex);
+                Boolean result = WorkspaceManager.MoveTab(pane, targetWindow, insertionIndex);
 
                 if (result)
                 {
-                    this.OnPaneMoved(new PaneMovedEventArgs(item, sourceWindow, targetWindow, insertionIndex));
+                    this.OnPaneMoved(new PaneMovedEventArgs(pane, sourceWindow, targetWindow, insertionIndex));
                 }
             }
         }
@@ -136,14 +137,15 @@ namespace Meringue.Workspaces.Managers
 
         /// <summary>
         /// Handles a request to attach a window back to the primary workspace by raising
-        /// the <see cref="WindowAttachRequested"/> event so an owning
-        /// <see cref="WorkspaceManager"/> can perform the transfer.
+        /// the <see cref="WindowAttachRequested"/> event and attaching the window.
         /// </summary>
         /// <param name="sender">The sender of the event.</param>
         /// <param name="eventArgs">The <see cref="WindowAttachRequestedEventArgs"/> for the event.</param>
         private void HandleWindowAttachRequested(Object? sender, WindowAttachRequestedEventArgs eventArgs)
         {
-            this.OnWindowAttachRequested(eventArgs);
+            ArgumentNullException.ThrowIfNull(eventArgs);
+            this.WindowAttachRequested?.Invoke(this, eventArgs);
+            this.AttachWindow(eventArgs.Window);
         }
 
         /// <summary>
@@ -183,7 +185,8 @@ namespace Meringue.Workspaces.Managers
         /// <param name="eventArgs">The <see cref="WindowMoveRequestedEventArgs"/> for the event.</param>
         private void HandleWindowMoveRequested(Object? sender, WindowMoveRequestedEventArgs eventArgs)
         {
-            this.OnWindowMoveRequested(eventArgs);
+            ArgumentNullException.ThrowIfNull(eventArgs);
+            this.WindowMoveRequested?.Invoke(this, eventArgs);
         }
 
         /// <summary>
@@ -193,7 +196,8 @@ namespace Meringue.Workspaces.Managers
         /// <param name="eventArgs">The <see cref="WindowResizeRequestedEventArgs"/> for the event.</param>
         private void HandleWindowResizeRequested(Object? sender, WindowResizeRequestedEventArgs eventArgs)
         {
-            this.OnWindowResizeRequested(eventArgs);
+            ArgumentNullException.ThrowIfNull(eventArgs);
+            this.WindowResizeRequested?.Invoke(this, eventArgs);
         }
 
         /// <summary>
@@ -208,26 +212,51 @@ namespace Meringue.Workspaces.Managers
 
         /// <summary>
         /// Handles a request to stack a window's tabs onto another window by raising the
-        /// <see cref="WindowStackRequested"/> event so an owning
-        /// <see cref="WorkspaceManager"/> can perform the merge.
+        /// <see cref="WindowStackRequested"/> event and performing the merge.
         /// </summary>
         /// <param name="sender">The sender of the event.</param>
         /// <param name="eventArgs">The <see cref="WindowStackRequestedEventArgs"/> for the event.</param>
         private void HandleWindowStackRequested(Object? sender, WindowStackRequestedEventArgs eventArgs)
         {
-            this.OnWindowStackRequested(eventArgs);
+            ArgumentNullException.ThrowIfNull(eventArgs);
+            this.WindowStackRequested?.Invoke(this, eventArgs);
+
+            WorkspaceWindowViewModel sourceWindow = eventArgs.Window;
+
+            if (sourceWindow.Tabs.Count == 0 || this.FindWindow(eventArgs.TargetWindowId) is not { } targetWindow || ReferenceEquals(targetWindow, sourceWindow))
+            {
+                return;
+            }
+
+            this.StackWindow(sourceWindow, targetWindow);
         }
 
         /// <summary>
         /// Handles a request to unstack a window's selected tab by raising the
-        /// <see cref="WindowUnstackRequested"/> event so an owning
-        /// <see cref="WorkspaceManager"/> can create the new window.
+        /// <see cref="WindowUnstackRequested"/> event and creating the new window.
         /// </summary>
         /// <param name="sender">The sender of the event.</param>
         /// <param name="eventArgs">The <see cref="WindowUnstackRequestedEventArgs"/> for the event.</param>
         private void HandleWindowUnstackRequested(Object? sender, WindowUnstackRequestedEventArgs eventArgs)
         {
-            this.OnWindowUnstackRequested(eventArgs);
+            ArgumentNullException.ThrowIfNull(eventArgs);
+            this.WindowUnstackRequested?.Invoke(this, eventArgs);
+
+            if (eventArgs.Window.Selected is not { } pane)
+            {
+                return;
+            }
+
+            if (eventArgs.Window.IsFloating)
+            {
+                // Unstack moves only the selected tab, matching the attached behavior, rather
+                // than floating the whole window.
+                this.FloatSinglePane(pane, eventArgs.ScreenLocation, eventArgs.WindowSize);
+            }
+            else
+            {
+                _ = this.UnstackPane(eventArgs.Window, pane);
+            }
         }
 
         /// <summary>
@@ -263,21 +292,6 @@ namespace Meringue.Workspaces.Managers
             window.StackRequested += this.HandleWindowStackRequested;
         }
 
-        /// <summary>Unhooks windows that are removed from the <see cref="Windows"/> collection.</summary>
-        /// <param name="sender">The sender of the event.</param>
-        /// <param name="eventArgs">The <see cref="NotifyCollectionChangedEventArgs"/> for the event.</param>
-        private void OnWindowsChanged(Object? sender, NotifyCollectionChangedEventArgs eventArgs)
-        {
-            if (eventArgs.OldItems is not null)
-            {
-                foreach (WorkspaceWindowViewModel window in eventArgs.OldItems.OfType<WorkspaceWindowViewModel>())
-                {
-                    _ = this.restoredBounds.Remove(window);
-                    this.UnhookWindow(window);
-                }
-            }
-        }
-
         /// <summary>
         /// Handles <see cref="WorkspaceWindowViewModel.IsPreviewing"/> changes on floating windows so
         /// the OS host is shown while a minimized window is previewed and hidden again when the
@@ -296,6 +310,21 @@ namespace Meringue.Workspaces.Managers
             if (window.IsFloating)
             {
                 this.UpdateFloatingWindowVisibility(window);
+            }
+        }
+
+        /// <summary>Unhooks windows that are removed from the <see cref="Windows"/> collection.</summary>
+        /// <param name="sender">The sender of the event.</param>
+        /// <param name="eventArgs">The <see cref="NotifyCollectionChangedEventArgs"/> for the event.</param>
+        private void OnWindowsChanged(Object? sender, NotifyCollectionChangedEventArgs eventArgs)
+        {
+            if (eventArgs.OldItems is not null)
+            {
+                foreach (WorkspaceWindowViewModel window in eventArgs.OldItems.OfType<WorkspaceWindowViewModel>())
+                {
+                    _ = this.restoredBounds.Remove(window);
+                    this.UnhookWindow(window);
+                }
             }
         }
 

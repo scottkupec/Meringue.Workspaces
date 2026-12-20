@@ -11,7 +11,7 @@ namespace Meringue.Workspaces
     {
         /// <summary>Creates a pane with the specified context and optional id and title.</summary>
         /// <param name="context">The context (display content) for the pane.</param>
-        /// <param name="id">The id of the item.</param>
+        /// <param name="id">The id of the pane.</param>
         /// <param name="title">Optional title.</param>
         /// <returns>A new <see cref="WindowPaneViewModel"/> instance.</returns>
         public static WindowPaneViewModel Pane(Object? context, String? id = null, String? title = null)

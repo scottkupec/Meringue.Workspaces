@@ -14,53 +14,45 @@ namespace Meringue.Workspaces.Managers.UnitTests
     public class WorkspaceManagerWindowTests
     {
         [Fact]
-        public void AddWindow_AddsToWindowsAndRaisesCreated()
+        public void ActivateWindow_DoesNotRenormalizeBelowThreshold()
         {
             WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = new();
-            WindowCreatedEventArgs? created = null;
-            manager.WindowCreated += (s, e) => created = e;
+            WorkspaceWindowViewModel window1 = new() { ZIndex = 5 };
+            WorkspaceWindowViewModel window2 = new() { ZIndex = 9 };
+            manager.AddWindow(window1);
+            manager.AddWindow(window2);
 
-            manager.AddWindow(window);
+            manager.ActivateWindow(window1);
+            window1.ZIndex
+                .ShouldBe(10, $"{nameof(window1.ZIndex)} should be max+1 without renormalization below the threshold.");
 
-            manager.Windows.ShouldContain(window, "Windows should contain the added window.");
-            created.ShouldNotBeNull("WindowCreated should be raised.");
-            created.Window.ShouldBe(window, "WindowCreated.Window should be the added window.");
+            window2.ZIndex
+                .ShouldBe(9, $"Other windows should keep their {nameof(window2.ZIndex)} below the threshold.");
         }
 
         [Fact]
-        public void CloseWindow_RemovesAndRaisesEvents()
+        public void ActivateWindow_RenormalizesZIndexWhenThresholdExceeded()
         {
             WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = new();
-            manager.AddWindow(window);
-            manager.ActiveWindow = window;
+            WorkspaceWindowViewModel window1 = new() { ZIndex = 998 };
+            WorkspaceWindowViewModel window2 = new() { ZIndex = 999 };
+            WorkspaceWindowViewModel window3 = new() { ZIndex = 1000 };
+            manager.AddWindow(window1);
+            manager.AddWindow(window2);
+            manager.AddWindow(window3);
 
-            Boolean closingRaised = false;
-            Boolean closedRaised = false;
-            manager.WindowClosing += (s, e) => closingRaised = true;
-            manager.WindowClosed += (s, e) => closedRaised = true;
+            manager.ActivateWindow(window1);
+            manager.ActiveWindow
+                .ShouldBe(window1, $"{nameof(manager.ActiveWindow)} should be the activated window.");
 
-            manager.CloseWindow(window);
+            window1.ZIndex
+                .ShouldBe(2, "Activated window should be at the top of the dense z-order.");
 
-            manager.Windows.ShouldNotContain(window, "Windows should not contain the closed window.");
-            closingRaised.ShouldBeTrue("WindowClosing should be raised.");
-            closedRaised.ShouldBeTrue("WindowClosed should be raised.");
-            manager.ActiveWindow.ShouldBeNull("ActiveWindow should be cleared when the active window closes.");
-        }
+            window2.ZIndex
+                .ShouldBe(0, $"Lowest original {nameof(window2.ZIndex)} should map to 0.");
 
-        [Fact]
-        public void CloseWindow_CancelledDoesNotRemove()
-        {
-            WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = new();
-            manager.AddWindow(window);
-
-            manager.WindowClosing += (s, e) => e.Cancel = true;
-
-            manager.CloseWindow(window);
-
-            manager.Windows.ShouldContain(window, "Windows should still contain the window when closing is cancelled.");
+            window3.ZIndex
+                .ShouldBe(1, $"Middle original {nameof(window3.ZIndex)} should map to 1.");
         }
 
         [Fact]
@@ -79,79 +71,312 @@ namespace Meringue.Workspaces.Managers.UnitTests
             manager.WindowActivated += (s, e) => activatedRaised = true;
 
             manager.ActivateWindow(window2);
+            manager.ActiveWindow
+                .ShouldBe(window2, $"{nameof(manager.ActiveWindow)} should be the activated window.");
 
-            manager.ActiveWindow.ShouldBe(window2, "ActiveWindow should be the activated window.");
-            window2.ZIndex.ShouldBeGreaterThan(window1.ZIndex, "Activated window should have a higher ZIndex.");
-            activatingRaised.ShouldBeTrue("WindowActivating should be raised.");
-            activatedRaised.ShouldBeTrue("WindowActivated should be raised.");
+            window2.ZIndex
+                .ShouldBeGreaterThan(window1.ZIndex, $"Activated window should have a higher {nameof(window2.ZIndex)}.");
+
+            activatingRaised
+                .ShouldBeTrue($"{nameof(manager.WindowActivating)} should be raised.");
+
+            activatedRaised
+                .ShouldBeTrue($"{nameof(manager.WindowActivated)} should be raised.");
         }
 
         [Fact]
-        public void ActivateWindow_RenormalizesZIndexWhenThresholdExceeded()
+        public void AddWindow_AddsToWindowsAndRaisesCreated()
         {
             WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window1 = new() { ZIndex = 998 };
-            WorkspaceWindowViewModel window2 = new() { ZIndex = 999 };
-            WorkspaceWindowViewModel window3 = new() { ZIndex = 1000 };
-            manager.AddWindow(window1);
-            manager.AddWindow(window2);
-            manager.AddWindow(window3);
+            WorkspaceWindowViewModel window = new();
+            WindowCreatedEventArgs? created = null;
+            manager.WindowCreated += (s, e) => created = e;
 
-            manager.ActivateWindow(window1);
+            manager.AddWindow(window);
+            manager.Windows
+                .ShouldContain(window, $"{nameof(manager.Windows)} should contain the added window.");
 
-            manager.ActiveWindow.ShouldBe(window1, "ActiveWindow should be the activated window.");
-            window1.ZIndex.ShouldBe(2, "Activated window should be at the top of the dense z-order.");
-            window2.ZIndex.ShouldBe(0, "Lowest original ZIndex should map to 0.");
-            window3.ZIndex.ShouldBe(1, "Middle original ZIndex should map to 1.");
+            created
+                .ShouldNotBeNull($"{nameof(manager.WindowCreated)} should be raised.");
+
+            created.Window
+                .ShouldBe(window, $"{nameof(manager.WindowCreated)}.{nameof(created.Window)} should be the added window.");
         }
 
         [Fact]
-        public void ActivateWindow_DoesNotRenormalizeBelowThreshold()
+        public void CascadeWindows_CreatesCascadedWindow()
         {
             WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window1 = new() { ZIndex = 5 };
-            WorkspaceWindowViewModel window2 = new() { ZIndex = 9 };
-            manager.AddWindow(window1);
-            manager.AddWindow(window2);
 
-            manager.ActivateWindow(window1);
+            WorkspaceWindowViewModel first = manager.CascadeWindows();
+            WorkspaceWindowViewModel second = manager.CascadeWindows();
+            manager.Windows.Count
+                .ShouldBe(2, $"{nameof(manager.Windows)} should contain both cascaded windows.");
 
-            window1.ZIndex.ShouldBe(10, "ZIndex should be max+1 without renormalization below the threshold.");
-            window2.ZIndex.ShouldBe(9, "Other windows should keep their ZIndex below the threshold.");
+            second.X
+                .ShouldBeGreaterThan(first.X, $"Second window {nameof(second.X)} should be offset from the first.");
+
+            second.Y
+                .ShouldBeGreaterThan(first.Y, $"Second window {nameof(second.Y)} should be offset from the first.");
+
+            second.ZIndex
+                .ShouldBeGreaterThan(first.ZIndex, $"Second window {nameof(second.ZIndex)} should be above the first.");
         }
 
         [Fact]
-        public void MinimizeWindow_SetsStateAndRaisesEvents()
+        public void CloseWindow_CancelledDoesNotRemove()
         {
             WorkspaceManager manager = CreateManager();
             WorkspaceWindowViewModel window = new();
             manager.AddWindow(window);
+            manager.WindowClosing += (s, e) => e.Cancel = true;
 
-            Boolean minimizingRaised = false;
-            Boolean minimizedRaised = false;
-            manager.WindowMinimizing += (s, e) => minimizingRaised = true;
-            manager.WindowMinimized += (s, e) => minimizedRaised = true;
-
-            manager.MinimizeWindow(window);
-
-            window.State.ShouldBe(WindowState.Minimized, "Window state should be Minimized.");
-            minimizingRaised.ShouldBeTrue("WindowMinimizing should be raised.");
-            minimizedRaised.ShouldBeTrue("WindowMinimized should be raised.");
+            manager.CloseWindow(window);
+            manager.Windows
+                .ShouldContain(window, $"{nameof(manager.Windows)} should still contain the window when closing is cancelled.");
         }
 
         [Fact]
-        public void MinimizeWindow_AlreadyMinimizedIsNoOp()
+        public void CloseWindow_PaneCancelAbortsWindowOperation()
         {
             WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = new() { State = WindowState.Minimized };
+            WorkspaceWindowViewModel window = manager.CascadeWindows();
+            WindowPaneViewModel pane1 = CreatePane("1");
+            WindowPaneViewModel pane2 = CreatePane("2");
+            window.AddTab(pane1);
+            window.AddTab(pane2);
+
+            manager.PaneClosing += (s, e) =>
+            {
+                if (e.Pane == pane2)
+                {
+                    e.Cancel = true;
+                }
+            };
+
+            Boolean closedRaised = false;
+            manager.WindowClosed += (s, e) => closedRaised = true;
+
+            Boolean result = manager.CloseWindow(window);
+            result
+                .ShouldBeFalse($"{nameof(manager.CloseWindow)} should return false when a pane cancels.");
+
+            manager.Windows
+                .ShouldContain(window, $"The window should remain in the {nameof(manager.Windows)} when a pane cancels close.");
+
+            closedRaised
+                .ShouldBeFalse($"{nameof(manager.WindowClosed)} should not be raised when a pane cancels close.");
+        }
+
+        [Fact]
+        public void CloseWindow_RaisesPaneEventsForEachTab()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window = manager.CascadeWindows();
+            WindowPaneViewModel pane1 = CreatePane("1");
+            WindowPaneViewModel pane2 = CreatePane("2");
+            window.AddTab(pane1);
+            window.AddTab(pane2);
+
+            List<WindowPaneViewModel> closing = [];
+            List<WindowPaneViewModel> closed = [];
+            manager.PaneClosing += (s, e) => closing.Add(e.Pane);
+            manager.PaneClosed += (s, e) => closed.Add(e.Pane);
+
+            manager.CloseWindow(window);
+            closing.Count
+                .ShouldBe(2, $"{nameof(manager.PaneClosing)} should be raised once per tab.");
+
+            closing
+                .ShouldContain(pane1, $"{nameof(manager.PaneClosing)} should be raised for the first tab.");
+
+            closing
+                .ShouldContain(pane2, $"{nameof(manager.PaneClosing)} should be raised for the second tab.");
+
+            closed.Count
+                .ShouldBe(2, $"{nameof(manager.PaneClosed)} should be raised once per tab.");
+
+            closed
+                .ShouldContain(pane1, $"{nameof(manager.PaneClosed)} should be raised for the first tab.");
+
+            closed
+                .ShouldContain(pane2, $"{nameof(manager.PaneClosed)} should be raised for the second tab.");
+        }
+
+        [Fact]
+        public void CloseWindow_RemovesAndRaisesEvents()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window = new();
             manager.AddWindow(window);
+            manager.ActiveWindow = window;
 
-            Boolean minimizingRaised = false;
-            manager.WindowMinimizing += (s, e) => minimizingRaised = true;
+            Boolean closingRaised = false;
+            Boolean closedRaised = false;
+            manager.WindowClosing += (s, e) => closingRaised = true;
+            manager.WindowClosed += (s, e) => closedRaised = true;
 
-            manager.MinimizeWindow(window);
+            manager.CloseWindow(window);
+            manager.Windows
+                .ShouldNotContain(window, $"{nameof(manager.Windows)} should not contain the closed window.");
 
-            minimizingRaised.ShouldBeFalse("WindowMinimizing should not be raised when already minimized.");
+            closingRaised
+                .ShouldBeTrue($"{nameof(manager.WindowClosing)} should be raised.");
+
+            closedRaised
+                .ShouldBeTrue($"{nameof(manager.WindowClosed)} should be raised.");
+
+            manager.ActiveWindow
+                .ShouldBeNull($"{nameof(manager.ActiveWindow)} should be cleared when the active window closes.");
+        }
+
+        [Fact]
+        public void FindWindow_ReturnsMatchingWindow()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window = new();
+
+            manager.AddWindow(window);
+            manager.FindWindow(window.Id)
+                .ShouldBe(window, $"{nameof(manager.FindWindow)} should return the matching window.");
+
+            manager.FindWindow("missing")
+                .ShouldBeNull($"{nameof(manager.FindWindow)} should return null when no window matches.");
+        }
+
+        [Fact]
+        public void HideWindow_AlreadyHiddenIsNoOp()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window = manager.CascadeWindows();
+            _ = manager.HideWindow(window);
+
+            Boolean hidingRaised = false;
+            manager.WindowHiding += (s, e) => hidingRaised = true;
+
+            Boolean result = manager.HideWindow(window);
+            result
+                .ShouldBeFalse($"{nameof(manager.HideWindow)} should return false when the window is already hidden.");
+
+            hidingRaised
+                .ShouldBeFalse($"{nameof(manager.WindowHiding)} should not be raised when the window is already hidden.");
+        }
+
+        [Fact]
+        public void HideWindow_CancelAbortsWindowOperation()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window = manager.CascadeWindows();
+            WindowPaneViewModel pane1 = CreatePane("1");
+            WindowPaneViewModel pane2 = CreatePane("2");
+            window.AddTab(pane1);
+            window.AddTab(pane2);
+
+            manager.WindowHiding += (s, e) =>
+            {
+                e.Cancel = true;
+            };
+
+            Boolean hiddenRaised = false;
+            manager.WindowHidden += (s, e) => hiddenRaised = true;
+
+            Boolean result = manager.HideWindow(window);
+            result
+                .ShouldBeFalse($"{nameof(manager.HideWindow)} should return false when hiding is cancelled.");
+
+            window.IsHidden
+                .ShouldBeFalse($"Window {nameof(window.IsHidden)} should remain false when hiding is cancelled.");
+
+            hiddenRaised
+                .ShouldBeFalse($"{nameof(manager.WindowHidden)} should not be raised when hiding is cancelled.");
+        }
+
+        [Fact]
+        public void HideWindow_RaisesWindowEventsAndSetsIsHidden()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window = manager.CascadeWindows();
+            WindowPaneViewModel pane1 = CreatePane("1");
+            WindowPaneViewModel pane2 = CreatePane("2");
+            window.AddTab(pane1);
+            window.AddTab(pane2);
+
+            Boolean hidingRaised = false;
+            Boolean hiddenRaised = false;
+            manager.WindowHiding += (s, e) => hidingRaised = true;
+            manager.WindowHidden += (s, e) => hiddenRaised = true;
+
+            Boolean result = manager.HideWindow(window);
+            result
+                .ShouldBeTrue($"{nameof(manager.HideWindow)} should return true when the window is hidden.");
+
+            window.IsHidden
+                .ShouldBeTrue($"Window {nameof(window.IsHidden)} should be true after hiding.");
+
+            hidingRaised
+                .ShouldBeTrue($"{nameof(manager.WindowHiding)} should be raised when the window is hidden.");
+
+            hiddenRaised
+                .ShouldBeTrue($"{nameof(manager.WindowHidden)} should be raised when the window is hidden.");
+        }
+
+        [Fact]
+        public void PaneMaximizeRequested_MaximizesWindow()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window = manager.CascadeWindows();
+            WindowPaneViewModel pane = CreatePane("1");
+            window.AddTab(pane);
+
+            Boolean windowMaximizingRaised = false;
+            Boolean paneMaximizingRaised = false;
+            manager.WindowMaximizing += (s, e) => windowMaximizingRaised = true;
+            manager.PaneMaximizing += (s, e) => paneMaximizingRaised = true;
+
+            pane.MaximizeCommand.Execute(null);
+            window.State
+                .ShouldBe(WindowState.Maximized, $"Window {nameof(window.State)} should be {nameof(WindowState.Maximized)} when its pane requests maximize.");
+
+            windowMaximizingRaised
+                .ShouldBeTrue($"{nameof(manager.WindowMaximizing)} should be raised.");
+
+            paneMaximizingRaised.
+                ShouldBeTrue($"{nameof(manager.PaneMaximizing)} should be raised.");
+        }
+
+        [Fact]
+        public void MaximizeWindow_RaisesPaneEventsForEachTab()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window = manager.CascadeWindows();
+            WindowPaneViewModel pane1 = CreatePane("1");
+            WindowPaneViewModel pane2 = CreatePane("2");
+            window.AddTab(pane1);
+            window.AddTab(pane2);
+
+            List<WindowPaneViewModel> maximizing = [];
+            List<WindowPaneViewModel> maximized = [];
+            manager.PaneMaximizing += (s, e) => maximizing.Add(e.Pane);
+            manager.PaneMaximized += (s, e) => maximized.Add(e.Pane);
+
+            manager.MaximizeWindow(window);
+            maximizing.Count
+                .ShouldBe(2, $"{nameof(manager.PaneMaximizing)} should be raised once per tab.");
+
+            maximizing
+                .ShouldContain(pane1, $"{nameof(manager.PaneMaximizing)} should be raised for the first tab.");
+
+            maximizing
+                .ShouldContain(pane2, $"{nameof(manager.PaneMaximizing)} should be raised for the second tab.");
+
+            maximized.Count
+                .ShouldBe(2, $"{nameof(manager.PaneMaximized)} should be raised once per tab.");
+
+            maximized
+                .ShouldContain(pane1, $"{nameof(manager.PaneMaximized)} should be raised for the first tab.");
+
+            maximized
+                .ShouldContain(pane2, $"{nameof(manager.PaneMaximized)} should be raised for the second tab.");
         }
 
         [Fact]
@@ -167,11 +392,288 @@ namespace Meringue.Workspaces.Managers.UnitTests
             manager.WindowMaximized += (s, e) => maximizedRaised = true;
 
             manager.MaximizeWindow(window);
+            window.State
+                .ShouldBe(WindowState.Maximized, $"Window {nameof(window.State)} should be {nameof(WindowState.Maximized)}.");
 
-            window.State.ShouldBe(WindowState.Maximized, "Window state should be Maximized.");
-            window.Bounds.ShouldBe(new Rect(0, 0, 1, 1), "Maximized window should fill the workspace.");
-            maximizingRaised.ShouldBeTrue("WindowMaximizing should be raised.");
-            maximizedRaised.ShouldBeTrue("WindowMaximized should be raised.");
+            window.Bounds
+                .ShouldBe(new Rect(0, 0, 1, 1), $"Maximized window {nameof(window.Bounds)} should fill the workspace.");
+
+            maximizingRaised
+                .ShouldBeTrue($"{nameof(manager.WindowMaximizing)} should be raised.");
+
+            maximizedRaised
+                .ShouldBeTrue($"{nameof(manager.WindowMaximized)} should be raised.");
+        }
+
+        [Fact]
+        public void MinimizeWindow_AlreadyMinimizedIsNoOp()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window = new() { State = WindowState.Minimized };
+            manager.AddWindow(window);
+
+            Boolean minimizingRaised = false;
+            manager.WindowMinimizing += (s, e) => minimizingRaised = true;
+
+            manager.MinimizeWindow(window);
+            minimizingRaised
+                .ShouldBeFalse($"{nameof(manager.WindowMinimizing)} should not be raised when already minimized.");
+        }
+
+        [Fact]
+        public void MinimizeWindow_PaneCancelAbortsWindowOperation()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window = manager.CascadeWindows();
+            WindowPaneViewModel pane1 = CreatePane("1");
+            WindowPaneViewModel pane2 = CreatePane("2");
+            window.AddTab(pane1);
+            window.AddTab(pane2);
+
+            manager.PaneMinimizing += (s, e) =>
+            {
+                if (e.Pane == pane2)
+                {
+                    e.Cancel = true;
+                }
+            };
+
+            Boolean minimizedRaised = false;
+            manager.WindowMinimized += (s, e) => minimizedRaised = true;
+
+            Boolean result = manager.MinimizeWindow(window);
+            result
+                .ShouldBeFalse($"{nameof(manager.MinimizeWindow)} should return false when a pane cancels.");
+
+            window.State
+                .ShouldBe(WindowState.Normal, $"Window {nameof(window.State)} should remain {nameof(WindowState.Normal)} when a pane cancels minimize.");
+
+            minimizedRaised
+                .ShouldBeFalse($"{nameof(manager.WindowMinimized)} should not be raised when a pane cancels minimize.");
+        }
+
+        [Fact]
+        public void MinimizeWindow_RaisesPaneEventsForEachTab()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window = manager.CascadeWindows();
+            WindowPaneViewModel pane1 = CreatePane("1");
+            WindowPaneViewModel pane2 = CreatePane("2");
+            WindowPaneViewModel pane3 = CreatePane("3");
+            window.AddTab(pane1);
+            window.AddTab(pane2);
+            window.AddTab(pane3);
+
+            List<WindowPaneViewModel> minimizing = [];
+            List<WindowPaneViewModel> minimized = [];
+            manager.PaneMinimizing += (s, e) => minimizing.Add(e.Pane);
+            manager.PaneMinimized += (s, e) => minimized.Add(e.Pane);
+
+            manager.MinimizeWindow(window);
+            minimizing.Count
+                .ShouldBe(3, $"{nameof(manager.PaneMinimizing)} should be raised once per tab.");
+
+            minimizing
+                .ShouldContain(pane1, $"{nameof(manager.PaneMinimizing)} should be raised for the first tab.");
+
+            minimizing
+                .ShouldContain(pane2, $"{nameof(manager.PaneMinimizing)} should be raised for the second tab.");
+
+            minimizing
+                .ShouldContain(pane3, $"{nameof(manager.PaneMinimizing)} should be raised for the third tab.");
+
+            minimized.Count
+                .ShouldBe(3, $"{nameof(manager.PaneMinimized)} should be raised once per tab.");
+
+            minimized
+                .ShouldContain(pane1, $"{nameof(manager.PaneMinimized)} should be raised for the first tab.");
+
+            minimized
+                .ShouldContain(pane2, $"{nameof(manager.PaneMinimized)} should be raised for the second tab.");
+
+            minimized
+                .ShouldContain(pane3, $"{nameof(manager.PaneMinimized)} should be raised for the third tab.");
+        }
+
+        [Fact]
+        public void MinimizeWindow_SetsStateAndRaisesEvents()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window = new();
+            manager.AddWindow(window);
+
+            Boolean minimizingRaised = false;
+            Boolean minimizedRaised = false;
+            manager.WindowMinimizing += (s, e) => minimizingRaised = true;
+            manager.WindowMinimized += (s, e) => minimizedRaised = true;
+
+            manager.MinimizeWindow(window);
+            window.State
+                .ShouldBe(WindowState.Minimized, $"Window {nameof(window.State)} should be {nameof(WindowState.Minimized)}.");
+
+            minimizingRaised
+                .ShouldBeTrue($"{nameof(manager.WindowMinimizing)} should be raised.");
+
+            minimizedRaised
+                .ShouldBeTrue($"{nameof(manager.WindowMinimized)} should be raised.");
+        }
+
+        [Fact]
+        public void MoveWindow_ClampsToWorkspace()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window = new() { X = 0.5, Y = 0.5, Width = 0.4, Height = 0.4 };
+            manager.AddWindow(window);
+
+            Boolean movingRaised = false;
+            Boolean movedRaised = false;
+            manager.WindowMoving += (s, e) => movingRaised = true;
+            manager.WindowMoved += (s, e) => movedRaised = true;
+
+            manager.MoveWindow(window, 0.9, 0.9);
+            window.X
+                .ShouldBe(0.6, $"{nameof(window.X)} should be clamped so the window stays within the workspace.");
+
+            window.Y
+                .ShouldBe(0.6, $"{nameof(window.Y)} should be clamped so the window stays within the workspace.");
+
+            movingRaised
+                .ShouldBeTrue($"{nameof(manager.WindowMoving)} should be raised.");
+
+            movedRaised
+                .ShouldBeTrue($"{nameof(manager.WindowMoved)} should be raised.");
+        }
+
+        [Fact]
+        public void MoveWindow_RaisesPaneEventsForEachTab()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window = manager.CascadeWindows();
+            WindowPaneViewModel pane1 = CreatePane("1");
+            WindowPaneViewModel pane2 = CreatePane("2");
+            window.AddTab(pane1);
+            window.AddTab(pane2);
+
+            List<WindowPaneViewModel> moving = [];
+            List<WindowPaneViewModel> moved = [];
+            manager.PaneMoving += (s, e) => moving.Add(e.Pane);
+            manager.PaneMoved += (s, e) => moved.Add(e.Pane);
+
+            manager.MoveWindow(window, 0.1, 0.1);
+            moving.Count
+                .ShouldBe(2, $"{nameof(manager.PaneMoving)} should be raised once per tab.");
+
+            moving
+                .ShouldContain(pane1, $"{nameof(manager.PaneMoving)} should be raised for the first tab.");
+
+            moving
+                .ShouldContain(pane2, $"{nameof(manager.PaneMoving)} should be raised for the second tab.");
+
+            moved.Count
+                .ShouldBe(2, $"{nameof(manager.PaneMoved)} should be raised once per tab.");
+
+            moved
+                .ShouldContain(pane1, $"{nameof(manager.PaneMoved)} should be raised for the first tab.");
+
+            moved
+                .ShouldContain(pane2, $"{nameof(manager.PaneMoved)} should be raised for the second tab.");
+        }
+
+        [Fact]
+        public void ResizeWindow_ClampsToMinimumAndWorkspace()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window = new() { X = 0.5, Y = 0.5, Width = 0.4, Height = 0.4 };
+            manager.AddWindow(window);
+
+            Boolean resizingRaised = false;
+            Boolean resizedRaised = false;
+            manager.WindowResizing += (s, e) => resizingRaised = true;
+            manager.WindowResized += (s, e) => resizedRaised = true;
+
+            manager.ResizeWindow(window, 0.9, 0.9);
+            window.Height
+                .ShouldBe(0.5, $"{nameof(window.Height)} should be clamped to the workspace edge.");
+
+            window.Width
+                .ShouldBe(0.5, $"{nameof(window.Width)} should be clamped to the workspace edge.");
+
+            resizingRaised
+                .ShouldBeTrue($"{nameof(manager.WindowResizing)} should be raised.");
+
+            resizedRaised
+                .ShouldBeTrue($"{nameof(manager.WindowResized)} should be raised.");
+        }
+
+        [Fact]
+        public void ResizeWindow_RaisesPaneEventsForEachTab()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window = manager.CascadeWindows();
+            WindowPaneViewModel pane1 = CreatePane("1");
+            WindowPaneViewModel pane2 = CreatePane("2");
+            window.AddTab(pane1);
+            window.AddTab(pane2);
+
+            List<WindowPaneViewModel> resizing = [];
+            List<WindowPaneViewModel> resized = [];
+            manager.PaneResizing += (s, e) => resizing.Add(e.Pane);
+            manager.PaneResized += (s, e) => resized.Add(e.Pane);
+
+            manager.ResizeWindow(window, 0.6, 0.6);
+            resizing.Count
+                .ShouldBe(2, $"{nameof(manager.PaneResizing)} should be raised once per tab.");
+
+            resizing
+                .ShouldContain(pane1, $"{nameof(manager.PaneResizing)} should be raised for the first tab.");
+
+            resizing
+                .ShouldContain(pane2, $"{nameof(manager.PaneResizing)} should be raised for the second tab.");
+
+            resized.Count
+                .ShouldBe(2, $"{nameof(manager.PaneResized)} should be raised once per tab.");
+
+            resized
+                .ShouldContain(pane1, $"{nameof(manager.PaneResized)} should be raised for the first tab.");
+
+            resized
+                .ShouldContain(pane2, $"{nameof(manager.PaneResized)} should be raised for the second tab.");
+        }
+
+        [Fact]
+        public void RestoreWindow_RaisesPaneEventsForEachTab()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window = manager.CascadeWindows();
+            WindowPaneViewModel pane1 = CreatePane("1");
+            WindowPaneViewModel pane2 = CreatePane("2");
+            window.AddTab(pane1);
+            window.AddTab(pane2);
+            _ = manager.MaximizeWindow(window);
+
+            List<WindowPaneViewModel> restoring = [];
+            List<WindowPaneViewModel> restored = [];
+            manager.PaneRestoring += (s, e) => restoring.Add(e.Pane);
+            manager.PaneRestored += (s, e) => restored.Add(e.Pane);
+
+            manager.RestoreWindow(window);
+            restoring.Count
+                .ShouldBe(2, $"{nameof(manager.PaneRestoring)} should be raised once per tab.");
+
+            restoring
+                .ShouldContain(pane1, $"{nameof(manager.PaneRestoring)} should be raised for the first tab.");
+
+            restoring
+                .ShouldContain(pane2, $"{nameof(manager.PaneRestoring)} should be raised for the second tab.");
+
+            restored.Count
+                .ShouldBe(2, $"{nameof(manager.PaneRestored)} should be raised once per tab.");
+
+            restored
+                .ShouldContain(pane1, $"{nameof(manager.PaneRestored)} should be raised for the first tab.");
+
+            restored
+                .ShouldContain(pane2, $"{nameof(manager.PaneRestored)} should be raised for the second tab.");
         }
 
         [Fact]
@@ -188,69 +690,103 @@ namespace Meringue.Workspaces.Managers.UnitTests
             manager.WindowRestored += (s, e) => restoredRaised = true;
 
             manager.RestoreWindow(window);
+            window.State
+                .ShouldBe(WindowState.Normal, $"Window {nameof(window.State)} should be {nameof(WindowState.Normal)} after restore.");
 
-            window.State.ShouldBe(WindowState.Normal, "Window state should be Normal after restore.");
-            window.Bounds.ShouldBe(new Rect(0.2, 0.3, 0.4, 0.5), "Window should be restored to its pre-maximize bounds.");
-            restoringRaised.ShouldBeTrue("WindowRestoring should be raised.");
-            restoredRaised.ShouldBeTrue("WindowRestored should be raised.");
+            window.Bounds
+                .ShouldBe(new Rect(0.2, 0.3, 0.4, 0.5), $"Window {nameof(window.Bounds)} should be restored to its pre-maximize bounds.");
+
+            restoringRaised
+                .ShouldBeTrue($"{nameof(manager.WindowRestoring)} should be raised.");
+
+            restoredRaised
+                .ShouldBeTrue($"{nameof(manager.WindowRestored)} should be raised.");
         }
 
         [Fact]
-        public void MoveWindow_ClampsToWorkspace()
+        public void ShowWindow_NotHiddenIsNoOp()
         {
             WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = new() { X = 0.5, Y = 0.5, Width = 0.4, Height = 0.4 };
-            manager.AddWindow(window);
+            WorkspaceWindowViewModel window = manager.CascadeWindows();
+            Boolean showingRaised = false;
+            manager.WindowShowing += (s, e) => showingRaised = true;
 
-            Boolean movingRaised = false;
-            Boolean movedRaised = false;
-            manager.WindowMoving += (s, e) => movingRaised = true;
-            manager.WindowMoved += (s, e) => movedRaised = true;
+            Boolean result = manager.ShowWindow(window);
+            result
+                .ShouldBeFalse($"{nameof(manager.ShowWindow)} should return false when the window is not hidden.");
 
-            manager.MoveWindow(window, 0.9, 0.9);
-
-            window.X.ShouldBe(0.6, "X should be clamped so the window stays within the workspace.");
-            window.Y.ShouldBe(0.6, "Y should be clamped so the window stays within the workspace.");
-            movingRaised.ShouldBeTrue("WindowMoving should be raised.");
-            movedRaised.ShouldBeTrue("WindowMoved should be raised.");
+            showingRaised
+                .ShouldBeFalse($"{nameof(manager.WindowShowing)} should not be raised when the window is not hidden.");
         }
 
         [Fact]
-        public void ResizeWindow_ClampsToMinimumAndWorkspace()
+        public void ShowWindow_RaisesWindowEventsAndClearsIsHidden()
         {
             WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = new() { X = 0.5, Y = 0.5, Width = 0.4, Height = 0.4 };
-            manager.AddWindow(window);
+            WorkspaceWindowViewModel window = manager.CascadeWindows();
+            WindowPaneViewModel pane1 = CreatePane("1");
+            WindowPaneViewModel pane2 = CreatePane("2");
+            window.AddTab(pane1);
+            window.AddTab(pane2);
+            _ = manager.HideWindow(window);
 
-            Boolean resizingRaised = false;
-            Boolean resizedRaised = false;
-            manager.WindowResizing += (s, e) => resizingRaised = true;
-            manager.WindowResized += (s, e) => resizedRaised = true;
+            Boolean showingRaised = false;
+            Boolean shownRaised = false;
+            manager.WindowShowing += (s, e) => showingRaised = true;
+            manager.WindowShown += (s, e) => shownRaised = true;
 
-            manager.ResizeWindow(window, 0.9, 0.9);
+            Boolean result = manager.ShowWindow(window);
+            result
+                .ShouldBeTrue($"{nameof(manager.ShowWindow)} should return true when the window is shown.");
 
-            window.Width.ShouldBe(0.5, "Width should be clamped to the workspace edge.");
-            window.Height.ShouldBe(0.5, "Height should be clamped to the workspace edge.");
-            resizingRaised.ShouldBeTrue("WindowResizing should be raised.");
-            resizedRaised.ShouldBeTrue("WindowResized should be raised.");
+            window.IsHidden
+                .ShouldBeFalse($"Window {nameof(window.IsHidden)} should be false after showing.");
+
+            showingRaised
+                .ShouldBeTrue($"{nameof(manager.WindowShowing)} should be raised when the window is shown.");
+
+            shownRaised
+                .ShouldBeTrue($"{nameof(manager.WindowShown)} should be raised when the window is shown.");
         }
 
         [Fact]
-        public void CascadeWindows_CreatesCascadedWindow()
+        public void UnstackPane_PaneCancelAborts()
         {
             WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel source = manager.CascadeWindows();
+            WindowPaneViewModel pane = CreatePane("1");
+            source.AddTab(pane);
+            manager.PaneUnstacking += (s, e) => e.Cancel = true;
 
-            WorkspaceWindowViewModel first = manager.CascadeWindows();
-            WorkspaceWindowViewModel second = manager.CascadeWindows();
+            WorkspaceWindowViewModel? newWindow = manager.UnstackPane(source, pane);
+            newWindow
+                .ShouldBeNull($"{nameof(manager.UnstackPane)} should return null when the pane cancels.");
 
-            manager.Windows.Count.ShouldBe(2, "Windows should contain both cascaded windows.");
-            second.X.ShouldBeGreaterThan(first.X, "Second window should be offset from the first.");
-            second.Y.ShouldBeGreaterThan(first.Y, "Second window should be offset from the first.");
-            second.ZIndex.ShouldBeGreaterThan(first.ZIndex, "Second window should be above the first.");
+            source.Tabs
+                .ShouldContain(pane, $"The source window's {nameof(source.Tabs)} should retain the pane when unstacking is cancelled.");
         }
 
         [Fact]
-        public void UnstackItem_CreatesNewWindowWithItem()
+        public void UnstackPane_ClosesSourceWindowWhenLastTabRemoved()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel source = manager.CascadeWindows();
+            WindowPaneViewModel pane = new() { Id = "pane", Title = "Pane" };
+            source.AddTab(pane);
+
+            WorkspaceWindowViewModel? newWindow = manager.UnstackPane(source, pane);
+            newWindow
+                .ShouldNotBeNull($"{nameof(manager.UnstackPane)} should create a new window for the pane.");
+
+            newWindow.Tabs
+                .ShouldContain(pane, $"The new window's {nameof(newWindow.Tabs)} should contain the unstacked pane.");
+
+            manager.Windows
+                .ShouldNotContain(source, $"The {nameof(manager.Windows)} should not contain the source window when its last tab is unstacked.");
+        }
+
+        [Fact]
+        public void UnstackPane_CreatesNewWindowWithPane()
         {
             WorkspaceManager manager = CreateManager();
             WorkspaceWindowViewModel source = manager.CascadeWindows();
@@ -261,442 +797,84 @@ namespace Meringue.Workspaces.Managers.UnitTests
             source.Selected = second;
 
             WorkspaceWindowViewModel? newWindow = manager.UnstackPane(source, second);
+            newWindow
+                .ShouldNotBeNull($"{nameof(manager.UnstackPane)} should create a new window for the pane.");
 
-            newWindow.ShouldNotBeNull("UnstackItem should create a new window for the item.");
-            newWindow.Tabs.ShouldContain(second, "The new window should contain the unstacked item.");
-            newWindow.Tabs.ShouldNotContain(first, "The new window should not contain the remaining tab.");
-            source.Tabs.ShouldContain(first, "The source window should retain the remaining tab.");
-            source.Tabs.ShouldNotContain(second, "The source window should no longer contain the unstacked item.");
-            manager.Windows.ShouldContain(newWindow, "The new window should be part of the workspace.");
-            newWindow.ZIndex.ShouldBeGreaterThan(source.ZIndex, "The new window should be activated above the source window.");
-            newWindow.Bounds.ShouldBe(source.Bounds, "The new window should have the same geometry as the source window.");
+            newWindow.Tabs
+                .ShouldContain(second, $"The new window's {nameof(newWindow.Tabs)} should contain the unstacked pane.");
+
+            newWindow.Tabs
+                .ShouldNotContain(first, $"The new window's {nameof(newWindow.Tabs)} should not contain the remaining tab.");
+
+            source.Tabs
+                .ShouldContain(first, $"The source window's {nameof(source.Tabs)} should retain the remaining tab.");
+
+            source.Tabs
+                .ShouldNotContain(second, $"The source window's {nameof(source.Tabs)} should no longer contain the unstacked pane.");
+
+            manager.Windows
+                .ShouldContain(newWindow, $"The new window should be part of the {nameof(manager.Windows)}.");
+
+            newWindow.ZIndex
+                .ShouldBeGreaterThan(source.ZIndex, $"The {nameof(newWindow.ZIndex)} should be activated above the source window.");
+
+            newWindow.Bounds
+                .ShouldBe(source.Bounds, $"The new window's {nameof(newWindow.Bounds)} should have the same geometry as the source window.");
         }
 
         [Fact]
-        public void UnstackItem_ClosesSourceWindowWhenLastTabRemoved()
+        public void UnstackPane_RaisesWindowAndPaneUnstackEvents()
         {
             WorkspaceManager manager = CreateManager();
             WorkspaceWindowViewModel source = manager.CascadeWindows();
-            WindowPaneViewModel item = new() { Id = "item", Title = "Item" };
-            source.AddTab(item);
-
-            WorkspaceWindowViewModel? newWindow = manager.UnstackPane(source, item);
-
-            newWindow.ShouldNotBeNull("UnstackItem should create a new window for the item.");
-            newWindow.Tabs.ShouldContain(item, "The new window should contain the unstacked item.");
-            manager.Windows.ShouldNotContain(source, "The source window should be closed when its last tab is unstacked.");
-        }
-
-        [Fact]
-        public void UnstackItem_ReturnsNullWhenItemNotInWindow()
-        {
-            WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel source = manager.CascadeWindows();
-            WindowPaneViewModel item = new() { Id = "item", Title = "Item" };
-
-            WorkspaceWindowViewModel? newWindow = manager.UnstackPane(source, item);
-
-            newWindow.ShouldBeNull("UnstackItem should return null when the item is not a tab of the source window.");
-            manager.Windows.Count.ShouldBe(1, "UnstackItem should not create a window when the item is not in the source window.");
-        }
-
-        [Fact]
-        public void FindWindow_ReturnsMatchingWindow()
-        {
-            WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = new();
-            manager.AddWindow(window);
-
-            manager.FindWindow(window.Id).ShouldBe(window, "FindWindow should return the matching window.");
-            manager.FindWindow("missing").ShouldBeNull("FindWindow should return null when no window matches.");
-        }
-
-        [Fact]
-        public void MinimizeWindow_RaisesItemEventsForEachTab()
-        {
-            WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = manager.CascadeWindows();
-            WindowPaneViewModel item1 = CreateItem("1");
-            WindowPaneViewModel item2 = CreateItem("2");
-            WindowPaneViewModel item3 = CreateItem("3");
-            window.AddTab(item1);
-            window.AddTab(item2);
-            window.AddTab(item3);
-
-            List<WindowPaneViewModel> minimizing = [];
-            List<WindowPaneViewModel> minimized = [];
-            manager.PaneMinimizing += (s, e) => minimizing.Add(e.Pane);
-            manager.PaneMinimized += (s, e) => minimized.Add(e.Pane);
-
-            manager.MinimizeWindow(window);
-
-            minimizing.Count.ShouldBe(3, "ItemMinimizing should be raised once per tab.");
-            minimizing.ShouldContain(item1, "ItemMinimizing should be raised for the first tab.");
-            minimizing.ShouldContain(item2, "ItemMinimizing should be raised for the second tab.");
-            minimizing.ShouldContain(item3, "ItemMinimizing should be raised for the third tab.");
-            minimized.Count.ShouldBe(3, "ItemMinimized should be raised once per tab.");
-            minimized.ShouldContain(item1, "ItemMinimized should be raised for the first tab.");
-            minimized.ShouldContain(item2, "ItemMinimized should be raised for the second tab.");
-            minimized.ShouldContain(item3, "ItemMinimized should be raised for the third tab.");
-        }
-
-        [Fact]
-        public void MaximizeWindow_RaisesItemEventsForEachTab()
-        {
-            WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = manager.CascadeWindows();
-            WindowPaneViewModel item1 = CreateItem("1");
-            WindowPaneViewModel item2 = CreateItem("2");
-            window.AddTab(item1);
-            window.AddTab(item2);
-
-            List<WindowPaneViewModel> maximizing = [];
-            List<WindowPaneViewModel> maximized = [];
-            manager.PaneMaximizing += (s, e) => maximizing.Add(e.Pane);
-            manager.PaneMaximized += (s, e) => maximized.Add(e.Pane);
-
-            manager.MaximizeWindow(window);
-
-            maximizing.Count.ShouldBe(2, "ItemMaximizing should be raised once per tab.");
-            maximizing.ShouldContain(item1, "ItemMaximizing should be raised for the first tab.");
-            maximizing.ShouldContain(item2, "ItemMaximizing should be raised for the second tab.");
-            maximized.Count.ShouldBe(2, "ItemMaximized should be raised once per tab.");
-            maximized.ShouldContain(item1, "ItemMaximized should be raised for the first tab.");
-            maximized.ShouldContain(item2, "ItemMaximized should be raised for the second tab.");
-        }
-
-        [Fact]
-        public void RestoreWindow_RaisesItemEventsForEachTab()
-        {
-            WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = manager.CascadeWindows();
-            WindowPaneViewModel item1 = CreateItem("1");
-            WindowPaneViewModel item2 = CreateItem("2");
-            window.AddTab(item1);
-            window.AddTab(item2);
-            _ = manager.MaximizeWindow(window);
-
-            List<WindowPaneViewModel> restoring = [];
-            List<WindowPaneViewModel> restored = [];
-            manager.PaneRestoring += (s, e) => restoring.Add(e.Pane);
-            manager.PaneRestored += (s, e) => restored.Add(e.Pane);
-
-            manager.RestoreWindow(window);
-
-            restoring.Count.ShouldBe(2, "ItemRestoring should be raised once per tab.");
-            restoring.ShouldContain(item1, "ItemRestoring should be raised for the first tab.");
-            restoring.ShouldContain(item2, "ItemRestoring should be raised for the second tab.");
-            restored.Count.ShouldBe(2, "ItemRestored should be raised once per tab.");
-            restored.ShouldContain(item1, "ItemRestored should be raised for the first tab.");
-            restored.ShouldContain(item2, "ItemRestored should be raised for the second tab.");
-        }
-
-        [Fact]
-        public void CloseWindow_RaisesItemEventsForEachTab()
-        {
-            WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = manager.CascadeWindows();
-            WindowPaneViewModel item1 = CreateItem("1");
-            WindowPaneViewModel item2 = CreateItem("2");
-            window.AddTab(item1);
-            window.AddTab(item2);
-
-            List<WindowPaneViewModel> closing = [];
-            List<WindowPaneViewModel> closed = [];
-            manager.PaneClosing += (s, e) => closing.Add(e.Pane);
-            manager.PaneClosed += (s, e) => closed.Add(e.Pane);
-
-            manager.CloseWindow(window);
-
-            closing.Count.ShouldBe(2, "ItemClosing should be raised once per tab.");
-            closing.ShouldContain(item1, "ItemClosing should be raised for the first tab.");
-            closing.ShouldContain(item2, "ItemClosing should be raised for the second tab.");
-            closed.Count.ShouldBe(2, "ItemClosed should be raised once per tab.");
-            closed.ShouldContain(item1, "ItemClosed should be raised for the first tab.");
-            closed.ShouldContain(item2, "ItemClosed should be raised for the second tab.");
-        }
-
-        [Fact]
-        public void MoveWindow_RaisesItemEventsForEachTab()
-        {
-            WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = manager.CascadeWindows();
-            WindowPaneViewModel item1 = CreateItem("1");
-            WindowPaneViewModel item2 = CreateItem("2");
-            window.AddTab(item1);
-            window.AddTab(item2);
-
-            List<WindowPaneViewModel> moving = [];
-            List<WindowPaneViewModel> moved = [];
-            manager.PaneMoving += (s, e) => moving.Add(e.Pane);
-            manager.PaneMoved += (s, e) => moved.Add(e.Pane);
-
-            manager.MoveWindow(window, 0.1, 0.1);
-
-            moving.Count.ShouldBe(2, "ItemMoving should be raised once per tab.");
-            moving.ShouldContain(item1, "ItemMoving should be raised for the first tab.");
-            moving.ShouldContain(item2, "ItemMoving should be raised for the second tab.");
-            moved.Count.ShouldBe(2, "ItemMoved should be raised once per tab.");
-            moved.ShouldContain(item1, "ItemMoved should be raised for the first tab.");
-            moved.ShouldContain(item2, "ItemMoved should be raised for the second tab.");
-        }
-
-        [Fact]
-        public void ResizeWindow_RaisesItemEventsForEachTab()
-        {
-            WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = manager.CascadeWindows();
-            WindowPaneViewModel item1 = CreateItem("1");
-            WindowPaneViewModel item2 = CreateItem("2");
-            window.AddTab(item1);
-            window.AddTab(item2);
-
-            List<WindowPaneViewModel> resizing = [];
-            List<WindowPaneViewModel> resized = [];
-            manager.PaneResizing += (s, e) => resizing.Add(e.Pane);
-            manager.PaneResized += (s, e) => resized.Add(e.Pane);
-
-            manager.ResizeWindow(window, 0.6, 0.6);
-
-            resizing.Count.ShouldBe(2, "ItemResizing should be raised once per tab.");
-            resizing.ShouldContain(item1, "ItemResizing should be raised for the first tab.");
-            resizing.ShouldContain(item2, "ItemResizing should be raised for the second tab.");
-            resized.Count.ShouldBe(2, "ItemResized should be raised once per tab.");
-            resized.ShouldContain(item1, "ItemResized should be raised for the first tab.");
-            resized.ShouldContain(item2, "ItemResized should be raised for the second tab.");
-        }
-
-        [Fact]
-        public void HideWindow_RaisesWindowEventsAndSetsIsHidden()
-        {
-            WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = manager.CascadeWindows();
-            WindowPaneViewModel item1 = CreateItem("1");
-            WindowPaneViewModel item2 = CreateItem("2");
-            window.AddTab(item1);
-            window.AddTab(item2);
-
-            Boolean hidingRaised = false;
-            Boolean hiddenRaised = false;
-            manager.WindowHiding += (s, e) => hidingRaised = true;
-            manager.WindowHidden += (s, e) => hiddenRaised = true;
-
-            Boolean result = manager.HideWindow(window);
-
-            result.ShouldBeTrue("HideWindow should return true when the window is hidden.");
-            window.IsHidden.ShouldBeTrue("Window IsHidden should be true after hiding.");
-            hidingRaised.ShouldBeTrue("WindowHiding should be raised when the window is hidden.");
-            hiddenRaised.ShouldBeTrue("WindowHidden should be raised when the window is hidden.");
-        }
-
-        [Fact]
-        public void ShowWindow_RaisesWindowEventsAndClearsIsHidden()
-        {
-            WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = manager.CascadeWindows();
-            WindowPaneViewModel item1 = CreateItem("1");
-            WindowPaneViewModel item2 = CreateItem("2");
-            window.AddTab(item1);
-            window.AddTab(item2);
-            _ = manager.HideWindow(window);
-
-            Boolean showingRaised = false;
-            Boolean shownRaised = false;
-            manager.WindowShowing += (s, e) => showingRaised = true;
-            manager.WindowShown += (s, e) => shownRaised = true;
-
-            Boolean result = manager.ShowWindow(window);
-
-            result.ShouldBeTrue("ShowWindow should return true when the window is shown.");
-            window.IsHidden.ShouldBeFalse("Window IsHidden should be false after showing.");
-            showingRaised.ShouldBeTrue("WindowShowing should be raised when the window is shown.");
-            shownRaised.ShouldBeTrue("WindowShown should be raised when the window is shown.");
-        }
-
-        [Fact]
-        public void MinimizeWindow_ItemCancelAbortsWindowOperation()
-        {
-            WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = manager.CascadeWindows();
-            WindowPaneViewModel item1 = CreateItem("1");
-            WindowPaneViewModel item2 = CreateItem("2");
-            window.AddTab(item1);
-            window.AddTab(item2);
-
-            manager.PaneMinimizing += (s, e) =>
-            {
-                if (e.Pane == item2)
-                {
-                    e.Cancel = true;
-                }
-            };
-
-            Boolean minimizedRaised = false;
-            manager.WindowMinimized += (s, e) => minimizedRaised = true;
-
-            Boolean result = manager.MinimizeWindow(window);
-
-            result.ShouldBeFalse("MinimizeWindow should return false when an item cancels.");
-            window.State.ShouldBe(WindowState.Normal, "Window state should remain Normal when an item cancels minimize.");
-            minimizedRaised.ShouldBeFalse("WindowMinimized should not be raised when an item cancels minimize.");
-        }
-
-        [Fact]
-        public void CloseWindow_ItemCancelAbortsWindowOperation()
-        {
-            WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = manager.CascadeWindows();
-            WindowPaneViewModel item1 = CreateItem("1");
-            WindowPaneViewModel item2 = CreateItem("2");
-            window.AddTab(item1);
-            window.AddTab(item2);
-
-            manager.PaneClosing += (s, e) =>
-            {
-                if (e.Pane == item2)
-                {
-                    e.Cancel = true;
-                }
-            };
-
-            Boolean closedRaised = false;
-            manager.WindowClosed += (s, e) => closedRaised = true;
-
-            Boolean result = manager.CloseWindow(window);
-
-            result.ShouldBeFalse("CloseWindow should return false when an item cancels.");
-            manager.Windows.ShouldContain(window, "The window should remain in the workspace when an item cancels close.");
-            closedRaised.ShouldBeFalse("WindowClosed should not be raised when an item cancels close.");
-        }
-
-        [Fact]
-        public void HideWindow_CancelAbortsWindowOperation()
-        {
-            WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = manager.CascadeWindows();
-            WindowPaneViewModel item1 = CreateItem("1");
-            WindowPaneViewModel item2 = CreateItem("2");
-            window.AddTab(item1);
-            window.AddTab(item2);
-
-            manager.WindowHiding += (s, e) =>
-            {
-                e.Cancel = true;
-            };
-
-            Boolean hiddenRaised = false;
-            manager.WindowHidden += (s, e) => hiddenRaised = true;
-
-            Boolean result = manager.HideWindow(window);
-
-            result.ShouldBeFalse("HideWindow should return false when hiding is cancelled.");
-            window.IsHidden.ShouldBeFalse("Window IsHidden should remain false when hiding is cancelled.");
-            hiddenRaised.ShouldBeFalse("WindowHidden should not be raised when hiding is cancelled.");
-        }
-
-        [Fact]
-        public void HideWindow_AlreadyHiddenIsNoOp()
-        {
-            WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = manager.CascadeWindows();
-            _ = manager.HideWindow(window);
-
-            Boolean hidingRaised = false;
-            manager.WindowHiding += (s, e) => hidingRaised = true;
-
-            Boolean result = manager.HideWindow(window);
-
-            result.ShouldBeFalse("HideWindow should return false when the window is already hidden.");
-            hidingRaised.ShouldBeFalse("WindowHiding should not be raised when the window is already hidden.");
-        }
-
-        [Fact]
-        public void ShowWindow_NotHiddenIsNoOp()
-        {
-            WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = manager.CascadeWindows();
-
-            Boolean showingRaised = false;
-            manager.WindowShowing += (s, e) => showingRaised = true;
-
-            Boolean result = manager.ShowWindow(window);
-
-            result.ShouldBeFalse("ShowWindow should return false when the window is not hidden.");
-            showingRaised.ShouldBeFalse("WindowShowing should not be raised when the window is not hidden.");
-        }
-
-        [Fact]
-        public void UnstackItem_RaisesWindowAndItemUnstackEvents()
-        {
-            WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel source = manager.CascadeWindows();
-            WindowPaneViewModel item1 = CreateItem("1");
-            WindowPaneViewModel item2 = CreateItem("2");
-            source.AddTab(item1);
-            source.AddTab(item2);
+            WindowPaneViewModel pane1 = CreatePane("1");
+            WindowPaneViewModel pane2 = CreatePane("2");
+            source.AddTab(pane1);
+            source.AddTab(pane2);
 
             Boolean windowUnstackingRaised = false;
             Boolean windowUnstackedRaised = false;
-            WindowPaneViewModel? itemUnstackingItem = null;
-            WindowPaneViewModel? itemUnstackedItem = null;
+            WindowPaneViewModel? paneUnstackingPane = null;
+            WindowPaneViewModel? paneUnstackedPane = null;
             manager.WindowUnstacking += (s, e) => windowUnstackingRaised = true;
             manager.WindowUnstacked += (s, e) => windowUnstackedRaised = true;
-            manager.PaneUnstacking += (s, e) => itemUnstackingItem = e.Pane;
-            manager.PaneUnstacked += (s, e) => itemUnstackedItem = e.Pane;
+            manager.PaneUnstacking += (s, e) => paneUnstackingPane = e.Pane;
+            manager.PaneUnstacked += (s, e) => paneUnstackedPane = e.Pane;
 
-            WorkspaceWindowViewModel? newWindow = manager.UnstackPane(source, item2);
+            WorkspaceWindowViewModel? newWindow = manager.UnstackPane(source, pane2);
+            newWindow
+                .ShouldNotBeNull($"{nameof(manager.UnstackPane)} should create a new window.");
 
-            newWindow.ShouldNotBeNull("UnstackItem should create a new window.");
-            windowUnstackingRaised.ShouldBeTrue("WindowUnstacking should be raised.");
-            windowUnstackedRaised.ShouldBeTrue("WindowUnstacked should be raised.");
-            itemUnstackingItem.ShouldBe(item2, "ItemUnstacking should be raised for the unstacked item.");
-            itemUnstackedItem.ShouldBe(item2, "ItemUnstacked should be raised for the unstacked item.");
+            windowUnstackingRaised
+                .ShouldBeTrue($"{nameof(manager.WindowUnstacking)} should be raised.");
+
+            windowUnstackedRaised
+                .ShouldBeTrue($"{nameof(manager.WindowUnstacked)} should be raised.");
+
+            paneUnstackingPane
+                .ShouldBe(pane2, $"{nameof(manager.PaneUnstacking)} should be raised for the unstacked pane.");
+
+            paneUnstackedPane
+                .ShouldBe(pane2, $"{nameof(manager.PaneUnstacked)} should be raised for the unstacked pane.");
         }
 
         [Fact]
-        public void UnstackItem_ItemCancelAborts()
+        public void UnstackPane_ReturnsNullWhenPaneNotInWindow()
         {
             WorkspaceManager manager = CreateManager();
             WorkspaceWindowViewModel source = manager.CascadeWindows();
-            WindowPaneViewModel item = CreateItem("1");
-            source.AddTab(item);
+            WindowPaneViewModel pane = new() { Id = "pane", Title = "Pane" };
 
-            manager.PaneUnstacking += (s, e) => e.Cancel = true;
+            WorkspaceWindowViewModel? newWindow = manager.UnstackPane(source, pane);
+            newWindow
+                .ShouldBeNull($"{nameof(manager.UnstackPane)} should return null when the pane is not a tab of the source window.");
 
-            WorkspaceWindowViewModel? newWindow = manager.UnstackPane(source, item);
-
-            newWindow.ShouldBeNull("UnstackItem should return null when the item cancels.");
-            source.Tabs.ShouldContain(item, "The source window should retain the item when unstacking is cancelled.");
+            manager.Windows.Count
+                .ShouldBe(1, $"{nameof(manager.UnstackPane)} should not create a window when the pane is not in the source window.");
         }
 
-        [Fact]
-        public void ItemMaximizeRequested_MaximizesWindow()
-        {
-            WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = manager.CascadeWindows();
-            WindowPaneViewModel item = CreateItem("1");
-            window.AddTab(item);
+        private static WindowPaneViewModel CreatePane(String id) => new() { Id = id, Title = id };
 
-            Boolean windowMaximizingRaised = false;
-            Boolean itemMaximizingRaised = false;
-            manager.WindowMaximizing += (s, e) => windowMaximizingRaised = true;
-            manager.PaneMaximizing += (s, e) => itemMaximizingRaised = true;
-
-            item.MaximizeCommand.Execute(null);
-
-            window.State.ShouldBe(WindowState.Maximized, "Window should be maximized when its item requests maximize.");
-            windowMaximizingRaised.ShouldBeTrue("WindowMaximizing should be raised.");
-            itemMaximizingRaised.ShouldBeTrue("ItemMaximizing should be raised.");
-        }
-
-        private static WindowPaneViewModel CreateItem(String id)
-        {
-            return new() { Id = id, Title = id };
-        }
-
-        private static WorkspaceManager CreateManager()
-        {
-            return new();
-        }
+        private static WorkspaceManager CreateManager() => new();
     }
 }

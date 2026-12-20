@@ -25,7 +25,7 @@ namespace HelloWorkspace.ViewModels
                     WorkspaceBuilder.Size(0.4, 0.4),
                     WorkspaceBuilder.Pane(
                         id: "hello-id",
-                        title: "Hello Item",
+                        title: "Hello Pane",
                         context: new TextBlock { Text = "Hello", Margin = new Thickness(8) })),
                 WorkspaceBuilder.Window(
                     "workspace",
@@ -33,7 +33,7 @@ namespace HelloWorkspace.ViewModels
                     WorkspaceBuilder.Size(0.4, 0.4),
                     WorkspaceBuilder.Pane(
                         id: "workspace-id",
-                        title: "Workspace Item",
+                        title: "Workspace Pane",
                         context: new TextBlock { Text = "Workspace", Margin = new Thickness(8) })),
                 WorkspaceBuilder.Window(
                     "events",

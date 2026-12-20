@@ -97,7 +97,7 @@ namespace HelloWorkspace.ViewModels
         /// </summary>
         /// <param name="category">The event category: Pane, Window, or Layout.</param>
         /// <param name="verb">The event verb, for example Activated or Closing.</param>
-        /// <param name="id">The item or window id from the event args, if present.</param>
+        /// <param name="id">The pane or window id from the event args, if present.</param>
         private void Log(String category, String verb, String? id = null)
         {
             String timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);

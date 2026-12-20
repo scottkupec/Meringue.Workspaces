@@ -17,21 +17,21 @@ namespace Meringue.Workspaces.Controls.UnitTests
     public class WorkspaceControlTests
     {
         [AvaloniaFact]
-        public void FloatItem_FloatsWindowInPrimaryWorkspace()
+        public void FloatPane_FloatsWindowInPrimaryWorkspace()
         {
             Window window = new();
 
-            WindowPaneViewModel item = new()
+            WindowPaneViewModel pane = new()
             {
-                Id = "item1",
-                Title = "Item 1",
+                Id = "pane1",
+                Title = "Pane 1",
                 Context = new Object(),
             };
 
             WorkspaceManager controlManager = WorkspaceControlTests.MakeRoot();
             WorkspaceControl control = new() { DataContext = controlManager };
 
-            controlManager.AddPane(item);
+            controlManager.AddPane(pane);
 
             control.ApplyTemplate();
 
@@ -40,19 +40,21 @@ namespace Meringue.Workspaces.Controls.UnitTests
             window.Content = control;
             window.Show();
 
-            item.Window
-                .ShouldNotBeNull($"Sanity: '{nameof(item)}' should initially be in the manager.");
+            pane.Window
+                .ShouldNotBeNull($"Sanity: '{nameof(pane)}' should initially be in the manager.");
 
-            controlManager.FloatItem(item, null, null);
+            controlManager.FloatWindow(pane, null, null);
             Dispatcher.UIThread.RunJobs();
 
-            // Assert
-            WorkspaceWindowViewModel? floatedWindow = item.Window;
-            floatedWindow.ShouldNotBeNull($"'{nameof(item)}' should remain in the manager when floated.");
-            floatedWindow.IsFloating.ShouldBeTrue($"'{nameof(WorkspaceWindowViewModel.IsFloating)}' should be set when the window is floated.");
+            WorkspaceWindowViewModel? floatedWindow = pane.Window;
+            floatedWindow
+                .ShouldNotBeNull($"'{nameof(pane)}' should remain in the manager when floated.");
+
+            floatedWindow.IsFloating
+                .ShouldBeTrue($"'{nameof(WorkspaceWindowViewModel.IsFloating)}' should be set when the window is floated.");
 
             controlManager.FloatingWindows.Contains(floatedWindow)
-                .ShouldBeTrue($"'{nameof(item)}'s window should be in {nameof(WorkspaceManager.FloatingWindows)}.");
+                .ShouldBeTrue($"'{nameof(pane)}'s window should be in {nameof(WorkspaceManager.FloatingWindows)}.");
         }
 
         [AvaloniaFact]
@@ -62,7 +64,6 @@ namespace Meringue.Workspaces.Controls.UnitTests
             WorkspaceControl control = new() { Manager = manager };
             WorkspaceManager? boundManager = control.Manager;
 
-            // Assert
             boundManager
                 .ShouldBe(manager, $"{nameof(WorkspaceControl.Manager)} should reflect the assigned {nameof(WorkspaceManager)}.");
         }

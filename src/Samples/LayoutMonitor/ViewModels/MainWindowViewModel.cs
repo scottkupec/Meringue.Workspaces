@@ -51,7 +51,7 @@ namespace LayoutMonitor.ViewModels
             WindowPaneViewModel? cantCloseTool = new()
             {
                 Id = "2",
-                Title = "Center Item",
+                Title = "Center Pane",
                 Context = new TextBlock { Text = "Center (Close disabled)" },
             };
 
@@ -63,9 +63,9 @@ namespace LayoutMonitor.ViewModels
                     WorkspaceBuilder.Position(0, 0.1),
                     WorkspaceBuilder.Size(0.25, 0.25),
                     WorkspaceBuilder.Pane(
-                        context: new TextBlock { Text = "Left Item" },
+                        context: new TextBlock { Text = "Left Pane" },
                         id: "1",
-                        title: "Left Item")),
+                        title: "Left Pane")),
                 WorkspaceBuilder.Window(
                     id: "center",
                     WorkspaceBuilder.Position(0.25, 0),
@@ -76,32 +76,32 @@ namespace LayoutMonitor.ViewModels
                     WorkspaceBuilder.Position(0.75, 0.25),
                     WorkspaceBuilder.Size(0.25, 0.25),
                     WorkspaceBuilder.Pane(
-                        context: new TextBlock { Text = "Right Item 1" },
+                        context: new TextBlock { Text = "Right Pane 1" },
                         id: "3",
-                        title: "Right Item 1"),
+                        title: "Right Pane 1"),
                     WorkspaceBuilder.Pane(
-                        context: new TextBlock { Text = "Right Item 2" },
+                        context: new TextBlock { Text = "Right Pane 2" },
                         id: "4",
-                        title: "Right Item 2")));
+                        title: "Right Pane 2")));
         }
 
         /// <summary>
-        /// Adds a new item to demonstrate layout changes.
+        /// Adds a new pane to demonstrate layout changes.
         /// </summary>
         [RelayCommand]
-        private void AddItem()
+        private void AddPane()
         {
-            WindowPaneViewModel newItem = new CustomToolViewModel()
+            WindowPaneViewModel newPane = new CustomToolViewModel()
             {
-                Id = $"item_{DateTime.Now.Ticks}",
-                Title = "New Item",
-                Context = new TextBlock { Text = $"Added item at {MainWindowViewModel.Now}" },
+                Id = $"pane_{DateTime.Now.Ticks}",
+                Title = "New Pane",
+                Context = new TextBlock { Text = $"Added pane at {MainWindowViewModel.Now}" },
             };
 
             WorkspaceWindowViewModel? target = this.WorkspaceManager.FindWindow("right") ?? this.WorkspaceManager.CascadeWindows();
-            target.AddTab(newItem);
+            target.AddTab(newPane);
 
-            this.StatusMessage = $"[{MainWindowViewModel.Now}] Added new item: {newItem.Title}";
+            this.StatusMessage = $"[{MainWindowViewModel.Now}] Added new pane: {newPane.Title}";
         }
 
         /// <summary>

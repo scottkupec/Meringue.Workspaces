@@ -12,9 +12,9 @@ namespace Meringue.Workspaces.Events
     {
         /// <summary>Initializes a new instance of the <see cref="PaneMovingEventArgs"/> class.</summary>
         /// <param name="pane">The <see cref="WindowPaneViewModel"/> that is being moved.</param>
-        /// <param name="fromWindow">The <see cref="WorkspaceWindowViewModel"/> that the item is being moved from, if known.</param>
-        /// <param name="toWindow">The <see cref="WorkspaceWindowViewModel"/> that the item is being moved to, if known.</param>
-        /// <param name="insertionIndex">The index at which the item should be inserted into the target window, if applicable.</param>
+        /// <param name="fromWindow">The <see cref="WorkspaceWindowViewModel"/> that the pane is being moved from, if known.</param>
+        /// <param name="toWindow">The <see cref="WorkspaceWindowViewModel"/> that the pane is being moved to, if known.</param>
+        /// <param name="insertionIndex">The index at which the pane should be inserted into the target window, if applicable.</param>
         public PaneMovingEventArgs(
             WindowPaneViewModel pane,
             WorkspaceWindowViewModel? fromWindow,
@@ -27,13 +27,13 @@ namespace Meringue.Workspaces.Events
             this.InsertionIndex = insertionIndex;
         }
 
-        /// <summary>Gets the <see cref="WorkspaceWindowViewModel"/> that the item is moving from, if known.</summary>
+        /// <summary>Gets the <see cref="WorkspaceWindowViewModel"/> that the pane is moving from, if known.</summary>
         public WorkspaceWindowViewModel? FromWindow { get; }
 
-        /// <summary>Gets the index at which the item will be inserted into the target window, or <c>null</c> if not specified.</summary>
+        /// <summary>Gets the index at which the pane will be inserted into the target window, or <c>null</c> if not specified.</summary>
         public Int32? InsertionIndex { get; }
 
-        /// <summary>Gets the <see cref="WorkspaceWindowViewModel"/> that the item is moving to, if known.</summary>
+        /// <summary>Gets the <see cref="WorkspaceWindowViewModel"/> that the pane is moving to, if known.</summary>
         public WorkspaceWindowViewModel? ToWindow { get; }
     }
 }

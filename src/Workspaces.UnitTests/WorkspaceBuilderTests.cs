@@ -13,8 +13,8 @@ namespace Meringue.Workspaces.UnitTests
         [Fact]
         public void Workspace_AddsWindow()
         {
-            WindowPaneViewModel item = WorkspaceBuilder.Pane(null, "item-1", "Item One");
-            WorkspaceWindowViewModel window = WorkspaceBuilder.Window(item);
+            WindowPaneViewModel pane = WorkspaceBuilder.Pane(null, "pane-1", "Pane One");
+            WorkspaceWindowViewModel window = WorkspaceBuilder.Window(pane);
 
             WorkspaceManager workspace = WorkspaceBuilder.Workspace(window);
 
@@ -26,8 +26,8 @@ namespace Meringue.Workspaces.UnitTests
         [Fact]
         public void Workspace_AddsMultipleWindows()
         {
-            WorkspaceWindowViewModel window1 = WorkspaceBuilder.Window(WorkspaceBuilder.Pane(null, "item-1", "Item One"));
-            WorkspaceWindowViewModel window2 = WorkspaceBuilder.Window(WorkspaceBuilder.Pane(null, "item-2", "Item Two"));
+            WorkspaceWindowViewModel window1 = WorkspaceBuilder.Window(WorkspaceBuilder.Pane(null, "pane-1", "Pane One"));
+            WorkspaceWindowViewModel window2 = WorkspaceBuilder.Window(WorkspaceBuilder.Pane(null, "pane-2", "Pane Two"));
 
             WorkspaceManager workspace = WorkspaceBuilder.Workspace(window1, window2);
 
@@ -43,17 +43,17 @@ namespace Meringue.Workspaces.UnitTests
         [Fact]
         public void Window_CreatesWindowWithTabs()
         {
-            WindowPaneViewModel item1 = WorkspaceBuilder.Pane(null, "item-1", "Item One");
-            WindowPaneViewModel item2 = WorkspaceBuilder.Pane(null, "item-2", "Item Two");
+            WindowPaneViewModel pane1 = WorkspaceBuilder.Pane(null, "tab-1", "Tab One");
+            WindowPaneViewModel pane2 = WorkspaceBuilder.Pane(null, "tab-2", "Tab Two");
 
-            WorkspaceWindowViewModel window = WorkspaceBuilder.Window(item1, item2);
+            WorkspaceWindowViewModel window = WorkspaceBuilder.Window(pane1, pane2);
 
             window.Tabs.ShouldContain(
-                item1,
+                pane1,
                 $"The first tab passed to {nameof(WorkspaceBuilder.Window)} should be added to the window.");
 
             window.Tabs.ShouldContain(
-                item2,
+                pane2,
                 $"The second tab passed to {nameof(WorkspaceBuilder.Window)} should be added to the window.");
         }
     }

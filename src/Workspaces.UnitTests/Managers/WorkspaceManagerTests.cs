@@ -29,9 +29,11 @@ namespace Meringue.Workspaces.Managers.UnitTests
             manager.ActiveWindow = window1;
 
             manager.ActiveWindow = window2;
+            window1.IsActive
+                .ShouldBeFalse($"Previous active window should have {nameof(window1.IsActive)} cleared.");
 
-            window1.IsActive.ShouldBeFalse("Previous active window should have IsActive cleared.");
-            window2.IsActive.ShouldBeTrue("New active window should have IsActive set.");
+            window2.IsActive
+                .ShouldBeTrue($"New active window should have {nameof(window2.IsActive)} set.");
         }
 
         [Fact]
@@ -43,9 +45,11 @@ namespace Meringue.Workspaces.Managers.UnitTests
             manager.ActiveWindow = window;
 
             manager.ActiveWindow = null;
+            window.IsActive
+                .ShouldBeFalse($"{nameof(window.IsActive)} should be cleared when {nameof(manager.ActiveWindow)} is set to null.");
 
-            window.IsActive.ShouldBeFalse("IsActive should be cleared when ActiveWindow is set to null.");
-            manager.ActiveWindow.ShouldBeNull("ActiveWindow should be null.");
+            manager.ActiveWindow
+                .ShouldBeNull($"{nameof(manager.ActiveWindow)} should be null.");
         }
 
         [Fact]
@@ -58,96 +62,311 @@ namespace Meringue.Workspaces.Managers.UnitTests
             _ = manager.AddWindow(window2);
 
             manager.ActiveWindow = window1;
+            window1.IsActive
+                .ShouldBeTrue($"Active window should have {nameof(window1.IsActive)} set.");
 
-            window1.IsActive.ShouldBeTrue("Active window should have IsActive set.");
-            window2.IsActive.ShouldBeFalse("Inactive window should not have IsActive set.");
+            window2.IsActive
+                .ShouldBeFalse($"Inactive window should not have {nameof(window2.IsActive)} set.");
         }
 
         [Fact]
         public void AddPane_ShouldInsertPaneUsingPreferredWindowId()
         {
-            WindowPaneViewModel item = new() { Title = "Preferred Tab" };
+            WindowPaneViewModel pane = new() { Title = "Preferred Tab" };
             WorkspaceWindowViewModel preferredWindow = new() { Id = "anywindow" };
             WorkspaceManager manager = new();
             _ = manager.AddWindow(preferredWindow);
-            item.PreferredWindowId = preferredWindow.Id;
+            pane.PreferredWindowId = preferredWindow.Id;
 
-            Boolean result = manager.AddPane(item);
-
+            Boolean result = manager.AddPane(pane);
             result
                 .ShouldBeTrue($"{nameof(WorkspaceManager.AddPane)} should succeed when preferred window ID is set.");
 
-            item.Window
-                .ShouldBe(preferredWindow, $"Item should be inserted into preferred {nameof(WorkspaceWindowViewModel)}.");
+            pane.Window
+                .ShouldBe(preferredWindow, $"Pane should be inserted into preferred {nameof(WorkspaceWindowViewModel)}.");
 
-            item.PreferredWindowId
-                .ShouldBeNull("PreferredWindowId should be cleared after insertion.");
+            pane.PreferredWindowId
+                .ShouldBeNull($"{nameof(pane.PreferredWindowId)} should be cleared after insertion.");
         }
 
         [Fact]
         public void AddPane_ShouldInsertPaneWhenNoPreferredWindowId()
         {
-            WindowPaneViewModel item = new() { Title = "Tab Without Preference" };
+            WindowPaneViewModel pane = new() { Title = "Tab Without Preference" };
             WorkspaceManager manager = new();
 
-            Boolean result = manager.AddPane(item);
-
+            Boolean result = manager.AddPane(pane);
             result
                 .ShouldBeTrue($"{nameof(WorkspaceManager.AddPane)} should succeed when no preferred window ID is set.");
 
-            item.Window
-                .ShouldNotBeNull($"Item should be inserted into a {nameof(WorkspaceWindowViewModel)}.");
+            pane.Window
+                .ShouldNotBeNull($"Pane should be inserted into a {nameof(WorkspaceWindowViewModel)}.");
 
-            item.PreferredWindowId
-                .ShouldBeNull("PreferredWindowId should be cleared after insertion.");
+            pane.PreferredWindowId
+                .ShouldBeNull($"{nameof(pane.PreferredWindowId)} should be cleared after insertion.");
         }
 
         [Fact]
         public void AddPane_ShouldInsertPaneWhenPreferredWindowIsNotPresent()
         {
-            WindowPaneViewModel item = new() { Title = "Tab With Missing Preference" };
+            WindowPaneViewModel pane = new() { Title = "Tab With Missing Preference" };
             WorkspaceManager manager = new();
-            item.PreferredWindowId = "not-present-window";
+            pane.PreferredWindowId = "not-present-window";
 
-            Boolean result = manager.AddPane(item);
-
+            Boolean result = manager.AddPane(pane);
             result
                 .ShouldBeTrue($"{nameof(WorkspaceManager.AddPane)} should succeed when the preferred window is not present.");
 
-            item.Window
-                .ShouldNotBeNull($"Item should be inserted into a {nameof(WorkspaceWindowViewModel)}.");
+            pane.Window
+                .ShouldNotBeNull($"Pane should be inserted into a {nameof(WorkspaceWindowViewModel)}.");
 
-            item.PreferredWindowId
-                .ShouldBeNull("PreferredWindowId should be cleared after insertion.");
+            pane.PreferredWindowId
+                .ShouldBeNull($"{nameof(pane.PreferredWindowId)} should be cleared after insertion.");
         }
 
         [Fact]
         public void AddPane_ShouldCreateWindowWhenNoWindowsExist()
         {
-            WindowPaneViewModel item = new() { Title = "Fallback Tab Item" };
+            WindowPaneViewModel pane = new() { Title = "Fallback Tab Pane" };
             WorkspaceManager manager = new();
-
             manager.Windows.Count
                 .ShouldBe(0, $"Sanity: Initial workspace should not contain any {nameof(WorkspaceWindowViewModel)}.");
 
-            Boolean result = manager.AddPane(item);
-
+            Boolean result = manager.AddPane(pane);
             result
                 .ShouldBeTrue($"{nameof(WorkspaceManager.AddPane)} should succeed even when no windows exist.");
 
-            WorkspaceWindowViewModel? insertedWindow = item.Window;
-
+            WorkspaceWindowViewModel? insertedWindow = pane.Window;
             insertedWindow
                 .ShouldNotBeNull($"Workspace should contain a new {nameof(WorkspaceWindowViewModel)}.");
 
             insertedWindow.Tabs
-                .ShouldContain(item, $"New {nameof(WorkspaceWindowViewModel)} should contain the inserted tab.");
+                .ShouldContain(pane, $"New {nameof(WorkspaceWindowViewModel)} should contain the inserted tab.");
+        }
+
+        [AvaloniaFact]
+        public void AttachWindow_BringsAttachedWindowToFront()
+        {
+            WorkspaceManager manager = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+
+            WindowPaneViewModel firstPane = new() { Id = "first", Title = "First" };
+            WindowPaneViewModel secondPane = new() { Id = "second", Title = "Second" };
+            WorkspaceWindowViewModel firstPaneWindow = new();
+            _ = manager.AddWindow(firstPaneWindow);
+            firstPaneWindow.AddTab(firstPane);
+            WorkspaceWindowViewModel secondPaneWindow = new();
+            _ = manager.AddWindow(secondPaneWindow);
+            secondPaneWindow.AddTab(secondPane);
+
+            // Activate the first window so it has the highest z-index.
+            _ = manager.ActivateWindow(firstPaneWindow);
+
+            // Float the second window and re-attach it.
+            manager.FloatWindow(secondPane, null, null);
+            Dispatcher.UIThread.RunJobs();
+
+            secondPaneWindow.IsFloating
+                .ShouldBeTrue($"Sanity: the second window should be {nameof(secondPaneWindow.IsFloating)}.");
+
+            manager.AttachWindow(secondPaneWindow);
+            Dispatcher.UIThread.RunJobs();
+
+            Int32 maxOtherZIndex = manager.Windows
+                .Where(window => !ReferenceEquals(window, secondPaneWindow))
+                .Select(window => window.ZIndex)
+                .DefaultIfEmpty(-1)
+                .Max();
+            secondPaneWindow.ZIndex
+                .ShouldBeGreaterThan(maxOtherZIndex, $"The {nameof(secondPaneWindow.ZIndex)} should be in front of all other windows.");
+        }
+
+        [AvaloniaFact]
+        public void AttachWindow_PlacesPanesInNewWindow()
+        {
+            WorkspaceManager manager = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+
+            // Create an existing window with one pane.
+            WindowPaneViewModel existingPane = new() { Id = "existing", Title = "Existing" };
+            WorkspaceWindowViewModel existingPaneWindow = new();
+            _ = manager.AddWindow(existingPaneWindow);
+            existingPaneWindow.AddTab(existingPane);
+
+            // Create a second pane in its own window and float it.
+            WindowPaneViewModel floatedPane = new() { Id = "floated", Title = "Floated" };
+            WorkspaceWindowViewModel floatedPaneWindow = new();
+            _ = manager.AddWindow(floatedPaneWindow);
+            floatedPaneWindow.AddTab(floatedPane);
+
+            manager.FloatWindow(floatedPane, null, null);
+            Dispatcher.UIThread.RunJobs();
+            floatedPaneWindow.IsFloating
+                .ShouldBeTrue($"Sanity: the floated window should be {nameof(floatedPaneWindow.IsFloating)}.");
+
+            // Attach the floating window.
+            manager.AttachWindow(floatedPaneWindow);
+            Dispatcher.UIThread.RunJobs();
+
+            // The floated pane should be in a new window, not merged into the existing tab stack.
+            WorkspaceWindowViewModel? existingWindow = existingPane.Window;
+            existingWindow
+                .ShouldNotBeNull("Sanity: the existing pane should be in a window.");
+
+            WorkspaceWindowViewModel? floatedWindow = floatedPane.Window;
+            floatedWindow
+                .ShouldNotBeNull($"The floated pane should be in a {nameof(floatedPane.Window)} after attaching.");
+
+            Boolean isDifferentWindow = !ReferenceEquals(existingWindow, floatedWindow);
+            isDifferentWindow
+                .ShouldBeTrue($"The floated pane should be in a new window, not merged into the existing {nameof(existingWindow.Tabs)} stack.");
+        }
+
+        [AvaloniaFact]
+        public void AttachWindow_PreservesFloatingWindowPixelSize()
+        {
+            WorkspaceManager manager = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+                WorkspaceSizeProvider = () => new Size(1200, 800),
+            };
+
+            WindowPaneViewModel pane = new() { Id = "pane", Title = "Pane" };
+            _ = manager.AddPane(pane);
+
+            manager.FloatWindow(pane, null, null);
+            Dispatcher.UIThread.RunJobs();
+
+            WorkspaceWindowViewModel? window = pane.Window;
+            window
+                .ShouldNotBeNull($"Sanity: the floated pane should be in a {nameof(pane.Window)}.");
+
+            window.IsFloating
+                .ShouldBeTrue($"Sanity: the window should be {nameof(window.IsFloating)}.");
+
+            IWindow? floatingWindow = manager.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
+            floatingWindow
+                .ShouldNotBeNull("Sanity: a floating OS window should exist for the floating window.");
+
+            // Simulate the user resizing the floating window.
+            floatingWindow.Width = 600;
+            floatingWindow.Height = 400;
+
+            manager.AttachWindow(window);
+            Dispatcher.UIThread.RunJobs();
+
+            window.Height
+                .ShouldBe(0.5, $"The attached window {nameof(window.Height)} should be the floating window's pixel height relative to the canvas height.");
+
+            window.Width
+                .ShouldBe(0.5, $"The attached window {nameof(window.Width)} should be the floating window's pixel width relative to the canvas width.");
+        }
+
+        [AvaloniaFact]
+        public void AttachWindow_RemovesWindowFromFloatingState()
+        {
+            WorkspaceManager manager = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+
+            WindowPaneViewModel pane = new() { Id = "pane", Title = "Pane" };
+            _ = manager.AddPane(pane);
+
+            manager.FloatWindow(pane, null, null);
+            Dispatcher.UIThread.RunJobs();
+            WorkspaceWindowViewModel? window = pane.Window;
+            window
+                .ShouldNotBeNull($"Sanity: the floated pane should be in a {nameof(pane.Window)}.");
+
+            window.IsFloating
+                .ShouldBeTrue($"Sanity: the window should be {nameof(window.IsFloating)}.");
+
+            manager.AttachWindow(window);
+            Dispatcher.UIThread.RunJobs();
+            window.IsFloating
+                .ShouldBeFalse($"The window should no longer be {nameof(window.IsFloating)} after attaching.");
+
+            pane.Window
+                .ShouldNotBeNull($"The pane should remain in a {nameof(pane.Window)} after attaching.");
+        }
+
+        [AvaloniaFact]
+        public void CloseFloatingWindow_ClosesWindowAndPanes()
+        {
+            WorkspaceManager manager = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+
+            WindowPaneViewModel pane = new() { Id = "pane", Title = "Pane" };
+            _ = manager.AddPane(pane);
+
+            manager.FloatWindow(pane, null, null);
+            Dispatcher.UIThread.RunJobs();
+
+            WorkspaceWindowViewModel? window = pane.Window;
+            window
+                .ShouldNotBeNull($"Sanity: the floated pane should be in a {nameof(pane.Window)}.");
+
+            window.IsFloating
+                .ShouldBeTrue($"Sanity: the window should be {nameof(window.IsFloating)}.");
+
+            IWindow? host = manager.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
+            host
+                .ShouldNotBeNull("Sanity: the floating window should have an OS host.");
+
+            host.Close();
+            Dispatcher.UIThread.RunJobs();
+            manager.Windows
+                .ShouldNotContain(window, $"Closing the floating OS window should remove the workspace window from the {nameof(manager.Windows)}.");
+
+            pane.Window
+                .ShouldBeNull($"Closing the floating OS window should close the pane and clear {nameof(pane.Window)}.");
+        }
+
+        [AvaloniaFact]
+        public void CloseFloatingWindow_WithDisableCloseTab_CancelsClose()
+        {
+            WorkspaceManager manager = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+
+            WindowPaneViewModel pane = new() { Id = "pane", Title = "Pane", DisableClose = true };
+            _ = manager.AddPane(pane);
+
+            manager.FloatWindow(pane, null, null);
+            Dispatcher.UIThread.RunJobs();
+
+            WorkspaceWindowViewModel? window = pane.Window;
+            window
+                .ShouldNotBeNull($"Sanity: the floated pane should be in a {nameof(pane.Window)}.");
+
+            window.IsFloating
+                .ShouldBeTrue($"Sanity: the window should be {nameof(window.IsFloating)}.");
+
+            IWindow? host = manager.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
+            host
+                .ShouldNotBeNull("Sanity: the floating window should have an OS host.");
+
+            host.Close();
+            Dispatcher.UIThread.RunJobs();
+            window.IsFloating
+                .ShouldBeTrue($"Closing should be cancelled when a tab has {nameof(pane.DisableClose)} set.");
+
+            pane.Window
+                .ShouldNotBeNull($"The pane should remain open when a tab has {nameof(pane.DisableClose)} set.");
         }
 
         [Fact]
-        public void CloseItem_RemovesItemFromItems()
+        public void ClosePane_RemovesPaneFromWindow()
         {
-            WindowPaneViewModel item = new()
+            WindowPaneViewModel pane = new()
             {
                 Id = "close1",
                 Title = "Closable",
@@ -155,344 +374,13 @@ namespace Meringue.Workspaces.Managers.UnitTests
             };
 
             WorkspaceManager manager = new();
-            manager.AddPane(item);
-
-            item.Window
-                .ShouldNotBeNull("Item should be in a window before CloseCommand is executed.");
-
-            item.CloseCommand.Execute(null);
-
-            item.Window
-                .ShouldBeNull("Item should be removed from its window after CloseCommand is executed.");
-        }
-
-        [Fact]
-        public void ItemClosing_CancelPreventsClose()
-        {
-            WindowPaneViewModel item = new() { Title = "Closeable" };
-            WorkspaceManager manager = new();
-            manager.AddPane(item);
-
-            Boolean closedRaised = false;
-            manager.PaneClosing += (_, e) => e.Cancel = true;
-            manager.PaneClosed += (_, _) => closedRaised = true;
-
-            item.CloseCommand.Execute(null);
-
-            item.Window.ShouldNotBeNull("Item should remain in a window when closing is cancelled.");
-            closedRaised.ShouldBeFalse("ItemClosed should not be raised when closing is cancelled.");
-        }
-
-        [Fact]
-        public void MakeActiveRequested_CancelPreventsActivation()
-        {
-            WindowPaneViewModel item = new() { Title = "Item" };
-            WorkspaceManager manager = new();
-            _ = manager.AddPane(item);
-
-            manager.WindowActivating += (_, e) => e.Cancel = true;
-
-            item.MakeActiveCommand.Execute(null);
-
-            manager.ActiveWindow.ShouldBeNull("ActiveWindow should remain null when activation is cancelled.");
-        }
-
-        [Fact]
-        public void MakeActiveRequested_IgnoresItemNotInWorkspace()
-        {
-            WindowPaneViewModel itemInWorkspace = new() { Title = "In" };
-            WindowPaneViewModel itemOutside = new() { Title = "Out" };
-            WorkspaceManager manager = new();
-            _ = manager.AddPane(itemInWorkspace);
-
-            Boolean activatingRaised = false;
-            manager.WindowActivating += (_, _) => activatingRaised = true;
-
-            // Simulate request for item not in workspace
-            itemOutside.MakeActiveCommand.Execute(null);
-
-            activatingRaised.ShouldBeFalse("WindowActivating should not be raised for item not in workspace.");
-            manager.ActiveWindow.ShouldBeNull("ActiveWindow should remain null.");
-        }
-
-        [Fact]
-        public void MakeActiveRequested_RaisesWindowActivatingAndWindowActivated()
-        {
-            WindowPaneViewModel item = new() { Title = "Item" };
-            WorkspaceWindowViewModel window = new();
-
-            WorkspaceManager manager = new();
-            _ = manager.AddWindow(window);
-            _ = manager.AddPane(item);
-
-            WindowActivatingEventArgs? activatingArgs = null;
-            WindowActivatedEventArgs? activatedArgs = null;
-            manager.WindowActivating += (_, e) => activatingArgs = e;
-            manager.WindowActivated += (_, e) => activatedArgs = e;
-
-            item.MakeActiveCommand.Execute(null);
-
-            activatingArgs.ShouldNotBeNull("WindowActivating should be raised.");
-            activatingArgs.Window.ShouldBe(window, "WindowActivating args should reference the activated window.");
-            activatingArgs.Cancel.ShouldBeFalse("WindowActivating should not be cancelled by default.");
-
-            activatedArgs.ShouldNotBeNull("WindowActivated should be raised.");
-            activatedArgs.Window.ShouldBe(window, "WindowActivated args should reference the activated window.");
-
-            manager.ActiveWindow.ShouldBe(window, "Manager ActiveWindow should be set after activation request.");
-            window.IsActive.ShouldBeTrue("Window IsActive flag should be true after activation.");
-        }
-
-        [Fact]
-        public void MakeActiveRequested_AlreadyActiveWindow_RaisesNoEvents()
-        {
-            WindowPaneViewModel item = new() { Title = "Item" };
-            WorkspaceManager manager = new();
-            _ = manager.AddPane(item);
-
-            Int32 activatingCount = 0;
-            Int32 activatedCount = 0;
-            manager.WindowActivating += (_, _) => activatingCount++;
-            manager.WindowActivated += (_, _) => activatedCount++;
-
-            // Simulate the pane requesting activation twice (pointer press followed by the
-            // focus change that follows it).
-            item.MakeActiveCommand.Execute(null);
-            item.MakeActiveCommand.Execute(null);
-
-            activatingCount.ShouldBe(1, "WindowActivating should only be raised for the initial activation.");
-            activatedCount.ShouldBe(1, "WindowActivated should only be raised for the initial activation.");
-            manager.ActiveWindow.ShouldBe(item.Window, "Manager ActiveWindow should remain the activated window.");
-        }
-
-        [AvaloniaFact]
-        public void MoveItem_BetweenWindows_MovesTabToTargetWindow()
-        {
-            WorkspaceWindowViewModel sourceWindow = new();
-            WorkspaceWindowViewModel targetWindow = new();
-
-            WindowPaneViewModel item1 = new() { Title = "item1" };
-            WindowPaneViewModel item2 = new() { Title = "item2" };
-
-            WorkspaceManager manager = new();
-            _ = manager.AddWindow(sourceWindow);
-            _ = manager.AddWindow(targetWindow);
-            _ = manager.AddPane(item1);
-            _ = manager.AddPane(item2);
-
-            item1.RequestMove(targetWindow, 0);
-
-            targetWindow.Tabs
-                .ShouldContain(item1, "item1 should be in the target window.");
-            sourceWindow.Tabs
-                .ShouldNotContain(item1, "item1 should no longer be in the source window.");
-            sourceWindow.Tabs
-                .ShouldContain(item2, "item2 should remain in the source window.");
-        }
-
-        [AvaloniaFact]
-        public void MoveItem_WithinWindow_ReordersTab()
-        {
-            WorkspaceWindowViewModel window = new();
-
-            WindowPaneViewModel item1 = new() { Title = "item1" };
-            WindowPaneViewModel item2 = new() { Title = "item2" };
-
-            WorkspaceManager manager = new();
-            _ = manager.AddWindow(window);
-            _ = manager.AddPane(item1);
-            _ = manager.AddPane(item2);
-
-            item2.RequestMove(window, 0);
-
-            window.Tabs[0]
-                .ShouldBe(item2, "item2 should be first after the reorder.");
-            window.Tabs[1]
-                .ShouldBe(item1, "item1 should be second after the reorder.");
-        }
-
-        [AvaloniaFact]
-        public void MoveItem_FromLastTab_ClosesSourceWindow()
-        {
-            WorkspaceWindowViewModel sourceWindow = new();
-            WorkspaceWindowViewModel targetWindow = new();
-
-            WindowPaneViewModel item1 = new() { Title = "item1" };
-            WindowPaneViewModel item2 = new() { Title = "item2" };
-
-            WorkspaceManager manager = new();
-            _ = manager.AddWindow(sourceWindow);
-            _ = manager.AddWindow(targetWindow);
-            _ = manager.AddPane(item1);
-            _ = manager.AddPane(item2);
-
-            item1.RequestMove(targetWindow, 0);
-            item2.RequestMove(targetWindow, 1);
-
-            targetWindow.Tabs
-                .ShouldContain(item1, "item1 should be in the target window.");
-            targetWindow.Tabs
-                .ShouldContain(item2, "item2 should be in the target window.");
-            manager.Windows
-                .ShouldNotContain(sourceWindow, "The source window should close when its last tab is moved out.");
-        }
-
-        [Fact]
-        public void RemoveItem_ShouldCloseWindowOnLastItemRemoved()
-        {
-            WindowPaneViewModel item = new() { Title = "Removable Item" };
-            WorkspaceManager manager = new();
-            _ = manager.AddPane(item);
-
-            manager.Windows.Count
-                .ShouldBe(1, "Sanity: Adding an item should create a single window.");
-
-            Boolean result = manager.RemovePane(item);
-
-            result
-                .ShouldBeTrue($"{nameof(WorkspaceManager.RemovePane)} should succeed when item is present.");
-
-            item.Window
-                .ShouldBeNull($"Item should be removed from a window.");
-
-            manager.Windows.Count
-                .ShouldBe(0, "Removing the last item from a window should close the window.");
-        }
-
-        [Fact]
-        public void RemoveItem_ShouldRemoveTabWhenPresentInWindow()
-        {
-            WindowPaneViewModel item = new() { Title = "Removable Item" };
-            WindowPaneViewModel stayingTab = new() { Title = "Staying Item" };
-            WorkspaceManager manager = new();
-            _ = manager.AddPane(item);
-            _ = manager.AddPane(stayingTab);
-
-            Boolean result = manager.RemovePane(item);
-
-            result
-                .ShouldBeTrue($"{nameof(WorkspaceManager.RemovePane)} should succeed when item is present.");
-
-            item.Window
-                .ShouldBeNull($"Item should be removed from a window.");
-
-            stayingTab.Window
-                .ShouldNotBeNull("The item not removed should still be present in a window.");
-        }
-
-        [Fact]
-        public void RemoveItem_ShouldReturnTrueWhenTabNotPresent()
-        {
-            WindowPaneViewModel item = new() { Title = "Missing Item" };
-            WorkspaceManager manager = new();
-
-            Boolean result = manager.RemovePane(item);
-
-            result
-                .ShouldBeTrue($"{nameof(WorkspaceManager.RemovePane)} should return true even if item is not present.");
-
-            manager.FindPane(item.Id)
-                .ShouldBeNull($"Item should not exist in the {nameof(WorkspaceManager)}.");
-        }
-
-        [Fact]
-        public void MinimizeWindow_ShouldAddWindowToMinimizedWindows()
-        {
-            WorkspaceWindowViewModel window = new();
-            WorkspaceManager manager = new();
-            _ = manager.AddWindow(window);
-
-            manager.MinimizedWindows
-                .ShouldNotContain(window, $"Sanity: Window should not be in {nameof(manager.MinimizedWindows)} before minimize.");
-
-            _ = manager.MinimizeWindow(window);
-
-            manager.MinimizedWindows
-                .ShouldContain(window, $"Window should be in {nameof(manager.MinimizedWindows)} after minimize.");
-
-            window.State
-                .ShouldBe(WindowState.Minimized, "Window state should be Minimized after minimize.");
-
-            manager.ShouldShowMinimizedWindows
-                .ShouldBeTrue($"{nameof(manager.ShouldShowMinimizedWindows)} should be true when a window is minimized.");
-        }
-
-        [Fact]
-        public void RestoreWindow_ShouldRemoveWindowFromMinimizedWindows()
-        {
-            WorkspaceWindowViewModel window = new();
-            WorkspaceManager manager = new();
-            _ = manager.AddWindow(window);
-            _ = manager.MinimizeWindow(window);
-
-            manager.MinimizedWindows
-                .ShouldContain(window, $"Sanity: Window should be in {nameof(manager.MinimizedWindows)} before restore.");
-
-            _ = manager.RestoreWindow(window);
-
-            manager.MinimizedWindows
-                .ShouldNotContain(window, $"Window should be removed from {nameof(manager.MinimizedWindows)} after restore.");
-
-            window.State
-                .ShouldBe(WindowState.Normal, "Window state should be Normal after restore.");
-
-            manager.ShouldShowMinimizedWindows
-                .ShouldBeFalse($"{nameof(manager.ShouldShowMinimizedWindows)} should be false after restoring the only minimized window.");
-        }
-
-        [Fact]
-        public void MinimizeWindow_ShouldReturnFalseForUnknownWindow()
-        {
-            WorkspaceWindowViewModel window = new();
-            WorkspaceManager manager = new();
-
-            Boolean result = manager.MinimizeWindow(window);
-
-            result.ShouldBeFalse("MinimizeWindow should return false for a window not in the manager.");
-            manager.MinimizedWindows
-                .ShouldNotContain(window, $"Window should not be in {nameof(manager.MinimizedWindows)} for an unknown window.");
-        }
-
-        [Fact]
-        public void WindowAttachRequested_RaisedWhenWindowRequestsAttach()
-        {
-            WorkspaceWindowViewModel window = new();
-            WorkspaceManager manager = new();
-            _ = manager.AddWindow(window);
-
-            WorkspaceWindowViewModel? attachedWindow = null;
-            manager.WindowAttachRequested += (_, eventArgs) => attachedWindow = eventArgs.Window;
-
-            window.RequestAttach();
-
-            attachedWindow
-                .ShouldBe(window, "WindowAttachRequested should be raised with the requesting window.");
-        }
-
-        [Fact]
-        public void FindItem_LocatesItemInPrimaryWorkspace()
-        {
-            WindowPaneViewModel item = new()
-            {
-                Id = "findme",
-                Title = "Find Me",
-                Context = new Object(),
-            };
-
-            WorkspaceManager manager = new();
-            _ = manager.AddPane(item);
-
-            WindowPaneViewModel? found = manager.FindPane("findme");
-
-            found.ShouldBe(item, "FindItem should return the item from the manager.");
-        }
-
-        [Fact]
-        public void FindItem_ReturnsNullWhenNotFound()
-        {
-            WorkspaceManager manager = new();
-            WindowPaneViewModel? found = manager.FindPane("does-not-exist");
-            found.ShouldBeNull("FindItem should return null when the item id is not found in the primary or hidden collections.");
+            manager.AddPane(pane);
+            pane.Window
+                .ShouldNotBeNull($"Pane should be in a {nameof(pane.Window)} before {nameof(pane.CloseCommand)} is executed.");
+
+            pane.CloseCommand.Execute(null);
+            pane.Window
+                .ShouldBeNull($"Pane should be removed from its {nameof(pane.Window)} after {nameof(pane.CloseCommand)} is executed.");
         }
 
         [Fact]
@@ -511,103 +399,49 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
-        public void LayoutChangedRaised_WhenItemClosed()
-        {
-            TestWorkspaceManager manager = new();
-            Boolean raised = false;
-            manager.LayoutChanged += (_, _) => raised = true;
-            WindowPaneViewModel item = new() { Id = "item1" };
-
-            manager.RaiseItemClosed(item);
-
-            raised.ShouldBeTrue("LayoutChanged should be raised when item is closed.");
-        }
-
-        [Fact]
-        public void LayoutChangedRaised_WhenItemMoved()
-        {
-            TestWorkspaceManager manager = new();
-            Boolean raised = false;
-            manager.LayoutChanged += (_, _) => raised = true;
-            WindowPaneViewModel item = new() { Id = "item1" };
-            WorkspaceWindowViewModel source = new();
-            WorkspaceWindowViewModel target = new();
-
-            manager.RaiseItemMoved(item, source, target, 0);
-
-            raised.ShouldBeTrue("LayoutChanged should be raised when item is moved.");
-        }
-
-        [Fact]
         public void EventAccessors_MultipleSubscribersReceiveEvents()
         {
             TestWorkspaceManager manager = new();
-            WindowPaneViewModel item = new() { Id = "item1" };
+            WindowPaneViewModel pane = new() { Id = "pane1" };
             Int32 callCount = 0;
             manager.PaneClosed += (_, _) => callCount++;
             manager.PaneClosed += (_, _) => callCount++;
 
-            manager.RaiseItemClosed(item);
-
-            callCount.ShouldBe(2, "Multiple subscribers should each receive the event.");
+            manager.RaisePaneClosed(pane);
+            callCount
+                .ShouldBe(2, "Multiple subscribers should each receive the event.");
         }
 
         [Fact]
-        public void EventForwarded_WhenItemClosed()
+        public void EventRaised_WhenPaneClosed()
         {
             TestWorkspaceManager manager = new();
             Boolean raised = false;
-            WindowPaneViewModel item = new() { Id = "item1" };
+            WindowPaneViewModel pane = new() { Id = "pane1" };
             manager.PaneClosed += (_, _) => raised = true;
 
-            manager.RaiseItemClosed(item);
-
-            raised.ShouldBeTrue("ItemClosed should be raised on the control manager.");
+            manager.RaisePaneClosed(pane);
+            raised
+                .ShouldBeTrue($"{nameof(manager.PaneClosed)} should be raised on the control manager.");
         }
 
         [Fact]
-        public void EventForwarded_WhenItemMoved()
+        public void EventRaised_WhenPaneMoved()
         {
             TestWorkspaceManager manager = new();
             Boolean raised = false;
-            WindowPaneViewModel item = new() { Id = "item1" };
+            WindowPaneViewModel pane = new() { Id = "pane1" };
             WorkspaceWindowViewModel source = new();
             WorkspaceWindowViewModel target = new();
             manager.PaneMoved += (_, _) => raised = true;
 
-            manager.RaiseItemMoved(item, source, target, 0);
-
-            raised.ShouldBeTrue("ItemMoved should be raised on the control manager.");
+            manager.RaisePaneMoved(pane, source, target, 0);
+            raised
+                .ShouldBeTrue($"{nameof(manager.PaneMoved)} should be raised on the control manager.");
         }
 
         [Fact]
-        public void EventForwarded_WhenWindowCreated()
-        {
-            TestWorkspaceManager manager = new();
-            Boolean raised = false;
-            WorkspaceWindowViewModel window = new();
-            manager.WindowCreated += (_, _) => raised = true;
-
-            manager.RaiseWindowCreated(window);
-
-            raised.ShouldBeTrue("WindowCreated should be raised on the control manager.");
-        }
-
-        [Fact]
-        public void EventForwarded_WhenWindowClosed()
-        {
-            TestWorkspaceManager manager = new();
-            Boolean raised = false;
-            WorkspaceWindowViewModel window = new();
-            manager.WindowClosed += (_, _) => raised = true;
-
-            manager.RaiseWindowClosed(window);
-
-            raised.ShouldBeTrue("WindowClosed should be raised on the control manager.");
-        }
-
-        [Fact]
-        public void EventForwarded_WhenWindowActivated()
+        public void EventRaised_WhenWindowActivated()
         {
             TestWorkspaceManager manager = new();
             Boolean raised = false;
@@ -615,25 +449,38 @@ namespace Meringue.Workspaces.Managers.UnitTests
             manager.WindowActivated += (_, _) => raised = true;
 
             manager.RaiseWindowActivated(window);
-
-            raised.ShouldBeTrue("WindowActivated should be raised on the control manager.");
+            raised
+                .ShouldBeTrue($"{nameof(manager.WindowActivated)} should be raised on the control manager.");
         }
 
         [Fact]
-        public void EventForwarded_WhenWindowMinimized()
+        public void EventRaised_WhenWindowCreated()
         {
             TestWorkspaceManager manager = new();
             Boolean raised = false;
             WorkspaceWindowViewModel window = new();
-            manager.WindowMinimized += (_, _) => raised = true;
+            manager.WindowCreated += (_, _) => raised = true;
 
-            manager.RaiseWindowMinimized(window);
-
-            raised.ShouldBeTrue("WindowMinimized should be raised on the control manager.");
+            manager.RaiseWindowCreated(window);
+            raised
+                .ShouldBeTrue($"{nameof(manager.WindowCreated)} should be raised on the control manager.");
         }
 
         [Fact]
-        public void EventForwarded_WhenWindowMaximized()
+        public void EventRaised_WhenWindowClosed()
+        {
+            TestWorkspaceManager manager = new();
+            Boolean raised = false;
+            WorkspaceWindowViewModel window = new();
+            manager.WindowClosed += (_, _) => raised = true;
+
+            manager.RaiseWindowClosed(window);
+            raised
+                .ShouldBeTrue($"{nameof(manager.WindowClosed)} should be raised on the control manager.");
+        }
+
+        [Fact]
+        public void EventRaised_WhenWindowMaximized()
         {
             TestWorkspaceManager manager = new();
             Boolean raised = false;
@@ -641,25 +488,25 @@ namespace Meringue.Workspaces.Managers.UnitTests
             manager.WindowMaximized += (_, _) => raised = true;
 
             manager.RaiseWindowMaximized(window);
-
-            raised.ShouldBeTrue("WindowMaximized should be raised on the control manager.");
+            raised
+                .ShouldBeTrue($"{nameof(manager.WindowMaximized)} should be raised on the control manager.");
         }
 
         [Fact]
-        public void EventForwarded_WhenWindowRestored()
+        public void EventRaised_WhenWindowMinimized()
         {
             TestWorkspaceManager manager = new();
             Boolean raised = false;
             WorkspaceWindowViewModel window = new();
-            manager.WindowRestored += (_, _) => raised = true;
+            manager.WindowMinimized += (_, _) => raised = true;
 
-            manager.RaiseWindowRestored(window);
-
-            raised.ShouldBeTrue("WindowRestored should be raised on the control manager.");
+            manager.RaiseWindowMinimized(window);
+            raised
+                .ShouldBeTrue($"{nameof(manager.WindowMinimized)} should be raised on the control manager.");
         }
 
         [Fact]
-        public void EventForwarded_WhenWindowMoved()
+        public void EventRaised_WhenWindowMoved()
         {
             TestWorkspaceManager manager = new();
             Boolean raised = false;
@@ -667,12 +514,12 @@ namespace Meringue.Workspaces.Managers.UnitTests
             manager.WindowMoved += (_, _) => raised = true;
 
             manager.RaiseWindowMoved(window);
-
-            raised.ShouldBeTrue("WindowMoved should be raised on the control manager.");
+            raised
+                .ShouldBeTrue($"{nameof(manager.WindowMoved)} should be raised on the control manager.");
         }
 
         [Fact]
-        public void EventForwarded_WhenWindowResized()
+        public void EventRaised_WhenWindowResized()
         {
             TestWorkspaceManager manager = new();
             Boolean raised = false;
@@ -680,397 +527,474 @@ namespace Meringue.Workspaces.Managers.UnitTests
             manager.WindowResized += (_, _) => raised = true;
 
             manager.RaiseWindowResized(window);
+            raised
+                .ShouldBeTrue($"{nameof(manager.WindowResized)} should be raised on the control manager.");
+        }
 
-            raised.ShouldBeTrue("WindowResized should be raised on the control manager.");
+        [Fact]
+        public void EventRaised_WhenWindowRestored()
+        {
+            TestWorkspaceManager manager = new();
+            Boolean raised = false;
+            WorkspaceWindowViewModel window = new();
+            manager.WindowRestored += (_, _) => raised = true;
+
+            manager.RaiseWindowRestored(window);
+            raised
+                .ShouldBeTrue($"{nameof(manager.WindowRestored)} should be raised on the control manager.");
+        }
+
+        [Fact]
+        public void FindPane_LocatesPaneInPrimaryWorkspace()
+        {
+            WindowPaneViewModel pane = new()
+            {
+                Id = "findme",
+                Title = "Find Me",
+                Context = new Object(),
+            };
+
+            WorkspaceManager manager = new();
+            _ = manager.AddPane(pane);
+
+            WindowPaneViewModel? found = manager.FindPane("findme");
+            found
+                .ShouldBe(pane, $"{nameof(manager.FindPane)} should return the pane from the manager.");
+        }
+
+        [Fact]
+        public void FindPane_ReturnsNullWhenNotFound()
+        {
+            WorkspaceManager manager = new();
+            WindowPaneViewModel? found = manager.FindPane("does-not-exist");
+            found
+                .ShouldBeNull($"{nameof(manager.FindPane)} should return null when the pane id is not found in the primary or hidden collections.");
         }
 
         [AvaloniaFact]
-        public void DockWindow_RemovesWindowFromFloatingState()
+        public void FloatPane_FloatsEntireWindowNotJustRequestedTab()
         {
             WorkspaceManager manager = new()
             {
                 WindowManager = new WindowManager(new TestWindowFactory()),
             };
 
-            WindowPaneViewModel item = new() { Id = "item", Title = "Item" };
-            _ = manager.AddPane(item);
+            WindowPaneViewModel firstPane = new() { Id = "first", Title = "First" };
+            WindowPaneViewModel secondPane = new() { Id = "second", Title = "Second" };
+            _ = manager.AddPane(firstPane);
+            _ = manager.AddPane(secondPane);
 
-            manager.FloatItem(item, null, null);
+            WorkspaceWindowViewModel? sourceWindow = firstPane.Window;
+            sourceWindow
+                .ShouldNotBeNull("Sanity: the panes should be in a window.");
+
+            sourceWindow.Tabs
+                .ShouldContain(secondPane, "Sanity: both panes should be tabs of the same window.");
+
+            manager.FloatWindow(firstPane, null, null);
             Dispatcher.UIThread.RunJobs();
+            sourceWindow.IsFloating
+                .ShouldBeTrue($"{nameof(WorkspaceManagerTestExtensions.FloatWindow)} should float the whole window, not just the requested tab.");
 
-            WorkspaceWindowViewModel? window = item.Window;
-            window.ShouldNotBeNull("Sanity: the floated item should be in a window.");
-            window.IsFloating.ShouldBeTrue("Sanity: the window should be floating.");
+            sourceWindow.Tabs
+                .ShouldContain(firstPane, $"The floated window's {nameof(sourceWindow.Tabs)} should retain the requested tab.");
 
-            manager.AttachWindow(window);
-            Dispatcher.UIThread.RunJobs();
+            sourceWindow.Tabs
+                .ShouldContain(secondPane, $"The floated window's {nameof(sourceWindow.Tabs)} should retain the other tab.");
 
-            window.IsFloating.ShouldBeFalse("The window should no longer be floating after docking.");
-            item.Window.ShouldNotBeNull("The item should remain in a window after docking.");
-        }
+            firstPane.Window
+                .ShouldNotBeNull($"The floated window's tabs should remain in a {nameof(firstPane.Window)}.");
 
-        [AvaloniaFact]
-        public void CloseFloatingWindow_ClosesWindowAndPanes()
-        {
-            WorkspaceManager manager = new()
-            {
-                WindowManager = new WindowManager(new TestWindowFactory()),
-            };
+            secondPane.Window
+                .ShouldNotBeNull($"The floated window's tabs should remain in a {nameof(secondPane.Window)}.");
 
-            WindowPaneViewModel item = new() { Id = "item", Title = "Item" };
-            _ = manager.AddPane(item);
-
-            manager.FloatItem(item, null, null);
-            Dispatcher.UIThread.RunJobs();
-
-            WorkspaceWindowViewModel? window = item.Window;
-            window.ShouldNotBeNull("Sanity: the floated item should be in a window.");
-            window.IsFloating.ShouldBeTrue("Sanity: the window should be floating.");
-
-            IWindow? host = manager.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
-            host.ShouldNotBeNull("Sanity: the floating window should have an OS host.");
-
-            host.Close();
-            Dispatcher.UIThread.RunJobs();
-
-            manager.Windows.ShouldNotContain(window, "Closing the floating OS window should close the workspace window.");
-            item.Window.ShouldBeNull("Closing the floating OS window should close the pane.");
-        }
-
-        [AvaloniaFact]
-        public void CloseFloatingWindow_WithDisableCloseTab_CancelsClose()
-        {
-            WorkspaceManager manager = new()
-            {
-                WindowManager = new WindowManager(new TestWindowFactory()),
-            };
-
-            WindowPaneViewModel item = new() { Id = "item", Title = "Item", DisableClose = true };
-            _ = manager.AddPane(item);
-
-            manager.FloatItem(item, null, null);
-            Dispatcher.UIThread.RunJobs();
-
-            WorkspaceWindowViewModel? window = item.Window;
-            window.ShouldNotBeNull("Sanity: the floated item should be in a window.");
-            window.IsFloating.ShouldBeTrue("Sanity: the window should be floating.");
-
-            IWindow? host = manager.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
-            host.ShouldNotBeNull("Sanity: the floating window should have an OS host.");
-
-            host.Close();
-            Dispatcher.UIThread.RunJobs();
-
-            window.IsFloating.ShouldBeTrue("Closing should be cancelled when a tab has DisableClose set.");
-            item.Window.ShouldNotBeNull("The pane should remain open when a tab has DisableClose set.");
-        }
-
-        [AvaloniaFact]
-        public void FloatItem_StillWorksAfterFloatAndDockCycle()
-        {
-            WorkspaceManager manager = new()
-            {
-                WindowManager = new WindowManager(new TestWindowFactory()),
-            };
-
-            WindowPaneViewModel item = new() { Id = "item", Title = "Item" };
-            _ = manager.AddPane(item);
-
-            manager.FloatItem(item, null, null);
-            Dispatcher.UIThread.RunJobs();
-
-            WorkspaceWindowViewModel? window = item.Window;
-            window.ShouldNotBeNull("Sanity: the item should be in a window.");
-            window.IsFloating.ShouldBeTrue("Sanity: the window should be floating after the first float.");
-
-            manager.AttachWindow(window);
-            Dispatcher.UIThread.RunJobs();
-
-            window.IsFloating.ShouldBeFalse("The window should be docked after re-attach.");
-
-            manager.FloatItem(item, null, null);
-            Dispatcher.UIThread.RunJobs();
-
-            window.IsFloating.ShouldBeTrue("The window should be floating again after the second float.");
-        }
-
-        [AvaloniaFact]
-        public void FloatItem_FloatsEntireWindowNotJustRequestedTab()
-        {
-            WorkspaceManager manager = new()
-            {
-                WindowManager = new WindowManager(new TestWindowFactory()),
-            };
-
-            WindowPaneViewModel firstItem = new() { Id = "first", Title = "First" };
-            WindowPaneViewModel secondItem = new() { Id = "second", Title = "Second" };
-            _ = manager.AddPane(firstItem);
-            _ = manager.AddPane(secondItem);
-
-            WorkspaceWindowViewModel? sourceWindow = firstItem.Window;
-            sourceWindow.ShouldNotBeNull("Sanity: the items should be in a window.");
-            sourceWindow.Tabs.ShouldContain(secondItem, "Sanity: both items should be tabs of the same window.");
-
-            manager.FloatItem(firstItem, null, null);
-            Dispatcher.UIThread.RunJobs();
-
-            sourceWindow.IsFloating.ShouldBeTrue($"{nameof(WorkspaceManagerTestExtensions.FloatItem)} should float the whole window, not just the requested tab.");
-            sourceWindow.Tabs.ShouldContain(firstItem, "The floated window should retain the requested tab.");
-            sourceWindow.Tabs.ShouldContain(secondItem, "The floated window should retain the other tab.");
-            firstItem.Window.ShouldNotBeNull("The floated window's tabs should remain in a window.");
-            secondItem.Window.ShouldNotBeNull("The floated window's tabs should remain in a window.");
             sourceWindow.Selected
-                .ShouldBe(firstItem, "The requested item should be the selected tab of the floated window.");
+                .ShouldBe(firstPane, $"The requested pane should be the {nameof(sourceWindow.Selected)} tab of the floated window.");
         }
 
         [AvaloniaFact]
-        public void DockWindow_PlacesItemsInNewWindow()
+        public void FloatPane_StillWorksAfterFloatAndAttachCycle()
         {
             WorkspaceManager manager = new()
             {
                 WindowManager = new WindowManager(new TestWindowFactory()),
             };
 
-            // Create an existing window with one item.
-            WindowPaneViewModel existingItem = new() { Id = "existing", Title = "Existing" };
-            WorkspaceWindowViewModel existingItemWindow = new();
-            _ = manager.AddWindow(existingItemWindow);
-            existingItemWindow.AddTab(existingItem);
+            WindowPaneViewModel pane = new() { Id = "pane", Title = "Pane" };
+            _ = manager.AddPane(pane);
 
-            // Create a second item in its own window and float it.
-            WindowPaneViewModel floatedItem = new() { Id = "floated", Title = "Floated" };
-            WorkspaceWindowViewModel floatedItemWindow = new();
-            _ = manager.AddWindow(floatedItemWindow);
-            floatedItemWindow.AddTab(floatedItem);
-
-            manager.FloatItem(floatedItem, null, null);
+            manager.FloatWindow(pane, null, null);
             Dispatcher.UIThread.RunJobs();
+            WorkspaceWindowViewModel? window = pane.Window;
+            window
+                .ShouldNotBeNull($"Sanity: the pane should be in a {nameof(pane.Window)}.");
 
-            floatedItemWindow.IsFloating.ShouldBeTrue("Sanity: the floated window should be floating.");
-
-            // Dock the floating window.
-            manager.AttachWindow(floatedItemWindow);
-            Dispatcher.UIThread.RunJobs();
-
-            // The floated item should be in a new window, not merged into the existing tab stack.
-            WorkspaceWindowViewModel? existingWindow = existingItem.Window;
-            WorkspaceWindowViewModel? floatedWindow = floatedItem.Window;
-
-            existingWindow.ShouldNotBeNull("Sanity: the existing item should be in a window.");
-            floatedWindow.ShouldNotBeNull("The floated item should be in a window after docking.");
-            Boolean isDifferentWindow = !ReferenceEquals(existingWindow, floatedWindow);
-            isDifferentWindow.ShouldBeTrue("The floated item should be in a new window, not merged into the existing tab stack.");
-        }
-
-        [AvaloniaFact]
-        public void DockWindow_PreservesFloatingWindowPixelSize()
-        {
-            WorkspaceManager manager = new()
-            {
-                WindowManager = new WindowManager(new TestWindowFactory()),
-                WorkspaceSizeProvider = () => new Size(1200, 800),
-            };
-
-            WindowPaneViewModel item = new() { Id = "item", Title = "Item" };
-            _ = manager.AddPane(item);
-
-            manager.FloatItem(item, null, null);
-            Dispatcher.UIThread.RunJobs();
-
-            WorkspaceWindowViewModel? window = item.Window;
-            window.ShouldNotBeNull("Sanity: the floated item should be in a window.");
-            window.IsFloating.ShouldBeTrue("Sanity: the window should be floating.");
-
-            IWindow? floatingWindow = manager.WindowManager.Windows
-                .FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
-            floatingWindow.ShouldNotBeNull("Sanity: a floating OS window should exist for the floating window.");
-
-            // Simulate the user resizing the floating window.
-            floatingWindow.Width = 600;
-            floatingWindow.Height = 400;
+            window.IsFloating
+                .ShouldBeTrue($"Sanity: the window should be {nameof(window.IsFloating)} after the first float.");
 
             manager.AttachWindow(window);
             Dispatcher.UIThread.RunJobs();
+            window.IsFloating
+                .ShouldBeFalse($"The window should not be {nameof(window.IsFloating)} after re-attach.");
 
-            window.Width.ShouldBe(0.5, "The docked window width should be the floating window's pixel width relative to the canvas width.");
-            window.Height.ShouldBe(0.5, "The docked window height should be the floating window's pixel height relative to the canvas height.");
+            manager
+                .FloatWindow(pane, null, null);
+
+            Dispatcher.UIThread.RunJobs();
+            window.IsFloating
+                .ShouldBeTrue($"The window should be {nameof(window.IsFloating)} again after the second float.");
+        }
+
+        [Fact]
+        public void LayoutChangedRaised_WhenPaneClosed()
+        {
+            TestWorkspaceManager manager = new();
+            Boolean raised = false;
+            manager.LayoutChanged += (_, _) => raised = true;
+            WindowPaneViewModel pane = new() { Id = "pane1" };
+
+            manager.RaisePaneClosed(pane);
+            raised
+                .ShouldBeTrue($"{nameof(manager.LayoutChanged)} should be raised when pane is closed.");
+        }
+
+        [Fact]
+        public void LayoutChangedRaised_WhenPaneMoved()
+        {
+            TestWorkspaceManager manager = new();
+            Boolean raised = false;
+            manager.LayoutChanged += (_, _) => raised = true;
+            WindowPaneViewModel pane = new() { Id = "pane1" };
+            WorkspaceWindowViewModel source = new();
+            WorkspaceWindowViewModel target = new();
+
+            manager.RaisePaneMoved(pane, source, target, 0);
+            raised
+                .ShouldBeTrue($"{nameof(manager.LayoutChanged)} should be raised when pane is moved.");
+        }
+
+        [Fact]
+        public void MakeActiveRequested_AlreadyActiveWindow_RaisesNoEvents()
+        {
+            WindowPaneViewModel pane = new() { Title = "Pane" };
+            WorkspaceManager manager = new();
+            _ = manager.AddPane(pane);
+
+            Int32 activatingCount = 0;
+            Int32 activatedCount = 0;
+            manager.WindowActivating += (_, _) => activatingCount++;
+            manager.WindowActivated += (_, _) => activatedCount++;
+
+            // Simulate the pane requesting activation twice (pointer press followed by the
+            // focus change that follows it).
+            pane.MakeActiveCommand.Execute(null);
+            pane.MakeActiveCommand.Execute(null);
+            activatingCount
+                .ShouldBe(1, $"{nameof(manager.WindowActivating)} should only be raised for the initial activation.");
+
+            activatedCount
+                .ShouldBe(1, $"{nameof(manager.WindowActivated)} should only be raised for the initial activation.");
+
+            manager.ActiveWindow
+                .ShouldBe(pane.Window, $"Manager {nameof(manager.ActiveWindow)} should remain the activated window.");
+        }
+
+        [Fact]
+        public void MakeActiveRequested_CancelPreventsActivation()
+        {
+            WindowPaneViewModel pane = new() { Title = "Pane" };
+            WorkspaceManager manager = new();
+            _ = manager.AddPane(pane);
+
+            manager.WindowActivating += (_, e) => e.Cancel = true;
+
+            pane.MakeActiveCommand.Execute(null);
+            manager.ActiveWindow
+                .ShouldBeNull($"{nameof(manager.ActiveWindow)} should remain null when activation is cancelled.");
+        }
+
+        [Fact]
+        public void MakeActiveRequested_IgnoresPaneNotInWorkspace()
+        {
+            WindowPaneViewModel paneInWorkspace = new() { Title = "In" };
+            WindowPaneViewModel paneOutside = new() { Title = "Out" };
+            WorkspaceManager manager = new();
+            _ = manager.AddPane(paneInWorkspace);
+
+            Boolean activatingRaised = false;
+            manager.WindowActivating += (_, _) => activatingRaised = true;
+
+            // Simulate request for pane not in workspace
+            paneOutside.MakeActiveCommand.Execute(null);
+            activatingRaised
+                .ShouldBeFalse($"{nameof(manager.WindowActivating)} should not be raised for pane not in workspace.");
+
+            manager.ActiveWindow
+                .ShouldBeNull($"{nameof(manager.ActiveWindow)} should remain null.");
+        }
+
+        [Fact]
+        public void MakeActiveRequested_RaisesWindowActivatingAndWindowActivated()
+        {
+            WindowPaneViewModel pane = new() { Title = "Pane" };
+            WorkspaceWindowViewModel window = new();
+
+            WorkspaceManager manager = new();
+            _ = manager.AddWindow(window);
+            _ = manager.AddPane(pane);
+
+            WindowActivatingEventArgs? activatingArgs = null;
+            WindowActivatedEventArgs? activatedArgs = null;
+            manager.WindowActivating += (_, e) => activatingArgs = e;
+            manager.WindowActivated += (_, e) => activatedArgs = e;
+
+            pane.MakeActiveCommand.Execute(null);
+            activatingArgs
+                .ShouldNotBeNull($"{nameof(manager.WindowActivating)} should be raised.");
+
+            activatingArgs.Window
+                .ShouldBe(window, $"{nameof(activatingArgs.Window)} should reference the activated window.");
+
+            activatingArgs.Cancel
+                .ShouldBeFalse($"{nameof(activatingArgs.Cancel)} should not be cancelled by default.");
+
+            activatedArgs
+                .ShouldNotBeNull($"{nameof(manager.WindowActivated)} should be raised.");
+
+            activatedArgs.Window
+                .ShouldBe(window, $"{nameof(activatedArgs.Window)} should reference the activated window.");
+
+            manager.ActiveWindow
+                .ShouldBe(window, $"Manager {nameof(manager.ActiveWindow)} should be set after activation request.");
+
+            window.IsActive
+                .ShouldBeTrue($"Window {nameof(window.IsActive)} flag should be true after activation.");
+        }
+
+        [Fact]
+        public void MinimizeWindow_ShouldAddWindowToMinimizedWindows()
+        {
+            WorkspaceWindowViewModel window = new();
+            WorkspaceManager manager = new();
+            _ = manager.AddWindow(window);
+            manager.MinimizedWindows
+                .ShouldNotContain(window, $"Sanity: Window should not be in {nameof(manager.MinimizedWindows)} before minimize.");
+
+            _ = manager.MinimizeWindow(window);
+            manager.MinimizedWindows
+                .ShouldContain(window, $"Window should be in {nameof(manager.MinimizedWindows)} after minimize.");
+
+            window.State
+                .ShouldBe(WindowState.Minimized, $"Window {nameof(window.State)} should be {nameof(WindowState.Minimized)} after minimize.");
+
+            manager.ShouldShowMinimizedWindows
+                .ShouldBeTrue($"{nameof(manager.ShouldShowMinimizedWindows)} should be true when a window is minimized.");
+        }
+
+        [Fact]
+        public void MinimizeWindow_ShouldReturnFalseForUnknownWindow()
+        {
+            WorkspaceWindowViewModel window = new();
+            WorkspaceManager manager = new();
+
+            Boolean result = manager.MinimizeWindow(window);
+            result
+                .ShouldBeFalse($"{nameof(manager.MinimizeWindow)} should return false for a window not in the manager.");
+
+            manager.MinimizedWindows
+                .ShouldNotContain(window, $"Window should not be in {nameof(manager.MinimizedWindows)} for an unknown window.");
         }
 
         [AvaloniaFact]
-        public void DockWindow_BringsDockedWindowToFront()
+        public void MovePane_BetweenWindows_MovesTabToTargetWindow()
         {
-            WorkspaceManager manager = new()
-            {
-                WindowManager = new WindowManager(new TestWindowFactory()),
-            };
+            WorkspaceWindowViewModel sourceWindow = new();
+            WorkspaceWindowViewModel targetWindow = new();
 
-            WindowPaneViewModel firstItem = new() { Id = "first", Title = "First" };
-            WindowPaneViewModel secondItem = new() { Id = "second", Title = "Second" };
-            WorkspaceWindowViewModel firstItemWindow = new();
-            _ = manager.AddWindow(firstItemWindow);
-            firstItemWindow.AddTab(firstItem);
-            WorkspaceWindowViewModel secondItemWindow = new();
-            _ = manager.AddWindow(secondItemWindow);
-            secondItemWindow.AddTab(secondItem);
+            WindowPaneViewModel pane1 = new() { Title = "pane1" };
+            WindowPaneViewModel pane2 = new() { Title = "pane2" };
 
-            // Activate the first window so it has the highest z-index.
-            _ = manager.ActivateWindow(firstItemWindow);
+            WorkspaceManager manager = new();
+            _ = manager.AddWindow(sourceWindow);
+            _ = manager.AddWindow(targetWindow);
+            _ = manager.AddPane(pane1);
+            _ = manager.AddPane(pane2);
 
-            // Float the second window and re-dock it.
-            manager.FloatItem(secondItem, null, null);
-            Dispatcher.UIThread.RunJobs();
+            pane1.RequestMove(targetWindow, 0);
+            targetWindow.Tabs
+                .ShouldContain(pane1, $"pane1 should be in the {nameof(targetWindow.Tabs)}.");
 
-            secondItemWindow.IsFloating.ShouldBeTrue("Sanity: the second window should be floating.");
+            sourceWindow.Tabs
+                .ShouldNotContain(pane1, $"pane1 should no longer be in the {nameof(sourceWindow.Tabs)}.");
 
-            manager.AttachWindow(secondItemWindow);
-            Dispatcher.UIThread.RunJobs();
-
-            Int32 maxOtherZIndex = manager.Windows
-                .Where(window => !ReferenceEquals(window, secondItemWindow))
-                .Select(window => window.ZIndex)
-                .DefaultIfEmpty(-1)
-                .Max();
-            secondItemWindow.ZIndex.ShouldBeGreaterThan(maxOtherZIndex, "The docked window should be in front of all other windows.");
+            sourceWindow.Tabs
+                .ShouldContain(pane2, $"pane2 should remain in the {nameof(sourceWindow.Tabs)}.");
         }
 
         [AvaloniaFact]
-        public void UnstackRequest_InAttachedWindow_CreatesNewWindowInPrimaryWorkspace()
+        public void MovePane_FromLastTab_ClosesSourceWindow()
         {
-            WorkspaceManager manager = new()
-            {
-                WindowManager = new WindowManager(new TestWindowFactory()),
-            };
+            WorkspaceWindowViewModel sourceWindow = new();
+            WorkspaceWindowViewModel targetWindow = new();
 
-            WindowPaneViewModel firstItem = new() { Id = "first", Title = "First" };
-            WindowPaneViewModel secondItem = new() { Id = "second", Title = "Second" };
-            _ = manager.AddPane(firstItem);
-            _ = manager.AddPane(secondItem);
+            WindowPaneViewModel pane1 = new() { Title = "pane1" };
+            WindowPaneViewModel pane2 = new() { Title = "pane2" };
 
-            WorkspaceWindowViewModel? sourceWindow = firstItem.Window;
-            sourceWindow.ShouldNotBeNull("Sanity: the items should be in a window.");
-            sourceWindow.Tabs.Count.ShouldBe(2, "Sanity: both items should be tabs of the same window.");
-            sourceWindow.Selected = secondItem;
+            WorkspaceManager manager = new();
+            _ = manager.AddWindow(sourceWindow);
+            _ = manager.AddWindow(targetWindow);
+            _ = manager.AddPane(pane1);
+            _ = manager.AddPane(pane2);
 
-            sourceWindow.RequestUnstack(null, null);
-            Dispatcher.UIThread.RunJobs();
+            pane1.RequestMove(targetWindow, 0);
+            pane2.RequestMove(targetWindow, 1);
+            targetWindow.Tabs
+                .ShouldContain(pane1, $"pane1 should be in the {nameof(targetWindow.Tabs)}.");
 
-            WorkspaceWindowViewModel? newWindow = secondItem.Window;
-            newWindow.ShouldNotBeNull("The unstacked item should be in a window after the request.");
-            ReferenceEquals(newWindow, sourceWindow).ShouldBeFalse("The unstacked item should be in a new window, not the source window.");
-            newWindow.Tabs.ShouldContain(secondItem, "The new window should contain the unstacked item.");
-            sourceWindow.Tabs.ShouldContain(firstItem, "The source window should retain the remaining tab.");
-            sourceWindow.Tabs.ShouldNotContain(secondItem, "The source window should no longer contain the unstacked item.");
-            newWindow.Bounds.ShouldBe(sourceWindow.Bounds, "The new window should have the same geometry as the source window.");
+            targetWindow.Tabs
+                .ShouldContain(pane2, $"pane2 should be in the {nameof(targetWindow.Tabs)}.");
+
+            manager.Windows
+                .ShouldNotContain(sourceWindow, $"The {nameof(manager.Windows)} should not contain the source window when its last tab is moved out.");
         }
 
         [AvaloniaFact]
-        public void UnstackRequest_InFloatingWindow_CreatesNewFloatingWindow()
+        public void MovePane_WithinWindow_ReordersTab()
         {
-            WorkspaceManager manager = new()
-            {
-                WindowManager = new WindowManager(new TestWindowFactory()),
-            };
+            WorkspaceWindowViewModel window = new();
 
-            WindowPaneViewModel firstItem = new() { Id = "first", Title = "First" };
-            WindowPaneViewModel secondItem = new() { Id = "second", Title = "Second" };
-            WorkspaceWindowViewModel firstItemWindow = new();
-            _ = manager.AddWindow(firstItemWindow);
-            firstItemWindow.AddTab(firstItem);
-            firstItemWindow.AddTab(secondItem);
+            WindowPaneViewModel pane1 = new() { Title = "pane1" };
+            WindowPaneViewModel pane2 = new() { Title = "pane2" };
 
-            manager.FloatItem(firstItem, null, null);
-            Dispatcher.UIThread.RunJobs();
+            WorkspaceManager manager = new();
+            _ = manager.AddWindow(window);
+            _ = manager.AddPane(pane1);
+            _ = manager.AddPane(pane2);
 
-            firstItemWindow.IsFloating.ShouldBeTrue("Sanity: the first window should be floating.");
+            pane2.RequestMove(window, 0);
+            window.Tabs[0]
+                .ShouldBe(pane2, "pane2 should be first after the reorder.");
 
-            WorkspaceWindowViewModel? floatingWindow = firstItem.Window;
-            floatingWindow.ShouldNotBeNull("Sanity: the floated item should be in a floating window.");
-            floatingWindow.Tabs.Count.ShouldBe(2, "Sanity: both items should be tabs of the floating window.");
-            floatingWindow.Selected = secondItem;
-
-            Int32 floatingWindowCount = manager.Windows.Count(window => window.IsFloating);
-
-            floatingWindow.RequestUnstack(new PixelPoint(10, 10), new Size(300, 200));
-            Dispatcher.UIThread.RunJobs();
-
-            Int32 newFloatingWindowCount = manager.Windows.Count(window => window.IsFloating);
-            newFloatingWindowCount.ShouldBe(floatingWindowCount + 1, "Unstacking a tab in a floating window should create a new floating window.");
-            WorkspaceWindowViewModel? newFloatingWindow = secondItem.Window;
-            newFloatingWindow.ShouldNotBeNull("The unstacked item should be in a floating window.");
-            ReferenceEquals(newFloatingWindow, floatingWindow).ShouldBeFalse("The unstacked item should be in a new floating window, not the source.");
-            newFloatingWindow.IsFloating.ShouldBeTrue("The new window should be floating.");
-            floatingWindow.Tabs.ShouldContain(firstItem, "The source floating window should retain the remaining tab.");
-            IWindow? newOsWindow = manager.WindowManager.Windows
-                .FirstOrDefault(window => ReferenceEquals(window.DataContext, newFloatingWindow));
-            newOsWindow.ShouldNotBeNull("The new floating window should be hosted in a window.");
-            newOsWindow.Width.ShouldBe(300, "The new floating window should use the requested width.");
-            newOsWindow.Height.ShouldBe(200, "The new floating window should use the requested height.");
+            window.Tabs[1]
+                .ShouldBe(pane1, "pane1 should be second after the reorder.");
         }
 
-        [AvaloniaFact]
-        public void UnstackRequest_InFloatingWindow_ClosesSourceWindowWhenEmptied()
+        [Fact]
+        public void PaneClosing_CancelPreventsClose()
         {
-            WorkspaceManager manager = new()
-            {
-                WindowManager = new WindowManager(new TestWindowFactory()),
-            };
+            WindowPaneViewModel pane = new() { Title = "Closeable" };
+            WorkspaceManager manager = new();
+            manager.AddPane(pane);
 
-            WindowPaneViewModel item = new() { Id = "item", Title = "Item" };
-            _ = manager.AddPane(item);
+            Boolean closedRaised = false;
+            manager.PaneClosing += (_, e) => e.Cancel = true;
+            manager.PaneClosed += (_, _) => closedRaised = true;
 
-            manager.FloatItem(item, null, null);
-            Dispatcher.UIThread.RunJobs();
+            pane.CloseCommand.Execute(null);
+            pane.Window
+                .ShouldNotBeNull($"Pane should remain in a {nameof(pane.Window)} when closing is cancelled.");
 
-            WorkspaceWindowViewModel? floatingWindow = item.Window;
-            floatingWindow.ShouldNotBeNull("Sanity: the floated item should be in a floating window.");
-            floatingWindow.IsFloating.ShouldBeTrue("Sanity: the window should be floating.");
-            floatingWindow.Selected = item;
-
-            floatingWindow.RequestUnstack(new PixelPoint(10, 10), new Size(300, 200));
-            Dispatcher.UIThread.RunJobs();
-
-            manager.Windows.ShouldNotContain(floatingWindow, "The source floating window should be closed when unstacking empties it.");
-            WorkspaceWindowViewModel? newFloatingWindow = item.Window;
-            newFloatingWindow.ShouldNotBeNull("The unstacked item should be in a new floating window.");
-            newFloatingWindow.IsFloating.ShouldBeTrue("The new window should be floating.");
+            closedRaised
+                .ShouldBeFalse($"{nameof(manager.PaneClosed)} should not be raised when closing is cancelled.");
         }
 
-        [AvaloniaFact]
-        public void StackRequest_InAttachedWindow_MovesTabsToTargetWindow()
+        [Fact]
+        public void RemovePane_RemovesPaneFromPrimaryWorkspace()
         {
-            WorkspaceManager manager = new()
-            {
-                WindowManager = new WindowManager(new TestWindowFactory()),
-            };
+            WindowPaneViewModel pane = new() { Id = "pane1", Title = "Pane 1" };
+            WorkspaceManager manager = new();
+            _ = manager.AddPane(pane);
 
-            WindowPaneViewModel firstItem = new() { Id = "first", Title = "First" };
-            WindowPaneViewModel secondItem = new() { Id = "second", Title = "Second" };
-            WindowPaneViewModel thirdItem = new() { Id = "third", Title = "Third" };
-            _ = manager.AddPane(firstItem);
-            _ = manager.AddPane(secondItem);
-            _ = manager.AddPane(thirdItem);
+            Boolean result = manager.RemovePane(pane.Id);
+            result
+                .ShouldBeTrue($"{nameof(manager.RemovePane)} should succeed for pane in the manager.");
 
-            WorkspaceWindowViewModel? sourceWindow = firstItem.Window;
-            sourceWindow.ShouldNotBeNull("Sanity: the items should be in a window.");
-            sourceWindow.Tabs.Count.ShouldBe(3, "Sanity: all items should be tabs of the same window.");
+            manager.FindPane(pane.Id)
+                .ShouldBeNull("Pane should no longer be found after removal.");
+        }
 
-            // Split the third item into its own window to serve as the stack target.
-            _ = manager.UnstackPane(sourceWindow, thirdItem);
-            WorkspaceWindowViewModel? targetWindow = thirdItem.Window;
-            targetWindow.ShouldNotBeNull("Sanity: the unstacked item should be in a new window.");
-            Rect targetBounds = targetWindow.Bounds;
+        [Fact]
+        public void RemovePane_ReturnsFalseWhenPaneNotFound()
+        {
+            WorkspaceManager manager = new();
+            Boolean result = manager.RemovePane("nonexistent");
+            result
+                .ShouldBeFalse($"{nameof(manager.RemovePane)} should return false when pane id is not found.");
+        }
 
-            sourceWindow.Selected = secondItem;
-            sourceWindow.RequestStack(targetWindow.Id);
-            Dispatcher.UIThread.RunJobs();
+        [Fact]
+        public void RemovePane_ShouldCloseWindowOnLastPaneRemoved()
+        {
+            WindowPaneViewModel pane = new() { Title = "Removable Pane" };
+            WorkspaceManager manager = new();
+            _ = manager.AddPane(pane);
+            manager.Windows.Count
+                .ShouldBe(1, $"Sanity: Adding a pane should create a single window in the {nameof(manager.Windows)}.");
 
-            targetWindow.Tabs.ShouldContain(firstItem, "The target window should receive the source window's first tab.");
-            targetWindow.Tabs.ShouldContain(secondItem, "The target window should receive the source window's second tab.");
-            targetWindow.Tabs.ShouldContain(thirdItem, "The target window should retain its own tab.");
-            targetWindow.Tabs.Count.ShouldBe(3, "The merged window should contain all three tabs.");
-            targetWindow.Selected.ShouldBe(secondItem, "The source window's selected tab should become the merged window's selected tab.");
-            targetWindow.Bounds.ShouldBe(targetBounds, "The target window's geometry should not change when stacked onto.");
-            manager.Windows.ShouldNotContain(sourceWindow, "The source window should be closed after its tabs are stacked.");
+            Boolean result = manager.RemovePane(pane);
+            result
+                .ShouldBeTrue($"{nameof(WorkspaceManager.RemovePane)} should succeed when pane is present.");
+
+            pane.Window
+                .ShouldBeNull($"Pane should be removed from a {nameof(pane.Window)}.");
+
+            manager.Windows.Count
+                .ShouldBe(0, $"Removing the last pane from a window should close the window in the {nameof(manager.Windows)}.");
+        }
+
+        [Fact]
+        public void RemovePane_ShouldRemoveTabWhenPresentInWindow()
+        {
+            WindowPaneViewModel pane = new() { Title = "Removable Pane" };
+            WindowPaneViewModel stayingTab = new() { Title = "Staying Pane" };
+            WorkspaceManager manager = new();
+            _ = manager.AddPane(pane);
+            _ = manager.AddPane(stayingTab);
+
+            Boolean result = manager.RemovePane(pane);
+            result
+                .ShouldBeTrue($"{nameof(WorkspaceManager.RemovePane)} should succeed when pane is present.");
+
+            pane.Window
+                .ShouldBeNull($"Pane should be removed from a {nameof(pane.Window)}.");
+
+            stayingTab.Window
+                .ShouldNotBeNull($"The pane not removed should still be present in a {nameof(stayingTab.Window)}.");
+        }
+
+        [Fact]
+        public void RemovePane_ShouldReturnTrueWhenTabNotPresent()
+        {
+            WindowPaneViewModel pane = new() { Title = "Missing Pane" };
+            WorkspaceManager manager = new();
+
+            Boolean result = manager.RemovePane(pane);
+            result
+                .ShouldBeTrue($"{nameof(WorkspaceManager.RemovePane)} should return true even if pane is not present.");
+
+            manager.FindPane(pane.Id)
+                .ShouldBeNull($"Pane should not exist in the {nameof(WorkspaceManager)}.");
+        }
+
+        [Fact]
+        public void RestoreWindow_ShouldRemoveWindowFromMinimizedWindows()
+        {
+            WorkspaceWindowViewModel window = new();
+            WorkspaceManager manager = new();
+            _ = manager.AddWindow(window);
+            _ = manager.MinimizeWindow(window);
+            manager.MinimizedWindows
+                .ShouldContain(window, $"Sanity: Window should be in {nameof(manager.MinimizedWindows)} before restore.");
+
+            _ = manager.RestoreWindow(window);
+            manager.MinimizedWindows
+                .ShouldNotContain(window, $"Window should be removed from {nameof(manager.MinimizedWindows)} after restore.");
+
+            window.State
+                .ShouldBe(WindowState.Normal, $"Window {nameof(window.State)} should be {nameof(WindowState.Normal)} after restore.");
+
+            manager.ShouldShowMinimizedWindows
+                .ShouldBeFalse($"{nameof(manager.ShouldShowMinimizedWindows)} should be false after restoring the only minimized window.");
         }
 
         [AvaloniaFact]
@@ -1081,40 +1005,55 @@ namespace Meringue.Workspaces.Managers.UnitTests
                 WindowManager = new WindowManager(new TestWindowFactory()),
             };
 
-            WindowPaneViewModel firstItem = new() { Id = "first", Title = "First" };
-            WindowPaneViewModel secondItem = new() { Id = "second", Title = "Second" };
-            WindowPaneViewModel thirdItem = new() { Id = "third", Title = "Third" };
-            _ = manager.AddPane(firstItem);
-            _ = manager.AddPane(secondItem);
-            _ = manager.AddPane(thirdItem);
+            WindowPaneViewModel firstPane = new() { Id = "first", Title = "First" };
+            WindowPaneViewModel secondPane = new() { Id = "second", Title = "Second" };
+            WindowPaneViewModel thirdPane = new() { Id = "third", Title = "Third" };
+            _ = manager.AddPane(firstPane);
+            _ = manager.AddPane(secondPane);
+            _ = manager.AddPane(thirdPane);
 
-            WorkspaceWindowViewModel? allItemsWindow = firstItem.Window;
-            allItemsWindow.ShouldNotBeNull("Sanity: the items should be in a window.");
+            WorkspaceWindowViewModel? allPanesWindow = firstPane.Window;
+            allPanesWindow.ShouldNotBeNull("Sanity: the panes should be in a window.");
 
-            // Split the third item into its own window, then float it to create a floating
+            // Split the third pane into its own window, then float it to create a floating
             // target window, leaving the other tabs in the manager.
-            _ = manager.UnstackPane(allItemsWindow, thirdItem);
-            manager.FloatItem(thirdItem, null, null);
+            _ = manager.UnstackPane(allPanesWindow, thirdPane);
+            manager.FloatWindow(thirdPane, null, null);
             Dispatcher.UIThread.RunJobs();
 
-            WorkspaceWindowViewModel? targetWindow = thirdItem.Window;
-            targetWindow.ShouldNotBeNull("Sanity: the floated item should be in a floating window.");
-            targetWindow.IsFloating.ShouldBeTrue("Sanity: the target window should be floating.");
-            Rect targetBounds = targetWindow.Bounds;
+            WorkspaceWindowViewModel? targetWindow = thirdPane.Window;
+            targetWindow
+                .ShouldNotBeNull("Sanity: the floated pane should be in a floating window.");
 
-            WorkspaceWindowViewModel? sourceWindow = firstItem.Window;
-            sourceWindow.ShouldNotBeNull("Sanity: the remaining items should be in a window.");
-            sourceWindow.Selected = secondItem;
+            targetWindow.IsFloating
+                .ShouldBeTrue($"Sanity: the target window should be {nameof(targetWindow.IsFloating)}.");
+
+            Rect targetBounds = targetWindow.Bounds;
+            WorkspaceWindowViewModel? sourceWindow = firstPane.Window;
+            sourceWindow
+                .ShouldNotBeNull("Sanity: the remaining panes should be in a window.");
+
+            sourceWindow.Selected = secondPane;
 
             sourceWindow.RequestStack(targetWindow.Id);
             Dispatcher.UIThread.RunJobs();
+            targetWindow.Tabs
+                .ShouldContain(firstPane, $"The floating window's {nameof(targetWindow.Tabs)} should receive the source window's first tab.");
 
-            targetWindow.Tabs.ShouldContain(firstItem, "The floating window should receive the source window's first tab.");
-            targetWindow.Tabs.ShouldContain(secondItem, "The floating window should receive the source window's second tab.");
-            targetWindow.Tabs.ShouldContain(thirdItem, "The floating window should retain its own tab.");
-            targetWindow.Selected.ShouldBe(secondItem, "The source window's selected tab should become the merged window's selected tab.");
-            targetWindow.Bounds.ShouldBe(targetBounds, "The target window's geometry should not change when stacked onto.");
-            manager.Windows.ShouldNotContain(sourceWindow, "The source window should be closed after its tabs are stacked.");
+            targetWindow.Tabs
+                .ShouldContain(secondPane, $"The floating window's {nameof(targetWindow.Tabs)} should receive the source window's second tab.");
+
+            targetWindow.Tabs
+                .ShouldContain(thirdPane, $"The floating window's {nameof(targetWindow.Tabs)} should retain its own tab.");
+
+            targetWindow.Selected
+                .ShouldBe(secondPane, $"The source window's selected tab should become the merged window's {nameof(targetWindow.Selected)}.");
+
+            targetWindow.Bounds
+                .ShouldBe(targetBounds, $"The target window's {nameof(targetWindow.Bounds)} should not change when stacked onto.");
+
+            manager.Windows
+                .ShouldNotContain(sourceWindow, $"The {nameof(manager.Windows)} should not contain the source window after its tabs are stacked.");
         }
 
         [AvaloniaFact]
@@ -1125,34 +1064,100 @@ namespace Meringue.Workspaces.Managers.UnitTests
                 WindowManager = new WindowManager(new TestWindowFactory()),
             };
 
-            WindowPaneViewModel firstItem = new() { Id = "first", Title = "First" };
-            WindowPaneViewModel secondItem = new() { Id = "second", Title = "Second" };
-            WorkspaceWindowViewModel firstItemWindow = new();
-            _ = manager.AddWindow(firstItemWindow);
-            firstItemWindow.AddTab(firstItem);
-            WorkspaceWindowViewModel secondItemWindow = new();
-            _ = manager.AddWindow(secondItemWindow);
-            secondItemWindow.AddTab(secondItem);
+            WindowPaneViewModel firstPane = new() { Id = "first", Title = "First" };
+            WindowPaneViewModel secondPane = new() { Id = "second", Title = "Second" };
+            WorkspaceWindowViewModel firstPaneWindow = new();
+            _ = manager.AddWindow(firstPaneWindow);
+            firstPaneWindow.AddTab(firstPane);
+            WorkspaceWindowViewModel secondPaneWindow = new();
+            _ = manager.AddWindow(secondPaneWindow);
+            secondPaneWindow.AddTab(secondPane);
 
             // Float the second window to create a floating source window.
-            manager.FloatItem(secondItem, null, null);
+            manager.FloatWindow(secondPane, null, null);
             Dispatcher.UIThread.RunJobs();
 
-            secondItemWindow.IsFloating.ShouldBeTrue("Sanity: the second window should be floating.");
-            secondItemWindow.Selected = secondItem;
+            secondPaneWindow.IsFloating
+                .ShouldBeTrue($"Sanity: the second window should be {nameof(secondPaneWindow.IsFloating)}.");
 
-            WorkspaceWindowViewModel? targetWindow = firstItem.Window;
-            targetWindow.ShouldNotBeNull("Sanity: the remaining item should be in a manager window.");
+            secondPaneWindow.Selected = secondPane;
+
+            WorkspaceWindowViewModel? targetWindow = firstPane.Window;
+            targetWindow
+                .ShouldNotBeNull("Sanity: the remaining pane should be in a manager window.");
+
             Rect targetBounds = targetWindow.Bounds;
 
-            secondItemWindow.RequestStack(targetWindow.Id);
+            secondPaneWindow.RequestStack(targetWindow.Id);
             Dispatcher.UIThread.RunJobs();
+            targetWindow.Tabs
+                .ShouldContain(firstPane, $"The primary window's {nameof(targetWindow.Tabs)} should retain its own tab.");
 
-            targetWindow.Tabs.ShouldContain(firstItem, "The primary window should retain its own tab.");
-            targetWindow.Tabs.ShouldContain(secondItem, "The primary window should receive the floating window's tab.");
-            targetWindow.Selected.ShouldBe(secondItem, "The source window's selected tab should become the merged window's selected tab.");
-            targetWindow.Bounds.ShouldBe(targetBounds, "The target window's geometry should not change when stacked onto.");
-            manager.Windows.ShouldNotContain(secondItemWindow, "The source floating window should be closed when its tabs are stacked.");
+            targetWindow.Tabs
+                .ShouldContain(secondPane, $"The primary window's {nameof(targetWindow.Tabs)} should receive the floating window's tab.");
+
+            targetWindow.Selected
+                .ShouldBe(secondPane, $"The source window's selected tab should become the merged window's {nameof(targetWindow.Selected)}.");
+
+            targetWindow.Bounds
+                .ShouldBe(targetBounds, $"The target window's {nameof(targetWindow.Bounds)} should not change when stacked onto.");
+
+            manager.Windows
+                .ShouldNotContain(secondPaneWindow, $"The {nameof(manager.Windows)} should not contain the source floating window when its tabs are stacked.");
+        }
+
+        [AvaloniaFact]
+        public void StackRequest_InAttachedWindow_MovesTabsToTargetWindow()
+        {
+            WorkspaceManager manager = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+
+            WindowPaneViewModel firstPane = new() { Id = "first", Title = "First" };
+            WindowPaneViewModel secondPane = new() { Id = "second", Title = "Second" };
+            WindowPaneViewModel thirdPane = new() { Id = "third", Title = "Third" };
+            _ = manager.AddPane(firstPane);
+            _ = manager.AddPane(secondPane);
+            _ = manager.AddPane(thirdPane);
+
+            WorkspaceWindowViewModel? sourceWindow = firstPane.Window;
+            sourceWindow
+                .ShouldNotBeNull("Sanity: the panes should be in a window.");
+
+            sourceWindow.Tabs.Count
+                .ShouldBe(3, "Sanity: all panes should be tabs of the same window.");
+
+            // Split the third pane into its own window to serve as the stack target.
+            _ = manager.UnstackPane(sourceWindow, thirdPane);
+            WorkspaceWindowViewModel? targetWindow = thirdPane.Window;
+            targetWindow
+                .ShouldNotBeNull("Sanity: the unstacked pane should be in a new window.");
+
+            Rect targetBounds = targetWindow.Bounds;
+            sourceWindow.Selected = secondPane;
+            sourceWindow.RequestStack(targetWindow.Id);
+            Dispatcher.UIThread.RunJobs();
+            targetWindow.Tabs
+                .ShouldContain(firstPane, $"The target window's {nameof(targetWindow.Tabs)} should receive the source window's first tab.");
+
+            targetWindow.Tabs
+                .ShouldContain(secondPane, $"The target window's {nameof(targetWindow.Tabs)} should receive the source window's second tab.");
+
+            targetWindow.Tabs
+                .ShouldContain(thirdPane, $"The target window's {nameof(targetWindow.Tabs)} should retain its own tab.");
+
+            targetWindow.Tabs.Count
+                .ShouldBe(3, $"The merged window's {nameof(targetWindow.Tabs)} should contain all three tabs.");
+
+            targetWindow.Selected
+                .ShouldBe(secondPane, $"The source window's selected tab should become the merged window's {nameof(targetWindow.Selected)}.");
+
+            targetWindow.Bounds
+                .ShouldBe(targetBounds, $"The target window's {nameof(targetWindow.Bounds)} should not change when stacked onto.");
+
+            manager.Windows
+                .ShouldNotContain(sourceWindow, $"The {nameof(manager.Windows)} should not contain the source window after its tabs are stacked.");
         }
 
         [AvaloniaFact]
@@ -1163,38 +1168,176 @@ namespace Meringue.Workspaces.Managers.UnitTests
                 WindowManager = new WindowManager(new TestWindowFactory()),
             };
 
-            WindowPaneViewModel item = new() { Id = "item", Title = "Item" };
-            _ = manager.AddPane(item);
+            WindowPaneViewModel pane = new() { Id = "pane", Title = "Pane" };
+            _ = manager.AddPane(pane);
 
-            WorkspaceWindowViewModel? window = item.Window;
-            window.ShouldNotBeNull("Sanity: the item should be in a window.");
+            WorkspaceWindowViewModel? window = pane.Window;
+            window
+                .ShouldNotBeNull("Sanity: the pane should be in a window.");
 
             window.RequestStack("does-not-exist");
             Dispatcher.UIThread.RunJobs();
+            window.Tabs
+                .ShouldContain(pane, $"The window's {nameof(window.Tabs)} should retain its tab when the target window does not exist.");
 
-            window.Tabs.ShouldContain(item, "The window should retain its tab when the target window does not exist.");
-            manager.Windows.Count.ShouldBe(1, "No windows should be created or closed for an unknown target.");
+            manager.Windows.Count
+                .ShouldBe(1, $"No windows should be created or closed in the {nameof(manager.Windows)} for an unknown target.");
+        }
+
+        [AvaloniaFact]
+        public void UnstackRequest_InAttachedWindow_CreatesNewWindowInPrimaryWorkspace()
+        {
+            WorkspaceManager manager = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+
+            WindowPaneViewModel firstPane = new() { Id = "first", Title = "First" };
+            WindowPaneViewModel secondPane = new() { Id = "second", Title = "Second" };
+            _ = manager.AddPane(firstPane);
+            _ = manager.AddPane(secondPane);
+
+            WorkspaceWindowViewModel? sourceWindow = firstPane.Window;
+            sourceWindow
+                .ShouldNotBeNull("Sanity: the panes should be in a window.");
+
+            sourceWindow.Tabs.Count
+                .ShouldBe(2, "Sanity: both panes should be tabs of the same window.");
+
+            sourceWindow.Selected = secondPane;
+
+            sourceWindow.RequestUnstack(null, null);
+            Dispatcher.UIThread.RunJobs();
+            WorkspaceWindowViewModel? newWindow = secondPane.Window;
+            newWindow
+                .ShouldNotBeNull($"The unstacked pane should be in a {nameof(secondPane.Window)} after the request.");
+
+            ReferenceEquals(newWindow, sourceWindow)
+                .ShouldBeFalse($"The unstacked pane should be in a new {nameof(secondPane.Window)}, not the source window.");
+
+            newWindow.Tabs
+                .ShouldContain(secondPane, $"The new window's {nameof(newWindow.Tabs)} should contain the unstacked pane.");
+
+            sourceWindow.Tabs
+                .ShouldContain(firstPane, $"The source window's {nameof(sourceWindow.Tabs)} should retain the remaining tab.");
+
+            sourceWindow.Tabs
+                .ShouldNotContain(secondPane, $"The source window's {nameof(sourceWindow.Tabs)} should no longer contain the unstacked pane.");
+
+            newWindow.Bounds
+                .ShouldBe(sourceWindow.Bounds, $"The new window's {nameof(newWindow.Bounds)} should have the same geometry as the source window.");
+        }
+
+        [AvaloniaFact]
+        public void UnstackRequest_InFloatingWindow_ClosesSourceWindowWhenEmptied()
+        {
+            WorkspaceManager manager = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+
+            WindowPaneViewModel pane = new() { Id = "pane", Title = "Pane" };
+            _ = manager.AddPane(pane);
+
+            manager.FloatWindow(pane, null, null);
+            Dispatcher.UIThread.RunJobs();
+
+            WorkspaceWindowViewModel? floatingWindow = pane.Window;
+            floatingWindow
+                .ShouldNotBeNull("Sanity: the floated pane should be in a floating window.");
+
+            floatingWindow.IsFloating
+                .ShouldBeTrue($"Sanity: the window should be {nameof(floatingWindow.IsFloating)}.");
+
+            floatingWindow.Selected = pane;
+
+            floatingWindow.RequestUnstack(new PixelPoint(10, 10), new Size(300, 200));
+            Dispatcher.UIThread.RunJobs();
+            manager.Windows
+                .ShouldNotContain(floatingWindow, $"The {nameof(manager.Windows)} should not contain the source floating window when unstacking empties it.");
+
+            WorkspaceWindowViewModel? newFloatingWindow = pane.Window;
+            newFloatingWindow
+                .ShouldNotBeNull($"The unstacked pane should be in a new floating {nameof(pane.Window)}.");
+
+            newFloatingWindow.IsFloating
+                .ShouldBeTrue($"The new window should be {nameof(newFloatingWindow.IsFloating)}.");
+        }
+
+        [AvaloniaFact]
+        public void UnstackRequest_InFloatingWindow_CreatesNewFloatingWindow()
+        {
+            WorkspaceManager manager = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+
+            WindowPaneViewModel firstPane = new() { Id = "first", Title = "First" };
+            WindowPaneViewModel secondPane = new() { Id = "second", Title = "Second" };
+            WorkspaceWindowViewModel firstPaneWindow = new();
+            _ = manager.AddWindow(firstPaneWindow);
+            firstPaneWindow.AddTab(firstPane);
+            firstPaneWindow.AddTab(secondPane);
+
+            manager.FloatWindow(firstPane, null, null);
+            Dispatcher.UIThread.RunJobs();
+
+            firstPaneWindow.IsFloating
+                .ShouldBeTrue($"Sanity: the first window should be {nameof(firstPaneWindow.IsFloating)}.");
+
+            WorkspaceWindowViewModel? floatingWindow = firstPane.Window;
+            floatingWindow
+                .ShouldNotBeNull("Sanity: the floated pane should be in a floating window.");
+
+            floatingWindow.Tabs.Count
+                .ShouldBe(2, "Sanity: both panes should be tabs of the floating window.");
+
+            floatingWindow.Selected = secondPane;
+
+            Int32 floatingWindowCount = manager.Windows.Count(window => window.IsFloating);
+
+            floatingWindow.RequestUnstack(new PixelPoint(10, 10), new Size(300, 200));
+            Dispatcher.UIThread.RunJobs();
+            Int32 newFloatingWindowCount = manager.Windows.Count(window => window.IsFloating);
+            newFloatingWindowCount
+                .ShouldBe(floatingWindowCount + 1, $"Unstacking a tab in a floating window should create a new window in the {nameof(manager.FloatingWindows)}.");
+
+            WorkspaceWindowViewModel? newFloatingWindow = secondPane.Window;
+            newFloatingWindow
+                .ShouldNotBeNull($"The unstacked pane should be in a floating {nameof(secondPane.Window)}.");
+
+            ReferenceEquals(newFloatingWindow, floatingWindow)
+                .ShouldBeFalse($"The unstacked pane should be in a new floating {nameof(secondPane.Window)}, not the source.");
+
+            newFloatingWindow.IsFloating
+                .ShouldBeTrue($"The new window should be {nameof(newFloatingWindow.IsFloating)}.");
+
+            floatingWindow.Tabs
+                .ShouldContain(firstPane, $"The source floating window's {nameof(floatingWindow.Tabs)} should retain the remaining tab.");
+
+            IWindow? newOsWindow = manager.WindowManager.Windows.FirstOrDefault(window => ReferenceEquals(window.DataContext, newFloatingWindow));
+            newOsWindow
+                .ShouldNotBeNull("The new floating window should be hosted in a window.");
+            newOsWindow.Width
+                .ShouldBe(300, $"The new floating window should use the requested {nameof(newOsWindow.Width)}.");
+
+            newOsWindow.Height
+                .ShouldBe(200, $"The new floating window should use the requested {nameof(newOsWindow.Height)}.");
         }
 
         [Fact]
-        public void RemoveItem_RemovesItemFromPrimaryWorkspace()
+        public void WindowAttachRequested_RaisedWhenWindowRequestsAttach()
         {
-            WindowPaneViewModel item = new() { Id = "item1", Title = "Item 1" };
+            WorkspaceWindowViewModel window = new();
             WorkspaceManager manager = new();
-            _ = manager.AddPane(item);
+            _ = manager.AddWindow(window);
 
-            Boolean result = manager.RemovePane(item.Id);
+            WorkspaceWindowViewModel? attachedWindow = null;
+            manager.WindowAttachRequested += (_, eventArgs) => attachedWindow = eventArgs.Window;
 
-            result.ShouldBeTrue("RemoveItem should succeed for item in the manager.");
-            manager.FindPane(item.Id).ShouldBeNull("Item should no longer be found after removal.");
-        }
-
-        [Fact]
-        public void RemoveItem_ReturnsFalseWhenItemNotFound()
-        {
-            WorkspaceManager manager = new();
-            Boolean result = manager.RemovePane("nonexistent");
-            result.ShouldBeFalse("RemoveItem should return false when item id is not found.");
+            window.RequestAttach();
+            attachedWindow
+                .ShouldBe(window, $"{nameof(manager.WindowAttachRequested)} should be raised with the requesting window.");
         }
 
         /// <summary>
@@ -1207,10 +1350,10 @@ namespace Meringue.Workspaces.Managers.UnitTests
             {
             }
 
-            public void RaiseItemClosed(WindowPaneViewModel item) => this.OnPaneClosed(new PaneClosedEventArgs(item));
+            public void RaisePaneClosed(WindowPaneViewModel pane) => this.OnPaneClosed(new PaneClosedEventArgs(pane));
 
-            public void RaiseItemMoved(WindowPaneViewModel item, WorkspaceWindowViewModel? source, WorkspaceWindowViewModel? target, Int32? insertionIndex = null)
-                => this.OnPaneMoved(new PaneMovedEventArgs(item, source, target, insertionIndex));
+            public void RaisePaneMoved(WindowPaneViewModel pane, WorkspaceWindowViewModel? source, WorkspaceWindowViewModel? target, Int32? insertionIndex = null)
+                => this.OnPaneMoved(new PaneMovedEventArgs(pane, source, target, insertionIndex));
 
             public void RaiseWindowCreated(WorkspaceWindowViewModel window) => this.OnWindowCreated(new WindowCreatedEventArgs(window));
 

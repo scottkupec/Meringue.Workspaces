@@ -32,6 +32,16 @@ namespace Meringue.Workspaces.ViewModels
         [ObservableProperty]
         private Double height = 0.5;
 
+        /// <summary>
+        /// Gets or sets a value indicating whether this window is the active window in its workspace.
+        /// </summary>
+        /// <remarks>
+        /// Maintained by the workspace manager when the active window changes. Consumers can style
+        /// the active window, e.g. <c>&lt;Style Selector="workspaces|WorkspaceWindow[IsActive=true]"&gt;</c>.
+        /// </remarks>
+        [ObservableProperty]
+        private Boolean isActive;
+
         /// <summary>Gets or sets a value indicating whether the window is floating in its own OS window.</summary>
         [ObservableProperty]
         private Boolean isFloating;
@@ -45,16 +55,6 @@ namespace Meringue.Workspaces.ViewModels
         /// </remarks>
         [ObservableProperty]
         private Boolean isHidden;
-
-        /// <summary>
-        /// Gets or sets a value indicating whether this window is the active window in its workspace.
-        /// </summary>
-        /// <remarks>
-        /// Maintained by the workspace manager when the active window changes. Consumers can style
-        /// the active window, e.g. <c>&lt;Style Selector="workspaces|WorkspaceWindow[IsActive=true]"&gt;</c>.
-        /// </remarks>
-        [ObservableProperty]
-        private Boolean isActive;
 
         /// <summary>Gets or sets a value indicating whether the window is being shown as a hover preview.</summary>
         /// <remarks>
@@ -156,7 +156,7 @@ namespace Meringue.Workspaces.ViewModels
         /// <summary>Gets or sets the <see cref="WindowPaneViewModel"/> presented by the window's tab panel.</summary>
         /// <remarks>
         /// Returns <c>null</c> while the window is minimized and not being previewed so the tab panel releases the
-        /// selected item's content visual. While a minimized window is shown as a hover preview, <see cref="Selected"/> is
+        /// selected pane's content visual. While a minimized window is shown as a hover preview, <see cref="Selected"/> is
         /// presented so the preview displays the window's active content. Restoring the window re-presents <see cref="Selected"/>.
         /// </remarks>
         public WindowPaneViewModel? PresentedSelected
@@ -186,44 +186,44 @@ namespace Meringue.Workspaces.ViewModels
 
         /// <summary>Adds a <see cref="WindowPaneViewModel"/> as a tab.</summary>
         /// <remarks>
-        /// If the item is already a tab of another window, it is removed from that window first,
-        /// so an item can never be a member of two windows' tab lists.
+        /// If the pane is already a tab of another window, it is removed from that window first,
+        /// so an pane can never be a member of two windows' tab lists.
         /// </remarks>
-        /// <param name="item">The <see cref="WindowPaneViewModel"/> to be added.</param>
-        public void AddTab(WindowPaneViewModel item)
+        /// <param name="pane">The <see cref="WindowPaneViewModel"/> to be added.</param>
+        public void AddTab(WindowPaneViewModel pane)
         {
-            ArgumentNullException.ThrowIfNull(item);
-            _ = item.Window?.RemoveTab(item);
-            this.ObservableTabs.Add(item);
+            ArgumentNullException.ThrowIfNull(pane);
+            _ = pane.Window?.RemoveTab(pane);
+            this.ObservableTabs.Add(pane);
         }
 
         /// <summary>Inserts a <see cref="WindowPaneViewModel"/> as a tab at the specified position.</summary>
         /// <remarks>
-        /// If the item is already a tab of another window, it is removed from that window first,
-        /// so an item can never be a member of two windows' tab lists.
+        /// If the pane is already a tab of another window, it is removed from that window first,
+        /// so an pane can never be a member of two windows' tab lists.
         /// </remarks>
-        /// <param name="item">The <see cref="WindowPaneViewModel"/> to be inserted.</param>
-        /// <param name="index">The zero-based index at which to insert the item, clamped to the valid range.</param>
-        public void InsertTab(WindowPaneViewModel item, Int32 index)
+        /// <param name="pane">The <see cref="WindowPaneViewModel"/> to be inserted.</param>
+        /// <param name="index">The zero-based index at which to insert pane item, clamped to the valid range.</param>
+        public void InsertTab(WindowPaneViewModel pane, Int32 index)
         {
-            ArgumentNullException.ThrowIfNull(item);
-            _ = item.Window?.RemoveTab(item);
+            ArgumentNullException.ThrowIfNull(pane);
+            _ = pane.Window?.RemoveTab(pane);
             Int32 clamped = Math.Clamp(index, 0, this.ObservableTabs.Count);
-            this.ObservableTabs.Insert(clamped, item);
+            this.ObservableTabs.Insert(clamped, pane);
         }
 
         /// <summary>Moves a <see cref="WindowPaneViewModel"/> to a new position within the window's tabs.</summary>
-        /// <param name="item">The <see cref="WindowPaneViewModel"/> to be moved.</param>
+        /// <param name="pane">The <see cref="WindowPaneViewModel"/> to be moved.</param>
         /// <param name="newIndex">
-        /// The zero-based index at which to place the item, clamped to the valid range.
-        /// When <c>null</c>, the item is not moved.
+        /// The zero-based index at which to place the pane, clamped to the valid range.
+        /// When <c>null</c>, the pane is not moved.
         /// </param>
-        /// <returns><c>true</c> if the item was moved; otherwise, <c>false</c>.</returns>
-        public Boolean MoveTab(WindowPaneViewModel item, Int32? newIndex)
+        /// <returns><c>true</c> if the pane was moved; otherwise, <c>false</c>.</returns>
+        public Boolean MoveTab(WindowPaneViewModel pane, Int32? newIndex)
         {
-            ArgumentNullException.ThrowIfNull(item);
+            ArgumentNullException.ThrowIfNull(pane);
 
-            Int32 oldIndex = this.ObservableTabs.IndexOf(item);
+            Int32 oldIndex = this.ObservableTabs.IndexOf(pane);
             if (oldIndex < 0)
             {
                 return false;
@@ -245,12 +245,12 @@ namespace Meringue.Workspaces.ViewModels
         }
 
         /// <summary>Removes a <see cref="WindowPaneViewModel"/> that is currently a tab.</summary>
-        /// <param name="item">The <see cref="WindowPaneViewModel"/> to be removed.</param>
+        /// <param name="pane">The <see cref="WindowPaneViewModel"/> to be removed.</param>
         /// <returns><c>true</c> on success; otherwise, <c>false</c>.</returns>
-        public Boolean RemoveTab(WindowPaneViewModel item)
+        public Boolean RemoveTab(WindowPaneViewModel pane)
         {
-            Int32 index = this.ObservableTabs.IndexOf(item);
-            return index < 0 || this.ObservableTabs.Remove(item);
+            Int32 index = this.ObservableTabs.IndexOf(pane);
+            return index < 0 || this.ObservableTabs.Remove(pane);
         }
 
         /// <summary>
@@ -387,17 +387,17 @@ namespace Meringue.Workspaces.ViewModels
         {
             if (eventArgs.OldItems is not null)
             {
-                foreach (WindowPaneViewModel item in eventArgs.OldItems.OfType<WindowPaneViewModel>())
+                foreach (WindowPaneViewModel pane in eventArgs.OldItems.OfType<WindowPaneViewModel>())
                 {
-                    item.Window = null;
+                    pane.Window = null;
                 }
             }
 
             if (eventArgs.NewItems is not null)
             {
-                foreach (WindowPaneViewModel item in eventArgs.NewItems.OfType<WindowPaneViewModel>())
+                foreach (WindowPaneViewModel pane in eventArgs.NewItems.OfType<WindowPaneViewModel>())
                 {
-                    item.Window = this;
+                    pane.Window = this;
                 }
             }
 
@@ -465,15 +465,6 @@ namespace Meringue.Workspaces.ViewModels
         }
 
         /// <summary>
-        /// Raises a change notification for <see cref="PresentedSelected"/> when <see cref="State"/> changes.
-        /// </summary>
-        /// <param name="value">The new state.</param>
-        partial void OnStateChanged(WindowState value)
-        {
-            this.OnPropertyChanged(nameof(this.PresentedSelected));
-        }
-
-        /// <summary>
         /// Raises change notifications for <see cref="PresentedSelected"/> and <see cref="Title"/>
         /// when <see cref="Selected"/> changes.
         /// </summary>
@@ -494,6 +485,15 @@ namespace Meringue.Workspaces.ViewModels
 
             this.OnPropertyChanged(nameof(this.PresentedSelected));
             this.OnPropertyChanged(nameof(this.Title));
+        }
+
+        /// <summary>
+        /// Raises a change notification for <see cref="PresentedSelected"/> when <see cref="State"/> changes.
+        /// </summary>
+        /// <param name="value">The new state.</param>
+        partial void OnStateChanged(WindowState value)
+        {
+            this.OnPropertyChanged(nameof(this.PresentedSelected));
         }
     }
 }

@@ -173,7 +173,7 @@ namespace Meringue.Workspaces.Managers
         protected virtual void OnLayoutChanged(LayoutChangedEventArgs eventArgs) => this.LayoutChanged?.Invoke(this, eventArgs);
 
         /// <summary>
-        /// Raises the <see cref="PaneClosed"/> event when an item is closed.
+        /// Raises the <see cref="PaneClosed"/> event when a pane is closed.
         /// </summary>
         /// <param name="eventArgs">The <see cref="PaneClosedEventArgs"/> for the event.</param>
         protected virtual void OnPaneClosed(PaneClosedEventArgs eventArgs)
@@ -183,44 +183,37 @@ namespace Meringue.Workspaces.Managers
         }
 
         /// <summary>
-        /// Raises the <see cref="PaneClosing"/> event when item is in the process of being closed.
+        /// Raises the <see cref="PaneClosing"/> event when a pane is in the process of being closed.
         /// </summary>
         /// <param name="eventArgs">The <see cref="PaneClosingEventArgs"/> for the event.</param>
         protected virtual void OnPaneClosing(PaneClosingEventArgs eventArgs) => this.PaneClosing?.Invoke(this, eventArgs);
 
         /// <summary>
-        /// Raises the <see cref="PaneFloatRequested"/> event when an item requests to be floated
-        /// into its own window.
-        /// </summary>
-        /// <param name="eventArgs">The <see cref="PaneFloatRequestedEventArgs"/> for the event.</param>
-        protected virtual void OnPaneFloatRequested(PaneFloatRequestedEventArgs eventArgs) => this.PaneFloatRequested?.Invoke(this, eventArgs);
-
-        /// <summary>
-        /// Raises the <see cref="PaneMaximized"/> event when an item has been maximized.
+        /// Raises the <see cref="PaneMaximized"/> event when a pane has been maximized.
         /// </summary>
         /// <param name="eventArgs">The <see cref="PaneMaximizedEventArgs"/> for the event.</param>
         protected virtual void OnPaneMaximized(PaneMaximizedEventArgs eventArgs) => this.PaneMaximized?.Invoke(this, eventArgs);
 
         /// <summary>
-        /// Raises the <see cref="PaneMaximizing"/> event when an item is being maximized.
+        /// Raises the <see cref="PaneMaximizing"/> event when a pane is being maximized.
         /// </summary>
         /// <param name="eventArgs">The <see cref="PaneMaximizingEventArgs"/> for the event.</param>
         protected virtual void OnPaneMaximizing(PaneMaximizingEventArgs eventArgs) => this.PaneMaximizing?.Invoke(this, eventArgs);
 
         /// <summary>
-        /// Raises the <see cref="PaneMinimized"/> event when an item has been minimized.
+        /// Raises the <see cref="PaneMinimized"/> event when a pane has been minimized.
         /// </summary>
         /// <param name="eventArgs">The <see cref="PaneMinimizedEventArgs"/> for the event.</param>
         protected virtual void OnPaneMinimized(PaneMinimizedEventArgs eventArgs) => this.PaneMinimized?.Invoke(this, eventArgs);
 
         /// <summary>
-        /// Raises the <see cref="PaneMinimizing"/> event when an item is being minimized.
+        /// Raises the <see cref="PaneMinimizing"/> event when a pane is being minimized.
         /// </summary>
         /// <param name="eventArgs">The <see cref="PaneMinimizingEventArgs"/> for the event.</param>
         protected virtual void OnPaneMinimizing(PaneMinimizingEventArgs eventArgs) => this.PaneMinimizing?.Invoke(this, eventArgs);
 
         /// <summary>
-        /// Raises the <see cref="PaneMoved"/> event when an item has been moved.
+        /// Raises the <see cref="PaneMoved"/> event when a pane has been moved.
         /// </summary>
         /// <param name="eventArgs">The <see cref="PaneMovedEventArgs"/> for the event.</param>
         protected virtual void OnPaneMoved(PaneMovedEventArgs eventArgs)
@@ -230,55 +223,55 @@ namespace Meringue.Workspaces.Managers
         }
 
         /// <summary>
-        /// Raises the <see cref="PaneMoving"/> event when an item is in the process of being moved.
+        /// Raises the <see cref="PaneMoving"/> event when a pane is in the process of being moved.
         /// </summary>
         /// <param name="eventArgs">The <see cref="PaneMovingEventArgs"/> for the event.</param>
         protected virtual void OnPaneMoving(PaneMovingEventArgs eventArgs) => this.PaneMoving?.Invoke(this, eventArgs);
 
         /// <summary>
-        /// Raises the <see cref="PaneResized"/> event when an item has been resized.
+        /// Raises the <see cref="PaneResized"/> event when a pane has been resized.
         /// </summary>
         /// <param name="eventArgs">The <see cref="PaneResizedEventArgs"/> for the event.</param>
         protected virtual void OnPaneResized(PaneResizedEventArgs eventArgs) => this.PaneResized?.Invoke(this, eventArgs);
 
         /// <summary>
-        /// Raises the <see cref="PaneResizing"/> event when an item is being resized.
+        /// Raises the <see cref="PaneResizing"/> event when a pane is being resized.
         /// </summary>
         /// <param name="eventArgs">The <see cref="PaneResizingEventArgs"/> for the event.</param>
         protected virtual void OnPaneResizing(PaneResizingEventArgs eventArgs) => this.PaneResizing?.Invoke(this, eventArgs);
 
         /// <summary>
-        /// Raises the <see cref="PaneRestored"/> event when an item has been restored.
+        /// Raises the <see cref="PaneRestored"/> event when a pane has been restored.
         /// </summary>
         /// <param name="eventArgs">The <see cref="PaneRestoredEventArgs"/> for the event.</param>
         protected virtual void OnPaneRestored(PaneRestoredEventArgs eventArgs) => this.PaneRestored?.Invoke(this, eventArgs);
 
         /// <summary>
-        /// Raises the <see cref="PaneRestoring"/> event when an item is being restored.
+        /// Raises the <see cref="PaneRestoring"/> event when a pane is being restored.
         /// </summary>
         /// <param name="eventArgs">The <see cref="PaneRestoringEventArgs"/> for the event.</param>
         protected virtual void OnPaneRestoring(PaneRestoringEventArgs eventArgs) => this.PaneRestoring?.Invoke(this, eventArgs);
 
         /// <summary>
-        /// Raises the <see cref="PaneStacked"/> event when an item has been stacked onto another window.
+        /// Raises the <see cref="PaneStacked"/> event when a pane has been stacked onto another window.
         /// </summary>
         /// <param name="eventArgs">The <see cref="PaneStackedEventArgs"/> for the event.</param>
         protected virtual void OnPaneStacked(PaneStackedEventArgs eventArgs) => this.PaneStacked?.Invoke(this, eventArgs);
 
         /// <summary>
-        /// Raises the <see cref="PaneStacking"/> event when an item is being stacked onto another window.
+        /// Raises the <see cref="PaneStacking"/> event when a pane is being stacked onto another window.
         /// </summary>
         /// <param name="eventArgs">The <see cref="PaneStackingEventArgs"/> for the event.</param>
         protected virtual void OnPaneStacking(PaneStackingEventArgs eventArgs) => this.PaneStacking?.Invoke(this, eventArgs);
 
         /// <summary>
-        /// Raises the <see cref="PaneUnstacked"/> event when an item has been unstacked from another window.
+        /// Raises the <see cref="PaneUnstacked"/> event when a pane has been unstacked from another window.
         /// </summary>
         /// <param name="eventArgs">The <see cref="PaneUnstackedEventArgs"/> for the event.</param>
         protected virtual void OnPaneUnstacked(PaneUnstackedEventArgs eventArgs) => this.PaneUnstacked?.Invoke(this, eventArgs);
 
         /// <summary>
-        /// Raises the <see cref="PaneUnstacking"/> event when an item is being unstacked from another window.
+        /// Raises the <see cref="PaneUnstacking"/> event when a pane is being unstacked from another window.
         /// </summary>
         /// <param name="eventArgs">The <see cref="PaneUnstackingEventArgs"/> for the event.</param>
         protected virtual void OnPaneUnstacking(PaneUnstackingEventArgs eventArgs) => this.PaneUnstacking?.Invoke(this, eventArgs);
@@ -302,18 +295,6 @@ namespace Meringue.Workspaces.Managers
         /// <summary>Raises the <see cref="WindowActivating"/> event when a window is being activated.</summary>
         /// <param name="eventArgs">The <see cref="WindowActivatingEventArgs"/> for the event.</param>
         protected virtual void OnWindowActivating(WindowActivatingEventArgs eventArgs) => this.WindowActivating?.Invoke(this, eventArgs);
-
-        /// <summary>
-        /// Raises the <see cref="WindowAttachRequested"/> event when a window requests to be
-        /// attached back to the primary workspace.
-        /// </summary>
-        /// <param name="eventArgs">The <see cref="WindowAttachRequestedEventArgs"/> for the event.</param>
-        protected virtual void OnWindowAttachRequested(WindowAttachRequestedEventArgs eventArgs)
-        {
-            ArgumentNullException.ThrowIfNull(eventArgs);
-            this.WindowAttachRequested?.Invoke(this, eventArgs);
-            this.AttachWindow(eventArgs.Window);
-        }
 
         /// <summary>Raises the <see cref="WindowClosed"/> event when a window is closed.</summary>
         /// <param name="eventArgs">The <see cref="WindowClosedEventArgs"/> for the event.</param>
@@ -391,17 +372,6 @@ namespace Meringue.Workspaces.Managers
         /// <param name="eventArgs">The <see cref="WindowMovingEventArgs"/> for the event.</param>
         protected virtual void OnWindowMoving(WindowMovingEventArgs eventArgs) => this.WindowMoving?.Invoke(this, eventArgs);
 
-        /// <summary>
-        /// Raises the <see cref="WindowMoveRequested"/> event when a window requests to be moved
-        /// to a new workspace-relative position.
-        /// </summary>
-        /// <param name="eventArgs">The <see cref="WindowMoveRequestedEventArgs"/> for the event.</param>
-        protected virtual void OnWindowMoveRequested(WindowMoveRequestedEventArgs eventArgs)
-        {
-            ArgumentNullException.ThrowIfNull(eventArgs);
-            this.WindowMoveRequested?.Invoke(this, eventArgs);
-        }
-
         /// <summary>Raises the <see cref="WindowResized"/> event when a window is resized.</summary>
         /// <param name="eventArgs">The <see cref="WindowResizedEventArgs"/> for the event.</param>
         protected virtual void OnWindowResized(Workspaces.Events.WindowResizedEventArgs eventArgs)
@@ -413,17 +383,6 @@ namespace Meringue.Workspaces.Managers
         /// <summary>Raises the <see cref="WindowResizing"/> event when a window is being resized.</summary>
         /// <param name="eventArgs">The <see cref="WindowResizingEventArgs"/> for the event.</param>
         protected virtual void OnWindowResizing(WindowResizingEventArgs eventArgs) => this.WindowResizing?.Invoke(this, eventArgs);
-
-        /// <summary>
-        /// Raises the <see cref="WindowResizeRequested"/> event when a window requests to be
-        /// resized to a new workspace-relative size.
-        /// </summary>
-        /// <param name="eventArgs">The <see cref="WindowResizeRequestedEventArgs"/> for the event.</param>
-        protected virtual void OnWindowResizeRequested(WindowResizeRequestedEventArgs eventArgs)
-        {
-            ArgumentNullException.ThrowIfNull(eventArgs);
-            this.WindowResizeRequested?.Invoke(this, eventArgs);
-        }
 
         /// <summary>Raises the <see cref="WindowRestored"/> event when a window is restored.</summary>
         /// <param name="eventArgs">The <see cref="WindowRestoredEventArgs"/> for the event.</param>
@@ -461,26 +420,6 @@ namespace Meringue.Workspaces.Managers
         /// <param name="eventArgs">The <see cref="WindowStackingEventArgs"/> for the event.</param>
         protected virtual void OnWindowStacking(WindowStackingEventArgs eventArgs) => this.WindowStacking?.Invoke(this, eventArgs);
 
-        /// <summary>
-        /// Raises the <see cref="WindowStackRequested"/> event when a window requests that its
-        /// tabs be stacked onto another window.
-        /// </summary>
-        /// <param name="eventArgs">The <see cref="WindowStackRequestedEventArgs"/> for the event.</param>
-        protected virtual void OnWindowStackRequested(WindowStackRequestedEventArgs eventArgs)
-        {
-            ArgumentNullException.ThrowIfNull(eventArgs);
-            this.WindowStackRequested?.Invoke(this, eventArgs);
-
-            WorkspaceWindowViewModel sourceWindow = eventArgs.Window;
-
-            if (sourceWindow.Tabs.Count == 0 || this.FindWindow(eventArgs.TargetWindowId) is not { } targetWindow || ReferenceEquals(targetWindow, sourceWindow))
-            {
-                return;
-            }
-
-            this.StackWindow(sourceWindow, targetWindow);
-        }
-
         /// <summary>Raises the <see cref="WindowUnstacked"/> event when a window has been unstacked from another window.</summary>
         /// <param name="eventArgs">The <see cref="WindowUnstackedEventArgs"/> for the event.</param>
         protected virtual void OnWindowUnstacked(WindowUnstackedEventArgs eventArgs) => this.WindowUnstacked?.Invoke(this, eventArgs);
@@ -488,33 +427,6 @@ namespace Meringue.Workspaces.Managers
         /// <summary>Raises the <see cref="WindowUnstacking"/> event when a window is being unstacked from another window.</summary>
         /// <param name="eventArgs">The <see cref="WindowUnstackingEventArgs"/> for the event.</param>
         protected virtual void OnWindowUnstacking(WindowUnstackingEventArgs eventArgs) => this.WindowUnstacking?.Invoke(this, eventArgs);
-
-        /// <summary>
-        /// Raises the <see cref="WindowUnstackRequested"/> event when a window requests that
-        /// its selected tab be unstacked into a new window.
-        /// </summary>
-        /// <param name="eventArgs">The <see cref="WindowUnstackRequestedEventArgs"/> for the event.</param>
-        protected virtual void OnWindowUnstackRequested(WindowUnstackRequestedEventArgs eventArgs)
-        {
-            ArgumentNullException.ThrowIfNull(eventArgs);
-            this.WindowUnstackRequested?.Invoke(this, eventArgs);
-
-            if (eventArgs.Window.Selected is not { } item)
-            {
-                return;
-            }
-
-            if (eventArgs.Window.IsFloating)
-            {
-                // Unstack moves only the selected tab, matching the attached behavior, rather
-                // than floating the whole window.
-                this.FloatSinglePane(item, eventArgs.ScreenLocation, eventArgs.WindowSize);
-            }
-            else
-            {
-                _ = this.UnstackPane(eventArgs.Window, item);
-            }
-        }
 
         /// <summary>
         /// Moves a <see cref="WindowPaneViewModel"/> to a target <see cref="WorkspaceWindowViewModel"/>,
@@ -545,39 +457,39 @@ namespace Meringue.Workspaces.Managers
             return true;
         }
 
-        /// <summary>Raises a non-cancellable after item event for each item in the collection.</summary>
-        /// <typeparam name="TArgs">The type of the item event arguments.</typeparam>
-        /// <param name="items">The items to raise the event for.</param>
-        /// <param name="createArgs">A function that creates the event arguments for an item.</param>
+        /// <summary>Raises a non-cancellable after-pane-event for each pane in the collection.</summary>
+        /// <typeparam name="TArgs">The type of the pane event arguments.</typeparam>
+        /// <param name="panes">The panes to raise the event for.</param>
+        /// <param name="createArgs">A function that creates the event arguments for an pane.</param>
         /// <param name="raise">A delegate that raises the event with the created arguments.</param>
-        private static void RaiseItemAfterEvents<TArgs>(
-            IReadOnlyList<WindowPaneViewModel> items,
+        private static void RaisePaneAfterEvents<TArgs>(
+            IReadOnlyList<WindowPaneViewModel> panes,
             Func<WindowPaneViewModel, TArgs> createArgs,
             Action<TArgs> raise)
             where TArgs : EventArgs
         {
-            foreach (WindowPaneViewModel item in items)
+            foreach (WindowPaneViewModel pane in panes)
             {
-                raise(createArgs(item));
+                raise(createArgs(pane));
             }
         }
 
-        /// <summary>Raises a cancellable before item event for each item in the collection.</summary>
-        /// <typeparam name="TArgs">The type of the item event arguments.</typeparam>
-        /// <param name="items">The items to raise the event for.</param>
-        /// <param name="createArgs">A function that creates the event arguments for an item.</param>
+        /// <summary>Raises a cancellable before-pane-event for each pane in the collection.</summary>
+        /// <typeparam name="TArgs">The type of the pane event arguments.</typeparam>
+        /// <param name="panes">The panes to raise the event for.</param>
+        /// <param name="createArgs">A function that creates the event arguments for an pane.</param>
         /// <param name="raise">A delegate that raises the event with the created arguments.</param>
-        /// <returns><c>true</c> if any item's event was cancelled; otherwise <c>false</c>.</returns>
-        private static Boolean RaiseItemBeforeEvents<TArgs>(
-            IReadOnlyList<WindowPaneViewModel> items,
+        /// <returns><c>true</c> if any pane's event was cancelled; otherwise <c>false</c>.</returns>
+        private static Boolean RaisePaneBeforeEvents<TArgs>(
+            IReadOnlyList<WindowPaneViewModel> panes,
             Func<WindowPaneViewModel, TArgs> createArgs,
             Action<TArgs> raise)
             where TArgs : PaneDoingEventArgs
         {
             Boolean anyCancelled = false;
-            foreach (WindowPaneViewModel item in items)
+            foreach (WindowPaneViewModel pane in panes)
             {
-                TArgs args = createArgs(item);
+                TArgs args = createArgs(pane);
                 raise(args);
                 anyCancelled |= args.Cancel;
             }
@@ -585,39 +497,39 @@ namespace Meringue.Workspaces.Managers
             return anyCancelled;
         }
 
-        /// <summary>Raises the after stack events for a window and the specified items.</summary>
+        /// <summary>Raises the after stack events for a window and the specified panes.</summary>
         /// <remarks>
         /// Used by the <see cref="WorkspaceManager"/> to raise the <see cref="WindowStacked"/> and
-        /// <see cref="PaneStacked"/> events after moving a window's items onto another window.
+        /// <see cref="PaneStacked"/> events after moving a window's panes onto another window.
         /// </remarks>
         /// <param name="window">The window that was stacked.</param>
-        /// <param name="items">The items that were stacked.</param>
-        private void RaiseWindowStacked(WorkspaceWindowViewModel window, IReadOnlyList<WindowPaneViewModel> items)
+        /// <param name="panes">The panes that were stacked.</param>
+        private void RaiseWindowStacked(WorkspaceWindowViewModel window, IReadOnlyList<WindowPaneViewModel> panes)
         {
             ArgumentNullException.ThrowIfNull(window);
-            ArgumentNullException.ThrowIfNull(items);
+            ArgumentNullException.ThrowIfNull(panes);
 
-            WorkspaceManager.RaiseItemAfterEvents(items, (item) => new PaneStackedEventArgs(item), this.OnPaneStacked);
+            WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneStackedEventArgs(pane), this.OnPaneStacked);
             this.OnWindowStacked(new WindowStackedEventArgs(window));
         }
 
-        /// <summary>Raises the before (cancellable) stack events for a window and the specified items.</summary>
+        /// <summary>Raises the before (cancellable) stack events for a window and the specified panes.</summary>
         /// <remarks>
         /// Used by the <see cref="WorkspaceManager"/> to raise the <see cref="WindowStacking"/> and
-        /// <see cref="PaneStacking"/> events before moving a window's items onto another window.
+        /// <see cref="PaneStacking"/> events before moving a window's panes onto another window.
         /// </remarks>
         /// <param name="window">The window being stacked.</param>
-        /// <param name="items">The items being stacked.</param>
+        /// <param name="panes">The panes being stacked.</param>
         /// <returns><c>true</c> if the operation was not cancelled; otherwise <c>false</c>.</returns>
-        private Boolean RaiseWindowStacking(WorkspaceWindowViewModel window, IReadOnlyList<WindowPaneViewModel> items)
+        private Boolean RaiseWindowStacking(WorkspaceWindowViewModel window, IReadOnlyList<WindowPaneViewModel> panes)
         {
             ArgumentNullException.ThrowIfNull(window);
-            ArgumentNullException.ThrowIfNull(items);
+            ArgumentNullException.ThrowIfNull(panes);
 
             WindowStackingEventArgs stackingArgs = new(window);
             this.OnWindowStacking(stackingArgs);
 
-            return !stackingArgs.Cancel && !WorkspaceManager.RaiseItemBeforeEvents(items, (item) => new PaneStackingEventArgs(item), this.OnPaneStacking);
+            return !stackingArgs.Cancel && !WorkspaceManager.RaisePaneBeforeEvents(panes, (pane) => new PaneStackingEventArgs(pane), this.OnPaneStacking);
         }
     }
 }

@@ -73,14 +73,11 @@ namespace Meringue.Workspaces.Managers
         /// <returns>The <see cref="WindowPaneViewModel"/> found or <c>null</c> if no such <see cref="WindowPaneViewModel"/> exists.</returns>
         internal WindowPaneViewModel? FindPane(String paneId)
         {
-            if (String.IsNullOrWhiteSpace(paneId))
-            {
-                return null;
-            }
-
-            return this.Windows
-                .SelectMany(window => window.Tabs)
-                .FirstOrDefault(pane => pane.Id == paneId);
+            return String.IsNullOrWhiteSpace(paneId)
+                ? null
+                : this.Windows
+                    .SelectMany(window => window.Tabs)
+                    .FirstOrDefault(pane => pane.Id == paneId);
         }
 
         /// <summary>

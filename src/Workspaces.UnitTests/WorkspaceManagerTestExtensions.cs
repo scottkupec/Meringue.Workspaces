@@ -16,10 +16,10 @@ namespace Meringue.Workspaces.UnitTests
         /// <summary>
         /// Floats the window containing the specified <see cref="WindowPaneViewModel"/> using
         /// only the public <see cref="WorkspaceManager"/> API, mirroring the behavior of the
-        /// manager's private float-item operation.
+        /// manager's private float-window operation.
         /// </summary>
-        /// <param name="manager">The <see cref="WorkspaceManager"/> to float the item in.</param>
-        /// <param name="item">The <see cref="WindowPaneViewModel"/> whose window to float.</param>
+        /// <param name="manager">The <see cref="WorkspaceManager"/> to float the window in.</param>
+        /// <param name="pane">The <see cref="WindowPaneViewModel"/> whose window to float.</param>
         /// <param name="screenLocation">
         /// The top-left position of the floated window in screen coordinates. If <c>null</c>,
         /// the default OS positioning is used.
@@ -28,14 +28,18 @@ namespace Meringue.Workspaces.UnitTests
         /// The size of the floating window. If <c>null</c>, a default size will be used.
         /// </param>
         /// <exception cref="ArgumentNullException">
-        /// <paramref name="manager"/> or <paramref name="item"/> is <c>null</c>.
+        /// <paramref name="manager"/> or <paramref name="pane"/> is <c>null</c>.
         /// </exception>
-        public static void FloatItem(this WorkspaceManager manager, WindowPaneViewModel item, PixelPoint? screenLocation = null, Size? windowSize = null)
+        public static void FloatWindow(
+            this WorkspaceManager manager,
+            WindowPaneViewModel pane,
+            PixelPoint? screenLocation = null,
+            Size? windowSize = null)
         {
             ArgumentNullException.ThrowIfNull(manager);
-            ArgumentNullException.ThrowIfNull(item);
+            ArgumentNullException.ThrowIfNull(pane);
 
-            WorkspaceWindowViewModel? sourceWindow = item.Window;
+            WorkspaceWindowViewModel? sourceWindow = pane.Window;
 
             if (sourceWindow is null)
             {
@@ -43,7 +47,7 @@ namespace Meringue.Workspaces.UnitTests
             }
 
             windowSize ??= new Size(300, 200);
-            sourceWindow.Selected = item;
+            sourceWindow.Selected = pane;
             _ = manager.FloatWindow(sourceWindow, screenLocation, windowSize.Value);
         }
     }

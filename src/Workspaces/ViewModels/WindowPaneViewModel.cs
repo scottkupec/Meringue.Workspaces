@@ -39,28 +39,28 @@ namespace Meringue.Workspaces.ViewModels
         /// <summary>Gets the unstack command.</summary>
         private readonly RelayCommand unstackCommand;
 
-        /// <summary>Gets or sets the context of the item.</summary>
+        /// <summary>Gets or sets the context of the current instance.</summary>
         /// <remarks>This is the app-specific control or templated view model being displayed.</remarks>
         [ObservableProperty]
         private Object? context;
 
-        /// <summary>Gets or sets a value indicating whether the item blocks being closed.</summary>
+        /// <summary>Gets or sets a value indicating whether the current instance blocks being closed.</summary>
         [ObservableProperty]
         private Boolean disableClose;
 
-        /// <summary>Gets the title for the item.</summary>
+        /// <summary>Gets the title for the current instance.</summary>
         /// <remarks>
-        /// This is displayed in the title bar, item list, and tab tile when minimized.  It
+        /// This is displayed in the title bar, tab strip, and tab tile when minimized.  It
         /// may be truncated to fit available space in each of those cases.
         /// </remarks>
         [ObservableProperty]
         private String title = "[Untitled]";
 
         /// <summary>
-        /// Gets or sets the <see cref="WorkspaceWindowViewModel"/> that currently contains the item as a tab.
+        /// Gets or sets the <see cref="WorkspaceWindowViewModel"/> that currently contains the current instance as a tab.
         /// </summary>
         /// <remarks>
-        /// <c>null</c> when the item is not part of any window (for example, while hidden or during
+        /// <c>null</c> when the current instance is not part of any window (for example, while hidden or during
         /// transfer between workspaces). Minimize is a window-level operation, so the UI uses this
         /// reference to route minimize requests to the containing window.
         /// </remarks>
@@ -72,60 +72,60 @@ namespace Meringue.Workspaces.ViewModels
         /// </summary>
         public WindowPaneViewModel()
         {
-            this.closeCommand = new RelayCommand(this.CloseItem, () => !this.DisableClose);
-            this.floatCommand = new RelayCommand(this.FloatItem);
-            this.makeActiveCommand = new RelayCommand(this.MakeActive);
-            this.maximizeCommand = new RelayCommand(this.MaximizeItem);
-            this.unstackCommand = new RelayCommand(this.UnstackItem);
+            this.closeCommand = new RelayCommand(this.Close, () => !this.DisableClose);
+            this.floatCommand = new RelayCommand(this.Float);
+            this.makeActiveCommand = new RelayCommand(this.Activate);
+            this.maximizeCommand = new RelayCommand(this.Maximize);
+            this.unstackCommand = new RelayCommand(this.Unstack);
         }
 
-        /// <summary>Occurs when a request is made to close this item.</summary>
+        /// <summary>Occurs when a request is made to close the current instance.</summary>
         public event EventHandler<PaneCloseRequestedEventArgs>? CloseRequested;
 
-        /// <summary>Occurs when a request is made to float this item.</summary>
+        /// <summary>Occurs when a request is made to float the current instance.</summary>
         public event EventHandler<PaneFloatRequestedEventArgs>? FloatRequested;
 
-        /// <summary>Occurs when a request is made to make this item the active item.</summary>
+        /// <summary>Occurs when a request is made to make the current instance the active pane.</summary>
         public event EventHandler<PaneActivateRequestedEventArgs>? MakeActiveRequested;
 
-        /// <summary>Occurs when a request is made to maximize this item.</summary>
+        /// <summary>Occurs when a request is made to maximize the current instance.</summary>
         public event EventHandler<PaneMaximizeRequestedEventArgs>? MaximizeRequested;
 
-        /// <summary>Occurs when a request is made to move this item.</summary>
+        /// <summary>Occurs when a request is made to move the current instance.</summary>
         public event EventHandler<PaneMoveRequestedEventArgs>? MoveRequested;
 
-        /// <summary>Gets the command that requests the item be closed.</summary>
+        /// <summary>Gets the command that requests the current instance be closed.</summary>
         /// <remarks>
         /// UI-only binding surface. Use the <see cref="CloseRequested"/> event for programmatic requests.
         /// </remarks>
         [EditorBrowsable(EditorBrowsableState.Never)]
         public ICommand CloseCommand => this.closeCommand;
 
-        /// <summary>Gets the command that requests the item be floated.</summary>
+        /// <summary>Gets the command that requests the current instance be floated.</summary>
         /// <remarks>
         /// UI-only binding surface. Programmatic use should prefer <see cref="RequestFloat"/>.
         /// </remarks>
         [EditorBrowsable(EditorBrowsableState.Never)]
         public ICommand FloatCommand => this.floatCommand;
 
-        /// <summary>Gets or sets the id of the item.</summary>
+        /// <summary>Gets or sets the id of the current instance.</summary>
         public String Id { get; set; } = Guid.NewGuid().ToString("N");
 
-        /// <summary>Gets the command that requests the item be makde the active item.</summary>
+        /// <summary>Gets the command that requests the current instance be makde the active pane.</summary>
         /// <remarks>
         /// UI-only binding surface. Use the <see cref="MakeActiveRequested"/> event for programmatic requests.
         /// </remarks>
         [EditorBrowsable(EditorBrowsableState.Never)]
         public ICommand MakeActiveCommand => this.makeActiveCommand;
 
-        /// <summary>Gets the command that requests the item be maximized.</summary>
+        /// <summary>Gets the command that requests the current instance be maximized.</summary>
         /// <remarks>
         /// UI-only binding surface. Use the <see cref="MaximizeRequested"/> event for programmatic requests.
         /// </remarks>
         [EditorBrowsable(EditorBrowsableState.Never)]
         public ICommand MaximizeCommand => this.maximizeCommand;
 
-        /// <summary>Gets the command that requests the item be unstacked from its containing window.</summary>
+        /// <summary>Gets the command that requests the current instance be unstacked from its containing window.</summary>
         /// <remarks>
         /// UI-only binding surface. Routes the request to the containing window via <see cref="Window"/>.
         /// </remarks>
@@ -139,9 +139,10 @@ namespace Meringue.Workspaces.ViewModels
         /// Gets or sets the id of the <see cref="WorkspaceWindowViewModel"/> that this pane should
         /// return to when re-added, or <c>null</c> if no preference is set.
         /// </summary>
+        // TODO: Refactor tests so this is private.
         internal String? PreferredWindowId { get; set; }
 
-        /// <summary>Requests that the current item be floated.</summary>
+        /// <summary>Requests that the current instance be floated.</summary>
         /// <param name="screenLocation">The top-left position of the floated window in screen coordinates. Optional.</param>
         /// <param name="windowSize">The size of the floating window. Optional.</param>
         [EditorBrowsable(EditorBrowsableState.Never)] // Intended for UI use only.
@@ -153,7 +154,7 @@ namespace Meringue.Workspaces.ViewModels
 
         /// <summary>Requests a move to be performed on the current instance.</summary>
         /// <param name="targetWindow">The <see cref="WorkspaceWindowViewModel"/> representing the target of the move.</param>
-        /// <param name="insertionIndex">The zero-based index at which the item should be inserted within the target window, if applicable.</param>
+        /// <param name="insertionIndex">The zero-based index at which the current instance should be inserted within the target window, if applicable.</param>
         [EditorBrowsable(EditorBrowsableState.Never)] // Intended for UI use only.
         public void RequestMove(WorkspaceWindowViewModel targetWindow, Int32? insertionIndex = null)
         {
@@ -165,8 +166,15 @@ namespace Meringue.Workspaces.ViewModels
             this.MoveRequested?.Invoke(this, moveEvent);
         }
 
+        /// <summary>Invokes the <see cref="MakeActiveRequested"/> event.</summary>
+        private void Activate()
+        {
+            PaneActivateRequestedEventArgs args = new(this);
+            this.MakeActiveRequested?.Invoke(this, args);
+        }
+
         /// <summary>Invokes the <see cref="CloseRequested"/> event if <see cref="DisableClose"/> is <c>false</c>.</summary>
-        private void CloseItem()
+        private void Close()
         {
             if (!this.DisableClose)
             {
@@ -176,28 +184,21 @@ namespace Meringue.Workspaces.ViewModels
         }
 
         /// <summary>Invokes the <see cref="FloatRequested"/> event.</summary>
-        private void FloatItem()
+        private void Float()
         {
             PaneFloatRequestedEventArgs args = new(this, null, null);
             this.FloatRequested?.Invoke(this, args);
         }
 
-        /// <summary>Invokes the <see cref="MakeActiveRequested"/> event.</summary>
-        private void MakeActive()
-        {
-            PaneActivateRequestedEventArgs args = new(this);
-            this.MakeActiveRequested?.Invoke(this, args);
-        }
-
         /// <summary>Invokes the <see cref="MaximizeRequested"/> event.</summary>
-        private void MaximizeItem()
+        private void Maximize()
         {
             PaneMaximizeRequestedEventArgs args = new(this);
             this.MaximizeRequested?.Invoke(this, args);
         }
 
         /// <summary>Routes an unstack request to the containing window.</summary>
-        private void UnstackItem()
+        private void Unstack()
         {
             this.Window?.RequestUnstack(null, null);
         }

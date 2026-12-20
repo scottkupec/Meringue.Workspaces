@@ -13,47 +13,44 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
         [Fact]
         public void CloseCommand_ShouldNotExecuteWhenDisableCloseIsTrue()
         {
-            WindowPaneViewModel item = new() { DisableClose = true };
+            WindowPaneViewModel pane = new() { DisableClose = true };
             Boolean eventRaised = false;
+            pane.CloseRequested += (_, _) => eventRaised = true;
 
-            item.CloseRequested += (_, _) => eventRaised = true;
-
-            Boolean canExecute = item.CloseCommand.CanExecute(null);
-            item.CloseCommand.Execute(null);
+            Boolean canExecute = pane.CloseCommand.CanExecute(null);
+            pane.CloseCommand.Execute(null);
 
             canExecute
-                .ShouldBeFalse($"{nameof(item.CloseCommand)} should not be executable when {nameof(item.DisableClose)} is true");
+                .ShouldBeFalse($"{nameof(pane.CloseCommand)} should not be executable when {nameof(pane.DisableClose)} is true");
 
             eventRaised
-                .ShouldBeFalse($"{nameof(item.CloseRequested)} event should not be raised");
+                .ShouldBeFalse($"{nameof(pane.CloseRequested)} event should not be raised");
         }
 
         [Fact]
         public void CloseCommand_ShouldRaiseCloseRequestedWhenDisableCloseIsFalse()
         {
-            WindowPaneViewModel item = new() { DisableClose = false };
+            WindowPaneViewModel pane = new() { DisableClose = false };
             PaneCloseRequestedEventArgs? receivedArgs = null;
+            pane.CloseRequested += (_, args) => receivedArgs = args;
 
-            item.CloseRequested += (_, args) => receivedArgs = args;
-
-            Boolean canExecute = item.CloseCommand.CanExecute(null);
-            item.CloseCommand.Execute(null);
+            Boolean canExecute = pane.CloseCommand.CanExecute(null);
+            pane.CloseCommand.Execute(null);
 
             canExecute
-                .ShouldBeTrue($"{nameof(item.CloseCommand)} should be executable when {nameof(item.DisableClose)} is false");
+                .ShouldBeTrue($"{nameof(pane.CloseCommand)} should be executable when {nameof(pane.DisableClose)} is false");
 
             receivedArgs
-                .ShouldNotBeNull($"{nameof(item.CloseRequested)} event should be raised");
+                .ShouldNotBeNull($"{nameof(pane.CloseRequested)} event should be raised");
 
             receivedArgs.Pane
-                .ShouldBe(item, $"{nameof(PaneClosedEventArgs)} should reference the correct {nameof(WindowPaneViewModel)}");
+                .ShouldBe(pane, $"{nameof(PaneClosedEventArgs)} should reference the correct {nameof(WindowPaneViewModel)}");
         }
 
         [Fact]
         public void Constructor_SetsDefaults()
         {
             WindowPaneViewModel viewModel = new();
-
             viewModel.Context
                 .ShouldBeNull($"The default value for {nameof(WindowPaneViewModel.Context)} should be correct");
 
@@ -69,7 +66,6 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
         {
             WindowPaneViewModel viewModel = new();
             Object content = new { Message = "Hello" };
-
             viewModel.Context = content;
 
             viewModel.Context
@@ -79,34 +75,28 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
         [Fact]
         public void FloatCommand_ShouldRaiseFloatRequested()
         {
-            WindowPaneViewModel item = new();
+            WindowPaneViewModel pane = new();
             PaneFloatRequestedEventArgs? receivedArgs = null;
+            pane.FloatRequested += (_, args) => receivedArgs = args;
 
-            item.FloatRequested += (_, args) => receivedArgs = args;
-
-            Boolean canExecute = item.FloatCommand.CanExecute(null);
-            item.FloatCommand.Execute(null);
+            Boolean canExecute = pane.FloatCommand.CanExecute(null);
+            pane.FloatCommand.Execute(null);
 
             canExecute
-                .ShouldBeTrue($"{nameof(item.FloatCommand)} should be executable");
+                .ShouldBeTrue($"{nameof(pane.FloatCommand)} should be executable");
 
             receivedArgs
-                .ShouldNotBeNull($"{nameof(item.FloatRequested)} event should be raised");
+                .ShouldNotBeNull($"{nameof(pane.FloatRequested)} event should be raised");
 
             receivedArgs.Pane
-                .ShouldBe(item, $"{nameof(PaneFloatRequestedEventArgs)} should reference the correct {nameof(WindowPaneViewModel)}");
+                .ShouldBe(pane, $"{nameof(PaneFloatRequestedEventArgs)} should reference the correct {nameof(WindowPaneViewModel)}");
         }
 
         [Fact]
         public void Id_AssignmentPreservesValue()
         {
-            String id = "custom-item-id";
-
-            WindowPaneViewModel viewModel = new()
-            {
-                Id = id,
-            };
-
+            String id = "custom-pane-id";
+            WindowPaneViewModel viewModel = new() { Id = id };
             viewModel.Id
                 .ShouldBe(id, $"Assignment of {nameof(viewModel.Id)} should preserve the value set");
         }
@@ -114,31 +104,39 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
         [Fact]
         public void MaximizeCommand_ShouldRaiseMaximizeRequested()
         {
-            WindowPaneViewModel item = new();
+            WindowPaneViewModel pane = new();
             PaneMaximizeRequestedEventArgs? receivedArgs = null;
+            pane.MaximizeRequested += (_, args) => receivedArgs = args;
 
-            item.MaximizeRequested += (_, args) => receivedArgs = args;
-
-            Boolean canExecute = item.MaximizeCommand.CanExecute(null);
-            item.MaximizeCommand.Execute(null);
+            Boolean canExecute = pane.MaximizeCommand.CanExecute(null);
+            pane.MaximizeCommand.Execute(null);
 
             canExecute
-                .ShouldBeTrue($"{nameof(item.MaximizeCommand)} should be executable");
+                .ShouldBeTrue($"{nameof(pane.MaximizeCommand)} should be executable");
 
             receivedArgs
-                .ShouldNotBeNull($"{nameof(item.MaximizeRequested)} event should be raised");
+                .ShouldNotBeNull($"{nameof(pane.MaximizeRequested)} event should be raised");
 
             receivedArgs.Pane
-                .ShouldBe(item, $"{nameof(PaneMaximizeRequestedEventArgs)} should reference the correct {nameof(WindowPaneViewModel)}");
+                .ShouldBe(pane, $"{nameof(PaneMaximizeRequestedEventArgs)} should reference the correct {nameof(WindowPaneViewModel)}");
+        }
+
+        [Fact]
+        public void Title_AssignmentPreservesValue()
+        {
+            String title = "Pane Title";
+            WindowPaneViewModel viewModel = new() { Title = title };
+
+            viewModel.Title
+                .ShouldBe(title, $"Assignment of {nameof(viewModel.Title)} should preserve the value set");
         }
 
         [Fact]
         public void Window_DefaultsToNull()
         {
             WindowPaneViewModel viewModel = new();
-
             viewModel.Window
-                .ShouldBeNull($"{nameof(WindowPaneViewModel.Window)} should be null until the item is added to a window");
+                .ShouldBeNull($"{nameof(WindowPaneViewModel.Window)} should be null until the pane is added to a window");
         }
 
         [Fact]
@@ -146,25 +144,10 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
         {
             WindowPaneViewModel viewModel = new();
             WorkspaceWindowViewModel window = new();
-
             viewModel.Window = window;
 
             viewModel.Window
                 .ShouldBe(window, $"Assignment of {nameof(viewModel.Window)} should preserve the value set");
-        }
-
-        [Fact]
-        public void Title_AssignmentPreservesValue()
-        {
-            String title = "Item Title";
-
-            WindowPaneViewModel viewModel = new()
-            {
-                Title = title,
-            };
-
-            viewModel.Title
-                .ShouldBe(title, $"Assignment of {nameof(viewModel.Title)} should preserve the value set");
         }
     }
 }

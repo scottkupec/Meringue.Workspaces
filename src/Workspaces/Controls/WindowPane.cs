@@ -21,7 +21,7 @@ namespace Meringue.Workspaces.Controls
         public static readonly StyledProperty<String> TitleProperty =
             AvaloniaProperty.Register<WindowPane, String>(nameof(Title));
 
-        /// <summary>Gets or sets the title for the item.</summary>
+        /// <summary>Gets or sets the title for the current instance.</summary>
         public String Title
         {
             get => this.GetValue(TitleProperty);
@@ -37,25 +37,25 @@ namespace Meringue.Workspaces.Controls
             this.AddHandler(InputElement.GotFocusEvent, this.OnGotFocus, RoutingStrategies.Bubble, handledEventsToo: true);
         }
 
-        /// <summary>Handles the item getting focus.</summary>
+        /// <summary>Handles the current instance getting focus.</summary>
         /// <param name="sender">The sender.</param>
         /// <param name="eventArgs">The event args.</param>
         private void OnGotFocus(Object? sender, RoutedEventArgs eventArgs)
         {
-            if (this.DataContext is WindowPaneViewModel item)
+            if (this.DataContext is WindowPaneViewModel pane)
             {
-                item.MakeActiveCommand.Execute(null);
+                pane.MakeActiveCommand.Execute(null);
             }
         }
 
-        /// <summary>Handles pointer pressed events to activate the item.</summary>
+        /// <summary>Handles pointer pressed events to activate the current instance.</summary>
         /// <param name="sender">The sender.</param>
         /// <param name="eventArgs">The event args.</param>
         private void OnPointerPressed(Object? sender, PointerPressedEventArgs eventArgs)
         {
-            if (this.DataContext is WindowPaneViewModel item)
+            if (this.DataContext is WindowPaneViewModel pane)
             {
-                item.MakeActiveCommand?.Execute(null);
+                pane.MakeActiveCommand?.Execute(null);
             }
         }
     }

@@ -16,12 +16,12 @@ using Shouldly;
 
 namespace Meringue.Workspaces.Controls.UnitTests
 {
-    /// <summary>Regression tests verifying that item content remains templated after reparenting.</summary>
+    /// <summary>Regression tests verifying that window content remains templated after reparenting.</summary>
     /// <remarks>
     /// In Avalonia 12 a control's logical parent is only ever assigned while the control
-    /// has no logical parent. When a <see cref="WorkspaceControl"/> is moved or an item is floated, the discarded
+    /// has no logical parent. When a <see cref="WorkspaceControl"/> is moved or an window is floated, the discarded
     /// <see cref="WorkspaceWindow"/> template instances still hold binding connections to the shared view models,
-    /// and their ContentPresenters retain the logical parenting on hosted item content. That prevents lives hosts
+    /// and their ContentPresenters retain the logical parenting on hosted window content. That prevents lives hosts
     /// from reparenting the content. When the stale tree is detached the content is left with a broken parent chain
     /// which makes implicit theme lookup fail.
     /// </remarks>
@@ -29,14 +29,14 @@ namespace Meringue.Workspaces.Controls.UnitTests
     public class WindowPaneReparentThemeTests
     {
         [AvaloniaFact]
-        public void FloatItem_ItemContentRemainsTemplated()
+        public void AttachWindow_ContentReparentsToCanvas()
         {
             TestVariables testVariables = new();
 
             TextBox textBox = new() { Text = "hello", };
-            WindowPaneViewModel item = new() { Id = "t1", Title = "Tab 1", Context = textBox, };
+            WindowPaneViewModel pane = new() { Id = "t1", Title = "Tab 1", Context = textBox, };
 
-            testVariables.Manager.AddPane(item);
+            testVariables.Manager.AddPane(pane);
 
             testVariables.MainWindow.Content = new WorkspaceControl
             {
@@ -46,64 +46,8 @@ namespace Meringue.Workspaces.Controls.UnitTests
 
             WindowPaneReparentThemeTests.LayoutWindow(testVariables.MainWindow);
 
-            testVariables.Manager.FloatItem(item, null, null);
-            Dispatcher.UIThread.RunJobs();
-
-            FloatingWindowHost? floatWindow = testVariables.WindowFactory.LastCreated;
-
-            floatWindow
-                .ShouldNotBeNull($"{nameof(floatWindow)} should have been created.");
-
-            WorkspaceWindowViewModel? newWindow = floatWindow.DataContext as WorkspaceWindowViewModel;
-            newWindow
-                .ShouldNotBeNull($"DataContext should be a {nameof(WorkspaceWindowViewModel)}.");
-
-            newWindow.Tabs
-                .ShouldContain(item, "Item should be a tab of the floating window.");
-
-            newWindow.IsFloating
-                .ShouldBeTrue("The floating window should be marked as floating.");
-
-            // Lay out the floating window so its template is materialized before inspecting the tree.
-            WindowPaneReparentThemeTests.LayoutWindow(floatWindow);
-
-            WorkspaceWindow? workspaceWindow = floatWindow.GetSelfAndVisualDescendants().OfType<WorkspaceWindow>().FirstOrDefault();
-            workspaceWindow
-                .ShouldNotBeNull("DockWindow should be in the floating window's visual tree.");
-
-            floatWindow.GetSelfAndVisualDescendants().OfType<TextBox>().Count()
-                .ShouldBe(1, $"{nameof(floatWindow)} should host the  {nameof(textBox)} content exactly once.");
-
-            testVariables.MainWindow.GetSelfAndVisualDescendants()
-                .ShouldNotContain(textBox, $"{nameof(testVariables.MainWindow)} should no longer host the {nameof(textBox)} content.");
-
-            textBox.Template
-                .ShouldNotBeNull($"{nameof(textBox)} should remain templated after floating.");
-
-            ((ILogical)textBox).IsAttachedToLogicalTree
-                .ShouldBeTrue($"{nameof(textBox)} should remain in the logical tree after floating.");
-        }
-
-        [AvaloniaFact]
-        public void DockWindow_ItemContentReparentsToCanvas()
-        {
-            TestVariables testVariables = new();
-
-            TextBox textBox = new() { Text = "hello", };
-            WindowPaneViewModel item = new() { Id = "t1", Title = "Tab 1", Context = textBox, };
-
-            testVariables.Manager.AddPane(item);
-
-            testVariables.MainWindow.Content = new WorkspaceControl
-            {
-                Manager = testVariables.Manager,
-                DataContext = testVariables.Manager,
-            };
-
-            WindowPaneReparentThemeTests.LayoutWindow(testVariables.MainWindow);
-
-            // Float the item, then dock it back, and verify the content is reparented to the canvas.
-            testVariables.Manager.FloatItem(item, null, null);
+            // Float the window, then re-attach it, and verify the content is reparented to the canvas.
+            testVariables.Manager.FloatWindow(pane, null, null);
             Dispatcher.UIThread.RunJobs();
 
             FloatingWindowHost? floatWindow = testVariables.WindowFactory.LastCreated;
@@ -120,7 +64,7 @@ namespace Meringue.Workspaces.Controls.UnitTests
             Dispatcher.UIThread.RunJobs();
 
             window.IsFloating
-                .ShouldBeFalse("The window should no longer be floating after re-attaching.");
+                .ShouldBeFalse($"The {nameof(window.IsFloating)} should be false after re-attaching.");
 
             WindowPaneReparentThemeTests.LayoutWindow(testVariables.MainWindow);
 
@@ -139,6 +83,62 @@ namespace Meringue.Workspaces.Controls.UnitTests
 
             ((ILogical)textBox).IsAttachedToLogicalTree
                 .ShouldBeTrue($"{nameof(textBox)} should remain in the logical tree after re-attaching.");
+        }
+
+        [AvaloniaFact]
+        public void FloatWindow_ContentRemainsTemplated()
+        {
+            TestVariables testVariables = new();
+
+            TextBox textBox = new() { Text = "hello", };
+            WindowPaneViewModel pane = new() { Id = "t1", Title = "Tab 1", Context = textBox, };
+
+            testVariables.Manager.AddPane(pane);
+
+            testVariables.MainWindow.Content = new WorkspaceControl
+            {
+                Manager = testVariables.Manager,
+                DataContext = testVariables.Manager,
+            };
+
+            WindowPaneReparentThemeTests.LayoutWindow(testVariables.MainWindow);
+
+            testVariables.Manager.FloatWindow(pane, null, null);
+            Dispatcher.UIThread.RunJobs();
+
+            FloatingWindowHost? floatWindow = testVariables.WindowFactory.LastCreated;
+
+            floatWindow
+                .ShouldNotBeNull($"{nameof(floatWindow)} should have been created.");
+
+            WorkspaceWindowViewModel? newWindow = floatWindow.DataContext as WorkspaceWindowViewModel;
+            newWindow
+                .ShouldNotBeNull($"DataContext should be a {nameof(WorkspaceWindowViewModel)}.");
+
+            newWindow.Tabs
+                .ShouldContain(pane, $"The pane should be in the {nameof(newWindow.Tabs)} of the floating window.");
+
+            newWindow.IsFloating
+                .ShouldBeTrue($"The {nameof(newWindow.IsFloating)} should be true for the floating window.");
+
+            // Lay out the floating window so its template is materialized before inspecting the tree.
+            WindowPaneReparentThemeTests.LayoutWindow(floatWindow);
+
+            WorkspaceWindow? workspaceWindow = floatWindow.GetSelfAndVisualDescendants().OfType<WorkspaceWindow>().FirstOrDefault();
+            workspaceWindow
+                .ShouldNotBeNull($"{nameof(WorkspaceWindow)} should be in the floating window's visual tree.");
+
+            floatWindow.GetSelfAndVisualDescendants().OfType<TextBox>().Count()
+                .ShouldBe(1, $"{nameof(floatWindow)} should host the  {nameof(textBox)} content exactly once.");
+
+            testVariables.MainWindow.GetSelfAndVisualDescendants()
+                .ShouldNotContain(textBox, $"{nameof(testVariables.MainWindow)} should no longer host the {nameof(textBox)} content.");
+
+            textBox.Template
+                .ShouldNotBeNull($"{nameof(textBox)} should remain templated after floating.");
+
+            ((ILogical)textBox).IsAttachedToLogicalTree
+                .ShouldBeTrue($"{nameof(textBox)} should remain in the logical tree after floating.");
         }
 
         private static void LayoutWindow(Window window)

@@ -9,7 +9,7 @@ using Avalonia.Styling;
 namespace Meringue.Workspaces.Themes
 {
     /// <summary>
-    /// Theme file for the docking system that allows consumers to just use
+    /// Theme file for the workspace controls that allows consumers to use
     ///     &lt;meringue:WorkspaceTheme /&gt;
     /// in their App.axaml and get all of the necessary themes and data templates.
     /// </summary>

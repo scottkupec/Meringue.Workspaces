@@ -24,18 +24,18 @@ namespace Meringue.Workspaces.Behaviors.UnitTests
 
             HoverPreviewBehavior.SetEnableHoverTracking(control, true);
             HoverPreviewBehavior.GetEnableHoverTracking(control)
-                .ShouldBeTrue("EnableHoverTracking should be true after setting.");
+                .ShouldBeTrue($"{nameof(HoverPreviewBehavior.EnableHoverTrackingProperty)} should be true after setting.");
 
             HoverPreviewBehavior.SetEnableHoverTracking(control, false);
             HoverPreviewBehavior.GetEnableHoverTracking(control)
-                .ShouldBeFalse("EnableHoverTracking should be false after disabling.");
+                .ShouldBeFalse($"{nameof(HoverPreviewBehavior.EnableHoverTrackingProperty)} should be false after disabling.");
         }
 
         [AvaloniaFact]
         public async Task HoverTracking_ClearsPreviewing_OnPointerExit()
         {
-            WindowPaneViewModel item = new();
-            (_, WorkspaceWindowViewModel window) = HoverPreviewBehaviorTests.CreateWorkspaceWithMinimizedWindow(item);
+            WindowPaneViewModel pane = new();
+            (_, WorkspaceWindowViewModel window) = HoverPreviewBehaviorTests.CreateWorkspaceWithMinimizedWindow(pane);
 
             Button control = new()
             {
@@ -65,17 +65,17 @@ namespace Meringue.Workspaces.Behaviors.UnitTests
             await Task.Delay(400).ConfigureAwait(false);
 
             window.IsPreviewing
-                .ShouldBeFalse("IsPreviewing should be cleared after pointer exit.");
+                .ShouldBeFalse($"{nameof(window.IsPreviewing)} should be cleared after pointer exit.");
         }
 
         [AvaloniaFact]
         public async Task HoverTracking_DoesNotSetPreviewing_IfWindowNotMinimized()
         {
-            WindowPaneViewModel item = new();
+            WindowPaneViewModel pane = new();
             WorkspaceManager manager = new();
             WorkspaceWindowViewModel window = new();
             _ = manager.AddWindow(window);
-            window.AddTab(item);
+            window.AddTab(pane);
 
             Button control = new()
             {
@@ -100,14 +100,14 @@ namespace Meringue.Workspaces.Behaviors.UnitTests
             await Task.Delay(500).ConfigureAwait(false);
 
             window.IsPreviewing
-                .ShouldBeFalse("IsPreviewing should not be set if the window is not minimized.");
+                .ShouldBeFalse($"{nameof(window.IsPreviewing)} should not be set if the window is not minimized.");
         }
 
         [AvaloniaFact]
         public async Task HoverTracking_SetsPreviewing_AfterDelay()
         {
-            WindowPaneViewModel item = new();
-            (_, WorkspaceWindowViewModel window) = HoverPreviewBehaviorTests.CreateWorkspaceWithMinimizedWindow(item);
+            WindowPaneViewModel pane = new();
+            (_, WorkspaceWindowViewModel window) = HoverPreviewBehaviorTests.CreateWorkspaceWithMinimizedWindow(pane);
 
             Button control = new()
             {
@@ -132,7 +132,7 @@ namespace Meringue.Workspaces.Behaviors.UnitTests
             await Task.Delay(500).ConfigureAwait(false);
 
             window.IsPreviewing
-                .ShouldBeTrue("IsPreviewing should be set after the hover delay for a minimized window.");
+                .ShouldBeTrue($"{nameof(window.IsPreviewing)} should be set after the hover delay for a minimized window.");
         }
 
         private static PointerEventArgs CreatePointerEvent(Control target, Visual root, RoutedEvent routedEvent)
@@ -153,15 +153,15 @@ namespace Meringue.Workspaces.Behaviors.UnitTests
                 KeyModifiers.None);
         }
 
-        private static (WorkspaceManager Manager, WorkspaceWindowViewModel Window) CreateWorkspaceWithMinimizedWindow(WindowPaneViewModel item)
+        private static (WorkspaceManager Manager, WorkspaceWindowViewModel Window) CreateWorkspaceWithMinimizedWindow(WindowPaneViewModel pane)
         {
             WorkspaceManager manager = new();
             WorkspaceWindowViewModel window = new();
             _ = manager.AddWindow(window);
-            window.AddTab(item);
+            window.AddTab(pane);
             _ = manager.MinimizeWindow(window);
             manager.MinimizedWindows.Count
-                .ShouldBe(1, "Window should be in MinimizedWindows.");
+                .ShouldBe(1, $"Window should be in {nameof(manager.MinimizedWindows)}.");
 
             return (manager, window);
         }

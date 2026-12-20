@@ -16,11 +16,11 @@ namespace Meringue.Workspaces.Controls.UnitTests
 
             adorner.SetVisible(true);
             adorner.IsVisible
-                .ShouldBeTrue("SetVisible(true) should set IsVisible to true.");
+                .ShouldBeTrue($"{nameof(adorner.SetVisible)}(true) should set {nameof(adorner.IsVisible)} to true.");
 
             adorner.SetVisible(false);
             adorner.IsVisible
-                .ShouldBeFalse("SetVisible(false) should set IsVisible to false.");
+                .ShouldBeFalse($"{nameof(adorner.SetVisible)}(false) should set {nameof(adorner.IsVisible)} to false.");
         }
     }
 }

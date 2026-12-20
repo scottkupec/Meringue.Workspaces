@@ -39,7 +39,7 @@ namespace Meringue.Workspaces.Behaviors
         /// </summary>
         /// <remarks>
         /// This token is created when a pointer enters a control and is used to delay setting
-        /// <c>HoveredItem</c> until the user has hovered for a short duration. It is canceled if the pointer exits
+        /// <c>HoveredTab</c> until the user has hovered for a short duration. It is canceled if the pointer exits
         /// before the delay completes. This property ensures that hover state is tracked independently per control.
         /// </remarks>
         public static readonly AttachedProperty<CancellationTokenSource?> HoverTokenProperty =

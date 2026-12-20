@@ -59,16 +59,16 @@ namespace ThemeTest.ViewModels
 
             this.floatingGalleryOpen = true;
 
-            WindowPaneViewModel item = WorkspaceBuilder.Pane(
+            WindowPaneViewModel pane = WorkspaceBuilder.Pane(
                 context: new ControlGallery(),
                 id: "gallery-float",
                 title: "Gallery (Float)");
 
-            _ = this.WorkspaceManager.AddWindow(WorkspaceBuilder.Window(item));
+            _ = this.WorkspaceManager.AddWindow(WorkspaceBuilder.Window(pane));
 
             (PixelPoint? location, Size size) = this.GetWorkspacePositionAndSize();
 
-            if (item.Window is { } window)
+            if (pane.Window is { } window)
             {
                 _ = this.WorkspaceManager.FloatWindow(window, location, size);
             }

@@ -169,9 +169,9 @@ namespace Meringue.Workspaces.Managers
         {
             ArgumentNullException.ThrowIfNull(window);
 
-            List<WindowPaneViewModel> items = [.. window.Tabs];
+            List<WindowPaneViewModel> panes = [.. window.Tabs];
 
-            if (items.Any(item => item.DisableClose))
+            if (panes.Any(pane => pane.DisableClose))
             {
                 return false;
             }
@@ -179,7 +179,7 @@ namespace Meringue.Workspaces.Managers
             Workspaces.Events.WindowClosingEventArgs closingArgs = new(window);
             this.OnWindowClosing(closingArgs);
 
-            if (closingArgs.Cancel || WorkspaceManager.RaiseItemBeforeEvents(items, (item) => new PaneClosingEventArgs(item), this.OnPaneClosing))
+            if (closingArgs.Cancel || WorkspaceManager.RaisePaneBeforeEvents(panes, (pane) => new PaneClosingEventArgs(pane), this.OnPaneClosing))
             {
                 return false;
             }
@@ -195,9 +195,9 @@ namespace Meringue.Workspaces.Managers
 
             // Detach the tabs after the window is unhooked so a close request raised during
             // detach cannot re-enter this method.
-            foreach (WindowPaneViewModel item in items)
+            foreach (WindowPaneViewModel pane in panes)
             {
-                _ = window.RemoveTab(item);
+                _ = window.RemoveTab(pane);
             }
 
             if (this.ActiveWindow == window)
@@ -205,7 +205,7 @@ namespace Meringue.Workspaces.Managers
                 this.ActiveWindow = null;
             }
 
-            WorkspaceManager.RaiseItemAfterEvents(items, (item) => new PaneClosedEventArgs(item), this.OnPaneClosed);
+            WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneClosedEventArgs(pane), this.OnPaneClosed);
             this.OnWindowClosed(new WindowClosedEventArgs(window));
             return true;
         }
@@ -259,11 +259,11 @@ namespace Meringue.Workspaces.Managers
                 return false;
             }
 
-            List<WindowPaneViewModel> items = [.. window.Tabs];
+            List<WindowPaneViewModel> panes = [.. window.Tabs];
             WindowMinimizingEventArgs minimizingArgs = new(window);
             this.OnWindowMinimizing(minimizingArgs);
 
-            if (minimizingArgs.Cancel || WorkspaceManager.RaiseItemBeforeEvents(items, (item) => new PaneMinimizingEventArgs(item), this.OnPaneMinimizing))
+            if (minimizingArgs.Cancel || WorkspaceManager.RaisePaneBeforeEvents(panes, (pane) => new PaneMinimizingEventArgs(pane), this.OnPaneMinimizing))
             {
                 return false;
             }
@@ -271,7 +271,7 @@ namespace Meringue.Workspaces.Managers
             window.State = WindowState.Minimized;
             this.minimizedWindows.Add(window);
             this.OnPropertyChanged(nameof(this.ShouldShowMinimizedWindows));
-            WorkspaceManager.RaiseItemAfterEvents(items, (item) => new PaneMinimizedEventArgs(item), this.OnPaneMinimized);
+            WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneMinimizedEventArgs(pane), this.OnPaneMinimized);
             this.OnWindowMinimized(new WindowMinimizedEventArgs(window));
             return true;
         }
@@ -290,11 +290,11 @@ namespace Meringue.Workspaces.Managers
                 return false;
             }
 
-            List<WindowPaneViewModel> items = [.. window.Tabs];
+            List<WindowPaneViewModel> panes = [.. window.Tabs];
             WindowMaximizingEventArgs maximizingArgs = new(window);
             this.OnWindowMaximizing(maximizingArgs);
 
-            if (maximizingArgs.Cancel || WorkspaceManager.RaiseItemBeforeEvents(items, (item) => new PaneMaximizingEventArgs(item), this.OnPaneMaximizing))
+            if (maximizingArgs.Cancel || WorkspaceManager.RaisePaneBeforeEvents(panes, (pane) => new PaneMaximizingEventArgs(pane), this.OnPaneMaximizing))
             {
                 return false;
             }
@@ -302,7 +302,7 @@ namespace Meringue.Workspaces.Managers
             this.restoredBounds[window] = window.Bounds;
             window.State = WindowState.Maximized;
             window.SetBounds(0, 0, 1, 1);
-            WorkspaceManager.RaiseItemAfterEvents(items, (item) => new PaneMaximizedEventArgs(item), this.OnPaneMaximized);
+            WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneMaximizedEventArgs(pane), this.OnPaneMaximized);
             this.OnWindowMaximized(new WindowMaximizedEventArgs(window));
             return true;
         }
@@ -321,11 +321,11 @@ namespace Meringue.Workspaces.Managers
                 return false;
             }
 
-            List<WindowPaneViewModel> items = [.. window.Tabs];
+            List<WindowPaneViewModel> panes = [.. window.Tabs];
             WindowRestoringEventArgs restoringArgs = new(window);
             this.OnWindowRestoring(restoringArgs);
 
-            if (restoringArgs.Cancel || WorkspaceManager.RaiseItemBeforeEvents(items, (item) => new PaneRestoringEventArgs(item), this.OnPaneRestoring))
+            if (restoringArgs.Cancel || WorkspaceManager.RaisePaneBeforeEvents(panes, (pane) => new PaneRestoringEventArgs(pane), this.OnPaneRestoring))
             {
                 return false;
             }
@@ -345,7 +345,7 @@ namespace Meringue.Workspaces.Managers
                 window.SetBounds(restored.Value.X, restored.Value.Y, restored.Value.Width, restored.Value.Height);
             }
 
-            WorkspaceManager.RaiseItemAfterEvents(items, (item) => new PaneRestoredEventArgs(item), this.OnPaneRestored);
+            WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneRestoredEventArgs(pane), this.OnPaneRestored);
             this.OnWindowRestored(new WindowRestoredEventArgs(window));
             return true;
         }
@@ -364,18 +364,18 @@ namespace Meringue.Workspaces.Managers
             x = Math.Clamp(x, 0, 1 - window.Width);
             y = Math.Clamp(y, 0, 1 - window.Height);
 
-            List<WindowPaneViewModel> items = [.. window.Tabs];
+            List<WindowPaneViewModel> panes = [.. window.Tabs];
             WindowMovingEventArgs movingArgs = new(window);
             this.OnWindowMoving(movingArgs);
 
-            if (movingArgs.Cancel || WorkspaceManager.RaiseItemBeforeEvents(items, (item) => new PaneMovingEventArgs(item, window, window, null), this.OnPaneMoving))
+            if (movingArgs.Cancel || WorkspaceManager.RaisePaneBeforeEvents(panes, (pane) => new PaneMovingEventArgs(pane, window, window, null), this.OnPaneMoving))
             {
                 return false;
             }
 
             window.X = x;
             window.Y = y;
-            WorkspaceManager.RaiseItemAfterEvents(items, (item) => new PaneMovedEventArgs(item, window, window, null), this.OnPaneMoved);
+            WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneMovedEventArgs(pane, window, window, null), this.OnPaneMoved);
             this.OnWindowMoved(new WindowMovedEventArgs(window));
             return true;
         }
@@ -394,18 +394,18 @@ namespace Meringue.Workspaces.Managers
             width = Math.Clamp(width, WorkspaceWindowViewModel.MinimumRelativeSize, 1 - window.X);
             height = Math.Clamp(height, WorkspaceWindowViewModel.MinimumRelativeSize, 1 - window.Y);
 
-            List<WindowPaneViewModel> items = [.. window.Tabs];
+            List<WindowPaneViewModel> panes = [.. window.Tabs];
             WindowResizingEventArgs resizingArgs = new(window);
             this.OnWindowResizing(resizingArgs);
 
-            if (resizingArgs.Cancel || WorkspaceManager.RaiseItemBeforeEvents(items, (item) => new PaneResizingEventArgs(item), this.OnPaneResizing))
+            if (resizingArgs.Cancel || WorkspaceManager.RaisePaneBeforeEvents(panes, (pane) => new PaneResizingEventArgs(pane), this.OnPaneResizing))
             {
                 return false;
             }
 
             window.Width = width;
             window.Height = height;
-            WorkspaceManager.RaiseItemAfterEvents(items, (item) => new PaneResizedEventArgs(item), this.OnPaneResized);
+            WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneResizedEventArgs(pane), this.OnPaneResized);
             this.OnWindowResized(new Events.WindowResizedEventArgs(window));
             return true;
         }
@@ -534,27 +534,27 @@ namespace Meringue.Workspaces.Managers
             }
 
             // Closing the floating OS window closes the window and its panes. When the
-            // window is being docked back (attach), <see cref="WorkspaceWindowViewModel.Floating"/>
+            // window is being attached back, <see cref="WorkspaceWindowViewModel.Floating"/>
             // is cleared before the host closes, so this path is skipped.
             child.Closing += (sender, closingEventArgs) =>
             {
                 if (closingEventArgs.CloseReason == WindowCloseReason.WindowClosing && window.IsFloating)
                 {
-                    if (window.Tabs.Any(item => item.DisableClose))
+                    if (window.Tabs.Any(pane => pane.DisableClose))
                     {
                         closingEventArgs.Cancel = true;
                         return;
                     }
 
-                    // Clear the floating flag before closing items so the canvas does not re-add
+                    // Clear the floating flag before closing panes so the canvas does not re-add
                     // the window and the emptied window's close does not re-enter this handler.
                     window.IsFloating = false;
 
-                    foreach (WindowPaneViewModel item in window.Tabs.ToList())
+                    foreach (WindowPaneViewModel pane in window.Tabs.ToList())
                     {
-                        if (item.CloseCommand.CanExecute(null))
+                        if (pane.CloseCommand.CanExecute(null))
                         {
-                            item.CloseCommand.Execute(null);
+                            pane.CloseCommand.Execute(null);
                         }
                     }
                 }
@@ -562,7 +562,7 @@ namespace Meringue.Workspaces.Managers
 
             // Detach the window from the canvas before the floating host's WorkspaceWindow
             // <see cref="WorkspaceWindow"/> template instantiates. In Avalonia 12 a control's logical
-            // parent is only assigned while it has none, so the item content must be released by
+            // parent is only assigned while it has none, so the pane content must be released by
             // the canvas's <see cref="WorkspaceWindow"/> before the host re-hosts it; otherwise the
             // stale template's ContentPresenter keeps the logical parenting and the content is
             // left with a broken parent chain that fails implicit theme lookup.
@@ -606,7 +606,7 @@ namespace Meringue.Workspaces.Managers
             Size floatingSize = child is not null ? new Size(child.Width, child.Height) : default;
 
             // Clear the floating flag first so the canvas re-adds the window and the OS host's
-            // close handler does not close the window's items.
+            // close handler does not close the window's panes.
             window.IsFloating = false;
 
             Size canvasSize = this.WorkspaceSizeProvider?.Invoke() ?? default;
@@ -628,7 +628,7 @@ namespace Meringue.Workspaces.Managers
             _ = this.ActivateWindow(window);
 
             // Release the OS host's claims on the window's content before it is closed so the
-            // canvas's WorkspaceWindow template can reparent the hosted item content. In Avalonia 12
+            // canvas's WorkspaceWindow template can reparent the hosted pane content. In Avalonia 12
             // a control's logical parent is only assigned while it has none, so the stale host's
             // ContentPresenters would otherwise keep the logical parenting and leave the content
             // with a broken parent chain that fails implicit theme lookup.
@@ -653,24 +653,24 @@ namespace Meringue.Workspaces.Managers
         /// <param name="targetWindow">The window that will receive the source window's tabs.</param>
         private void StackWindow(WorkspaceWindowViewModel sourceWindow, WorkspaceWindowViewModel targetWindow)
         {
-            WindowPaneViewModel? activeItem = sourceWindow.Selected;
-            List<WindowPaneViewModel> items = [.. sourceWindow.Tabs];
+            WindowPaneViewModel? activePane = sourceWindow.Selected;
+            List<WindowPaneViewModel> panes = [.. sourceWindow.Tabs];
 
-            if (!this.RaiseWindowStacking(sourceWindow, items))
+            if (!this.RaiseWindowStacking(sourceWindow, panes))
             {
                 return;
             }
 
-            foreach (WindowPaneViewModel item in items)
+            foreach (WindowPaneViewModel pane in panes)
             {
-                _ = this.RemovePane(item);
-                item.PreferredWindowId = targetWindow.Id;
-                _ = this.AddPane(item);
+                _ = this.RemovePane(pane);
+                pane.PreferredWindowId = targetWindow.Id;
+                _ = this.AddPane(pane);
             }
 
-            if (activeItem is not null)
+            if (activePane is not null)
             {
-                targetWindow.Selected = activeItem;
+                targetWindow.Selected = activePane;
             }
 
             _ = this.ActivateWindow(targetWindow);
@@ -678,7 +678,7 @@ namespace Meringue.Workspaces.Managers
             // If stacking emptied the source window, the workspace closes it; if it was
             // floating, the window closed handler closes its OS host.
 
-            this.RaiseWindowStacked(sourceWindow, items);
+            this.RaiseWindowStacked(sourceWindow, panes);
         }
 
         /// <summary>

@@ -10,7 +10,7 @@
   <DockPanel>
     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="8">
       <TextBlock Text="{Binding StatusMessage}" Margin="4,0"/>
-      <Button Content="Add Item" Command="{Binding AddItemCommand}" Margin="4,0" />
+      <Button Content="Add Pane" Command="{Binding AddPaneCommand}" Margin="4,0" />
     </StackPanel>
 
     <workspaces:WorkspaceControl Manager="{Binding WorkspaceManager}" />

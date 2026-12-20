@@ -11,7 +11,7 @@ namespace Meringue.Workspaces.Services
     /// <summary>
     /// Monitors a collection of <see cref="WorkspaceWindowViewModel"/> instances for
     /// <see cref="WindowPaneViewModel"/> instances being added to or removed from the windows'
-    /// tab collections. Provides callbacks for hooking and unhooking individual items.
+    /// tab collections. Provides callbacks for hooking and unhooking individual panes.
     /// </summary>
     internal sealed class WindowMonitor
     {
@@ -19,23 +19,23 @@ namespace Meringue.Workspaces.Services
         private readonly HashSet<IReadOnlyList<WorkspaceWindowViewModel>> monitoredCollections = [];
 
         /// <summary>Initializes a new instance of the <see cref="WindowMonitor"/> class.</summary>
-        /// <param name="hookItemCallback">
+        /// <param name="hookPaneCallback">
         /// Action invoked for every <see cref="WindowPaneViewModel"/> added to a monitored window.
         /// </param>
-        /// <param name="unhookItemCallback">
+        /// <param name="unhookPaneCallback">
         /// Action invoked when a <see cref="WindowPaneViewModel"/> is removed from a monitored window.
         /// </param>
-        public WindowMonitor(Action<WindowPaneViewModel>? hookItemCallback, Action<WindowPaneViewModel>? unhookItemCallback)
+        public WindowMonitor(Action<WindowPaneViewModel>? hookPaneCallback, Action<WindowPaneViewModel>? unhookPaneCallback)
         {
-            this.HookItemCallback = hookItemCallback;
-            this.UnhookItemCallback = unhookItemCallback;
+            this.HookPaneCallback = hookPaneCallback;
+            this.UnhookPaneCallback = unhookPaneCallback;
         }
 
         /// <summary>Gets the action to be called when a <see cref="WindowPaneViewModel"/> is added to a window.</summary>
-        private Action<WindowPaneViewModel>? HookItemCallback { get; }
+        private Action<WindowPaneViewModel>? HookPaneCallback { get; }
 
         /// <summary>Gets the action to be called when a <see cref="WindowPaneViewModel"/> is removed from a window.</summary>
-        private Action<WindowPaneViewModel>? UnhookItemCallback { get; }
+        private Action<WindowPaneViewModel>? UnhookPaneCallback { get; }
 
         /// <summary>
         /// Begins monitoring a collection of <see cref="WorkspaceWindowViewModel"/> instances, applying
@@ -108,9 +108,9 @@ namespace Meringue.Workspaces.Services
         {
             window.TabsChanged += this.OnWindowTabsCollectionChanged;
 
-            foreach (WindowPaneViewModel item in window.Tabs)
+            foreach (WindowPaneViewModel pane in window.Tabs)
             {
-                this.HookItemCallback?.Invoke(item);
+                this.HookPaneCallback?.Invoke(pane);
             }
         }
 
@@ -143,17 +143,17 @@ namespace Meringue.Workspaces.Services
         {
             if (eventArgs.NewItems != null)
             {
-                foreach (WindowPaneViewModel item in eventArgs.NewItems)
+                foreach (WindowPaneViewModel pane in eventArgs.NewItems)
                 {
-                    this.HookItemCallback?.Invoke(item);
+                    this.HookPaneCallback?.Invoke(pane);
                 }
             }
 
             if (eventArgs.OldItems != null)
             {
-                foreach (WindowPaneViewModel item in eventArgs.OldItems)
+                foreach (WindowPaneViewModel pane in eventArgs.OldItems)
                 {
-                    this.UnhookItemCallback?.Invoke(item);
+                    this.UnhookPaneCallback?.Invoke(pane);
                 }
             }
         }
@@ -164,9 +164,9 @@ namespace Meringue.Workspaces.Services
         {
             window.TabsChanged -= this.OnWindowTabsCollectionChanged;
 
-            foreach (WindowPaneViewModel item in window.Tabs)
+            foreach (WindowPaneViewModel pane in window.Tabs)
             {
-                this.UnhookItemCallback?.Invoke(item);
+                this.UnhookPaneCallback?.Invoke(pane);
             }
         }
     }

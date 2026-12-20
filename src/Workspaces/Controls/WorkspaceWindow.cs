@@ -137,6 +137,7 @@ namespace Meringue.Workspaces.Controls
         /// <param name="isFloating">Whether the window is currently floating.</param>
         /// <param name="floatItem">The "Detach" menu item.</param>
         /// <param name="attachItem">The "Attach" menu item.</param>
+        // TODO: Refactor tests so this is private.
         internal static void UpdateTitleBarMenuItems(Boolean isFloating, MenuItem floatItem, MenuItem attachItem)
         {
             floatItem.IsEnabled = !isFloating;
@@ -835,10 +836,10 @@ namespace Meringue.Workspaces.Controls
                 return;
             }
 
-            if (eventArgs.DataTransfer.TryGetValue(WindowPaneViewModel.WindowPaneDragFormat) is { } item)
+            if (eventArgs.DataTransfer.TryGetValue(WindowPaneViewModel.WindowPaneDragFormat) is { } pane)
             {
-                item.RequestMove(this.boundWindow);
-                this.boundWindow.Selected = item;
+                pane.RequestMove(this.boundWindow);
+                this.boundWindow.Selected = pane;
                 this.Activate();
             }
 
