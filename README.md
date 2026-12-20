@@ -1,13 +1,7 @@
 # Meringue.Workspaces
 
-Meringue.Workspaces is a reusable C# and Avalonia 12 control that implements a simple window management
-system.
-
-## Features
-
-- Window management control for Avalonia applications
-- Event-driven MVVM architecture using CommunityToolkit.MVVM
-- Modern UI with theming support
+Meringue.Workspaces is a Avalonia 12 project that implements a window management control
+with stackable windows.
 
 ## Quick Start
 
@@ -39,9 +33,9 @@ system.
     ```csharp
         public WorkspaceManager WorkspaceManager { get; }
     ```
-1. Populate the `WorkspaceControl` with your items
+1. Populate the workspace with your items
     ```csharp
-        this.WorkspaceManager.AddItem(
+        this.WorkspaceManager.AddWindow(
             new WorkspaceWindowViewModel()
             {
                 Title = "First item",
