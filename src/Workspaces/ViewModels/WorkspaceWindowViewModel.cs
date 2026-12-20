@@ -245,12 +245,24 @@ namespace Meringue.Workspaces.ViewModels
         }
 
         /// <summary>Removes a <see cref="WindowPaneViewModel"/> that is currently a tab.</summary>
+        /// <remarks>
+        /// When the removal empties the window, <see cref="CloseRequested"/> is raised after the
+        /// <see cref="Tabs"/> change notifications have completed, so the window's tab panel can
+        /// process the removal before the close removes the window from the visual tree.
+        /// </remarks>
         /// <param name="pane">The <see cref="WindowPaneViewModel"/> to be removed.</param>
         /// <returns><c>true</c> on success; otherwise, <c>false</c>.</returns>
         public Boolean RemoveTab(WindowPaneViewModel pane)
         {
-            Int32 index = this.ObservableTabs.IndexOf(pane);
-            return index < 0 || this.ObservableTabs.Remove(pane);
+            ArgumentNullException.ThrowIfNull(pane);
+            Boolean removed = this.ObservableTabs.Remove(pane);
+
+            if (removed && this.ObservableTabs.Count == 0)
+            {
+                this.RequestClose();
+            }
+
+            return removed;
         }
 
         /// <summary>
@@ -411,11 +423,6 @@ namespace Meringue.Workspaces.ViewModels
 
             this.UpdateSelected(eventArgs);
             this.TabsChanged?.Invoke(this, eventArgs);
-
-            if (this.ObservableTabs.Count == 0)
-            {
-                this.RequestClose();
-            }
         }
 
         /// <summary>

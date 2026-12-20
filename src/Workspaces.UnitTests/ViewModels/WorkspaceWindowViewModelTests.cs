@@ -227,6 +227,23 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
         }
 
         [Fact]
+        public void RemoveTab_LastTab_RaisesCloseRequestedAfterTabsChanged()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowPaneViewModel pane = new() { Id = "pane1" };
+            window.AddTab(pane);
+            List<String> order = [];
+
+            window.TabsChanged += (_, _) => order.Add(nameof(WorkspaceWindowViewModel.TabsChanged));
+            window.CloseRequested += (_, _) => order.Add(nameof(WorkspaceWindowViewModel.CloseRequested));
+            window.RemoveTab(pane);
+            order
+                .ShouldBeEquivalentTo(
+                    new List<String> { nameof(WorkspaceWindowViewModel.TabsChanged), nameof(WorkspaceWindowViewModel.CloseRequested) },
+                    $"{nameof(window.CloseRequested)} should be raised after {nameof(window.TabsChanged)} so the tab panel processes the removal before the window closes");
+        }
+
+        [Fact]
         public void RemoveTab_NotLastTab_DoesNotRaiseCloseRequested()
         {
             WorkspaceWindowViewModel window = new();

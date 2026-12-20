@@ -141,6 +141,41 @@ namespace Meringue.Workspaces.Managers
         private WindowMonitor WindowMonitor { get; }
 
         /// <summary>
+        /// Activates a <see cref="WorkspaceWindowViewModel"/>, bringing it to the front of the z-order.
+        /// </summary>
+        /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to activate.</param>
+        /// <returns><c>true</c> if the window was activated; otherwise <c>false</c>.</returns>
+        public Boolean ActivateWindow(WorkspaceWindowViewModel window)
+        {
+            ArgumentNullException.ThrowIfNull(window);
+
+            if (!this.windows.Contains(window))
+            {
+                return false;
+            }
+
+            WindowActivatingEventArgs activatingArgs = new(window);
+            this.OnWindowActivating(activatingArgs);
+
+            if (activatingArgs.Cancel)
+            {
+                return false;
+            }
+
+            Int32 maxZIndex = this.windows.Max(w => w.ZIndex);
+            window.ZIndex = maxZIndex + 1;
+
+            if (maxZIndex >= ZIndexRenormalizeThreshold)
+            {
+                this.RenormalizeZIndex();
+            }
+
+            this.ActiveWindow = window;
+            this.OnWindowActivated(new WindowActivatedEventArgs(window));
+            return true;
+        }
+
+        /// <summary>
         /// Adds a <see cref="WorkspaceWindowViewModel"/> to the current instance.
         /// </summary>
         /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to add.</param>
@@ -158,6 +193,89 @@ namespace Meringue.Workspaces.Managers
             this.HookWindow(window);
             this.OnWindowCreated(new WindowCreatedEventArgs(window));
             return true;
+        }
+
+        /// <summary>
+        /// Attaches the specified floating <see cref="WorkspaceWindowViewModel"/> back onto the canvas by
+        /// clearing its floating flag, closing its OS host, and repositioning it using the host's
+        /// pixel size.
+        /// </summary>
+        /// <remarks>
+        /// The window's tabs are never moved; the window simply transitions from floating to
+        /// attached within the current instance. The OS host's pixel size is converted to
+        /// workspace-relative coordinates (clamped to
+        /// <see cref="WorkspaceWindowViewModel.MinimumRelativeSize"/>) when the canvas size is known; otherwise the
+        /// window's current relative size is preserved.
+        /// </remarks>
+        /// <param name="window">The floating <see cref="WorkspaceWindowViewModel"/> to attach.</param>
+        [EditorBrowsable(EditorBrowsableState.Advanced)]
+        public void AttachWindow(WorkspaceWindowViewModel window)
+        {
+            ArgumentNullException.ThrowIfNull(window);
+
+            IWindow? child = this.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
+
+            // Capture the floating window's pixel size before it is closed so the re-attached
+            // window can preserve it.
+            Size floatingSize = child is not null ? new Size(child.Width, child.Height) : default;
+
+            // Clear the floating flag first so the canvas re-adds the window and the OS host's
+            // close handler does not close the window's panes.
+            window.IsFloating = false;
+
+            Size canvasSize = this.WorkspaceSizeProvider?.Invoke() ?? default;
+            Boolean canPreserveSize = canvasSize.Width > 0
+                && canvasSize.Height > 0
+                && floatingSize.Width > 0
+                && floatingSize.Height > 0;
+
+            if (canPreserveSize)
+            {
+                window.Width = Math.Clamp(floatingSize.Width / canvasSize.Width, WorkspaceWindowViewModel.MinimumRelativeSize, 1.0);
+                window.Height = Math.Clamp(floatingSize.Height / canvasSize.Height, WorkspaceWindowViewModel.MinimumRelativeSize, 1.0);
+            }
+
+            // Keep the window fully inside the workspace.
+            window.X = Math.Min(window.X, 1.0 - window.Width);
+            window.Y = Math.Min(window.Y, 1.0 - window.Height);
+
+            _ = this.ActivateWindow(window);
+
+            // Release the OS host's claims on the window's content before it is closed so the
+            // canvas's WorkspaceWindow template can reparent the hosted pane content. In Avalonia 12
+            // a control's logical parent is only assigned while it has none, so the stale host's
+            // ContentPresenters would otherwise keep the logical parenting and leave the content
+            // with a broken parent chain that fails implicit theme lookup.
+            if (child is AvaloniaWindowAdapter adapter)
+            {
+                foreach (StyledElement element in adapter.Window.GetSelfAndVisualDescendants())
+                {
+                    element.DataContext = null;
+                }
+            }
+
+            child?.Close();
+        }
+
+        /// <summary>
+        /// Creates a new <see cref="WorkspaceWindowViewModel"/> at a cascaded position and adds it to the workspace.
+        /// </summary>
+        /// <returns>The newly created <see cref="WorkspaceWindowViewModel"/>.</returns>
+        public WorkspaceWindowViewModel CascadeWindows()
+        {
+            Int32 count = this.windows.Count;
+            Double offset = count % (8 * 0.05);
+            WorkspaceWindowViewModel window = new()
+            {
+                X = 0.1 + offset,
+                Y = 0.1 + offset,
+                Width = 0.5,
+                Height = 0.5,
+                ZIndex = count,
+            };
+
+            _ = this.AddWindow(window);
+            return window;
         }
 
         /// <summary>
@@ -208,287 +326,6 @@ namespace Meringue.Workspaces.Managers
             WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneClosedEventArgs(pane), this.OnPaneClosed);
             this.OnWindowClosed(new WindowClosedEventArgs(window));
             return true;
-        }
-
-        /// <summary>
-        /// Activates a <see cref="WorkspaceWindowViewModel"/>, bringing it to the front of the z-order.
-        /// </summary>
-        /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to activate.</param>
-        /// <returns><c>true</c> if the window was activated; otherwise <c>false</c>.</returns>
-        public Boolean ActivateWindow(WorkspaceWindowViewModel window)
-        {
-            ArgumentNullException.ThrowIfNull(window);
-
-            if (!this.windows.Contains(window))
-            {
-                return false;
-            }
-
-            WindowActivatingEventArgs activatingArgs = new(window);
-            this.OnWindowActivating(activatingArgs);
-
-            if (activatingArgs.Cancel)
-            {
-                return false;
-            }
-
-            Int32 maxZIndex = this.windows.Max(w => w.ZIndex);
-            window.ZIndex = maxZIndex + 1;
-
-            if (maxZIndex >= ZIndexRenormalizeThreshold)
-            {
-                this.RenormalizeZIndex();
-            }
-
-            this.ActiveWindow = window;
-            this.OnWindowActivated(new WindowActivatedEventArgs(window));
-            return true;
-        }
-
-        /// <summary>
-        /// Minimizes a <see cref="WorkspaceWindowViewModel"/>.
-        /// </summary>
-        /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to minimize.</param>
-        /// <returns><c>true</c> if the window was minimized; otherwise <c>false</c>.</returns>
-        public Boolean MinimizeWindow(WorkspaceWindowViewModel window)
-        {
-            ArgumentNullException.ThrowIfNull(window);
-
-            if (!this.windows.Contains(window) || window.State == WindowState.Minimized)
-            {
-                return false;
-            }
-
-            List<WindowPaneViewModel> panes = [.. window.Tabs];
-            WindowMinimizingEventArgs minimizingArgs = new(window);
-            this.OnWindowMinimizing(minimizingArgs);
-
-            if (minimizingArgs.Cancel || WorkspaceManager.RaisePaneBeforeEvents(panes, (pane) => new PaneMinimizingEventArgs(pane), this.OnPaneMinimizing))
-            {
-                return false;
-            }
-
-            window.State = WindowState.Minimized;
-            this.minimizedWindows.Add(window);
-            this.OnPropertyChanged(nameof(this.ShouldShowMinimizedWindows));
-            WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneMinimizedEventArgs(pane), this.OnPaneMinimized);
-            this.OnWindowMinimized(new WindowMinimizedEventArgs(window));
-            return true;
-        }
-
-        /// <summary>
-        /// Maximizes a <see cref="WorkspaceWindowViewModel"/>, filling the canvas and remembering its prior bounds.
-        /// </summary>
-        /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to maximize.</param>
-        /// <returns><c>true</c> if the window was maximized; otherwise <c>false</c>.</returns>
-        public Boolean MaximizeWindow(WorkspaceWindowViewModel window)
-        {
-            ArgumentNullException.ThrowIfNull(window);
-
-            if (!this.windows.Contains(window) || window.State == WindowState.Maximized)
-            {
-                return false;
-            }
-
-            List<WindowPaneViewModel> panes = [.. window.Tabs];
-            WindowMaximizingEventArgs maximizingArgs = new(window);
-            this.OnWindowMaximizing(maximizingArgs);
-
-            if (maximizingArgs.Cancel || WorkspaceManager.RaisePaneBeforeEvents(panes, (pane) => new PaneMaximizingEventArgs(pane), this.OnPaneMaximizing))
-            {
-                return false;
-            }
-
-            this.restoredBounds[window] = window.Bounds;
-            window.State = WindowState.Maximized;
-            window.SetBounds(0, 0, 1, 1);
-            WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneMaximizedEventArgs(pane), this.OnPaneMaximized);
-            this.OnWindowMaximized(new WindowMaximizedEventArgs(window));
-            return true;
-        }
-
-        /// <summary>
-        /// Restores a <see cref="WorkspaceWindowViewModel"/> from its minimized or maximized state.
-        /// </summary>
-        /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to restore.</param>
-        /// <returns><c>true</c> if the window was restored; otherwise <c>false</c>.</returns>
-        public Boolean RestoreWindow(WorkspaceWindowViewModel window)
-        {
-            ArgumentNullException.ThrowIfNull(window);
-
-            if (!this.windows.Contains(window) || window.State == WindowState.Normal)
-            {
-                return false;
-            }
-
-            List<WindowPaneViewModel> panes = [.. window.Tabs];
-            WindowRestoringEventArgs restoringArgs = new(window);
-            this.OnWindowRestoring(restoringArgs);
-
-            if (restoringArgs.Cancel || WorkspaceManager.RaisePaneBeforeEvents(panes, (pane) => new PaneRestoringEventArgs(pane), this.OnPaneRestoring))
-            {
-                return false;
-            }
-
-            // Stop showing the window as a hover preview so it transitions to a fully
-            // interactive, opaque window at its restore location.
-            window.IsPreviewing = false;
-
-            Rect? restored = this.restoredBounds.TryGetValue(window, out Rect saved) ? saved : null;
-            _ = this.restoredBounds.Remove(window);
-            window.State = WindowState.Normal;
-            _ = this.minimizedWindows.Remove(window);
-            this.OnPropertyChanged(nameof(this.ShouldShowMinimizedWindows));
-
-            if (restored is not null)
-            {
-                window.SetBounds(restored.Value.X, restored.Value.Y, restored.Value.Width, restored.Value.Height);
-            }
-
-            WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneRestoredEventArgs(pane), this.OnPaneRestored);
-            this.OnWindowRestored(new WindowRestoredEventArgs(window));
-            return true;
-        }
-
-        /// <summary>
-        /// Moves a <see cref="WorkspaceWindowViewModel"/> to a new workspace-relative position, keeping it on the canvas.
-        /// </summary>
-        /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to move.</param>
-        /// <param name="x">The requested X coordinate.</param>
-        /// <param name="y">The requested Y coordinate.</param>
-        /// <returns><c>true</c> if the window was moved; otherwise <c>false</c>.</returns>
-        public Boolean MoveWindow(WorkspaceWindowViewModel window, Double x, Double y)
-        {
-            ArgumentNullException.ThrowIfNull(window);
-
-            x = Math.Clamp(x, 0, 1 - window.Width);
-            y = Math.Clamp(y, 0, 1 - window.Height);
-
-            List<WindowPaneViewModel> panes = [.. window.Tabs];
-            WindowMovingEventArgs movingArgs = new(window);
-            this.OnWindowMoving(movingArgs);
-
-            if (movingArgs.Cancel || WorkspaceManager.RaisePaneBeforeEvents(panes, (pane) => new PaneMovingEventArgs(pane, window, window, null), this.OnPaneMoving))
-            {
-                return false;
-            }
-
-            window.X = x;
-            window.Y = y;
-            WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneMovedEventArgs(pane, window, window, null), this.OnPaneMoved);
-            this.OnWindowMoved(new WindowMovedEventArgs(window));
-            return true;
-        }
-
-        /// <summary>
-        /// Resizes a <see cref="WorkspaceWindowViewModel"/> to a new workspace-relative size, keeping it on the canvas.
-        /// </summary>
-        /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to resize.</param>
-        /// <param name="width">The requested width.</param>
-        /// <param name="height">The requested height.</param>
-        /// <returns><c>true</c> if the window was resized; otherwise <c>false</c>.</returns>
-        public Boolean ResizeWindow(WorkspaceWindowViewModel window, Double width, Double height)
-        {
-            ArgumentNullException.ThrowIfNull(window);
-
-            width = Math.Clamp(width, WorkspaceWindowViewModel.MinimumRelativeSize, 1 - window.X);
-            height = Math.Clamp(height, WorkspaceWindowViewModel.MinimumRelativeSize, 1 - window.Y);
-
-            List<WindowPaneViewModel> panes = [.. window.Tabs];
-            WindowResizingEventArgs resizingArgs = new(window);
-            this.OnWindowResizing(resizingArgs);
-
-            if (resizingArgs.Cancel || WorkspaceManager.RaisePaneBeforeEvents(panes, (pane) => new PaneResizingEventArgs(pane), this.OnPaneResizing))
-            {
-                return false;
-            }
-
-            window.Width = width;
-            window.Height = height;
-            WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneResizedEventArgs(pane), this.OnPaneResized);
-            this.OnWindowResized(new Events.WindowResizedEventArgs(window));
-            return true;
-        }
-
-        /// <summary>
-        /// Hides a <see cref="WorkspaceWindowViewModel"/> from the canvas while keeping it in the workspace.
-        /// </summary>
-        /// <remarks>
-        /// If the <see cref="WindowHiding"/> event is cancelled, the window is not hidden.
-        /// </remarks>
-        /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to hide.</param>
-        /// <returns><c>true</c> if the window was hidden; otherwise <c>false</c>.</returns>
-        public Boolean HideWindow(WorkspaceWindowViewModel window)
-        {
-            ArgumentNullException.ThrowIfNull(window);
-
-            if (!this.windows.Contains(window) || window.IsHidden)
-            {
-                return false;
-            }
-
-            WindowHidingEventArgs hidingArgs = new(window);
-            this.OnWindowHiding(hidingArgs);
-
-            if (hidingArgs.Cancel)
-            {
-                return false;
-            }
-
-            window.IsHidden = true;
-            this.OnWindowHidden(new WindowHiddenEventArgs(window));
-            return true;
-        }
-
-        /// <summary>
-        /// Shows a previously hidden <see cref="WorkspaceWindowViewModel"/> on the canvas.
-        /// </summary>
-        /// <remarks>
-        /// If the <see cref="WindowShowing"/> event is cancelled, the window is not shown.
-        /// </remarks>
-        /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to show.</param>
-        /// <returns><c>true</c> if the window was shown; otherwise <c>false</c>.</returns>
-        public Boolean ShowWindow(WorkspaceWindowViewModel window)
-        {
-            ArgumentNullException.ThrowIfNull(window);
-
-            if (!this.windows.Contains(window) || !window.IsHidden)
-            {
-                return false;
-            }
-
-            WindowShowingEventArgs showingArgs = new(window);
-            this.OnWindowShowing(showingArgs);
-
-            if (showingArgs.Cancel)
-            {
-                return false;
-            }
-
-            window.IsHidden = false;
-            this.OnWindowShown(new WindowShownEventArgs(window));
-            return true;
-        }
-
-        /// <summary>
-        /// Creates a new <see cref="WorkspaceWindowViewModel"/> at a cascaded position and adds it to the workspace.
-        /// </summary>
-        /// <returns>The newly created <see cref="WorkspaceWindowViewModel"/>.</returns>
-        public WorkspaceWindowViewModel CascadeWindows()
-        {
-            Int32 count = this.windows.Count;
-            Double offset = count % (8 * 0.05);
-            WorkspaceWindowViewModel window = new()
-            {
-                X = 0.1 + offset,
-                Y = 0.1 + offset,
-                Width = 0.5,
-                Height = 0.5,
-                ZIndex = count,
-            };
-
-            _ = this.AddWindow(window);
-            return window;
         }
 
         /// <summary>
@@ -574,6 +411,201 @@ namespace Meringue.Workspaces.Managers
         }
 
         /// <summary>
+        /// Hides a <see cref="WorkspaceWindowViewModel"/> from the canvas while keeping it in the workspace.
+        /// </summary>
+        /// <remarks>
+        /// If the <see cref="WindowHiding"/> event is cancelled, the window is not hidden.
+        /// </remarks>
+        /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to hide.</param>
+        /// <returns><c>true</c> if the window was hidden; otherwise <c>false</c>.</returns>
+        public Boolean HideWindow(WorkspaceWindowViewModel window)
+        {
+            ArgumentNullException.ThrowIfNull(window);
+
+            if (!this.windows.Contains(window) || window.IsHidden)
+            {
+                return false;
+            }
+
+            WindowHidingEventArgs hidingArgs = new(window);
+            this.OnWindowHiding(hidingArgs);
+
+            if (hidingArgs.Cancel)
+            {
+                return false;
+            }
+
+            window.IsHidden = true;
+            this.OnWindowHidden(new WindowHiddenEventArgs(window));
+            return true;
+        }
+
+        /// <summary>
+        /// Maximizes a <see cref="WorkspaceWindowViewModel"/>, filling the canvas and remembering its prior bounds.
+        /// </summary>
+        /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to maximize.</param>
+        /// <returns><c>true</c> if the window was maximized; otherwise <c>false</c>.</returns>
+        public Boolean MaximizeWindow(WorkspaceWindowViewModel window)
+        {
+            ArgumentNullException.ThrowIfNull(window);
+
+            if (!this.windows.Contains(window) || window.State == WindowState.Maximized)
+            {
+                return false;
+            }
+
+            List<WindowPaneViewModel> panes = [.. window.Tabs];
+            WindowMaximizingEventArgs maximizingArgs = new(window);
+            this.OnWindowMaximizing(maximizingArgs);
+
+            if (maximizingArgs.Cancel || WorkspaceManager.RaisePaneBeforeEvents(panes, (pane) => new PaneMaximizingEventArgs(pane), this.OnPaneMaximizing))
+            {
+                return false;
+            }
+
+            this.restoredBounds[window] = window.Bounds;
+            window.State = WindowState.Maximized;
+            window.SetBounds(0, 0, 1, 1);
+            WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneMaximizedEventArgs(pane), this.OnPaneMaximized);
+            this.OnWindowMaximized(new WindowMaximizedEventArgs(window));
+            return true;
+        }
+
+        /// <summary>
+        /// Minimizes a <see cref="WorkspaceWindowViewModel"/>.
+        /// </summary>
+        /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to minimize.</param>
+        /// <returns><c>true</c> if the window was minimized; otherwise <c>false</c>.</returns>
+        public Boolean MinimizeWindow(WorkspaceWindowViewModel window)
+        {
+            ArgumentNullException.ThrowIfNull(window);
+
+            if (!this.windows.Contains(window) || window.State == WindowState.Minimized)
+            {
+                return false;
+            }
+
+            List<WindowPaneViewModel> panes = [.. window.Tabs];
+            WindowMinimizingEventArgs minimizingArgs = new(window);
+            this.OnWindowMinimizing(minimizingArgs);
+
+            if (minimizingArgs.Cancel || WorkspaceManager.RaisePaneBeforeEvents(panes, (pane) => new PaneMinimizingEventArgs(pane), this.OnPaneMinimizing))
+            {
+                return false;
+            }
+
+            window.State = WindowState.Minimized;
+            this.minimizedWindows.Add(window);
+            this.OnPropertyChanged(nameof(this.ShouldShowMinimizedWindows));
+            WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneMinimizedEventArgs(pane), this.OnPaneMinimized);
+            this.OnWindowMinimized(new WindowMinimizedEventArgs(window));
+            return true;
+        }
+
+        /// <summary>
+        /// Moves a <see cref="WorkspaceWindowViewModel"/> to a new workspace-relative position, keeping it on the canvas.
+        /// </summary>
+        /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to move.</param>
+        /// <param name="x">The requested X coordinate.</param>
+        /// <param name="y">The requested Y coordinate.</param>
+        /// <returns><c>true</c> if the window was moved; otherwise <c>false</c>.</returns>
+        public Boolean MoveWindow(WorkspaceWindowViewModel window, Double x, Double y)
+        {
+            ArgumentNullException.ThrowIfNull(window);
+
+            x = Math.Clamp(x, 0, 1 - window.Width);
+            y = Math.Clamp(y, 0, 1 - window.Height);
+
+            List<WindowPaneViewModel> panes = [.. window.Tabs];
+            WindowMovingEventArgs movingArgs = new(window);
+            this.OnWindowMoving(movingArgs);
+
+            if (movingArgs.Cancel || WorkspaceManager.RaisePaneBeforeEvents(panes, (pane) => new PaneMovingEventArgs(pane, window, window, null), this.OnPaneMoving))
+            {
+                return false;
+            }
+
+            window.X = x;
+            window.Y = y;
+            WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneMovedEventArgs(pane, window, window, null), this.OnPaneMoved);
+            this.OnWindowMoved(new WindowMovedEventArgs(window));
+            return true;
+        }
+
+        /// <summary>
+        /// Resizes a <see cref="WorkspaceWindowViewModel"/> to a new workspace-relative size, keeping it on the canvas.
+        /// </summary>
+        /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to resize.</param>
+        /// <param name="width">The requested width.</param>
+        /// <param name="height">The requested height.</param>
+        /// <returns><c>true</c> if the window was resized; otherwise <c>false</c>.</returns>
+        public Boolean ResizeWindow(WorkspaceWindowViewModel window, Double width, Double height)
+        {
+            ArgumentNullException.ThrowIfNull(window);
+
+            width = Math.Clamp(width, WorkspaceWindowViewModel.MinimumRelativeSize, 1 - window.X);
+            height = Math.Clamp(height, WorkspaceWindowViewModel.MinimumRelativeSize, 1 - window.Y);
+
+            List<WindowPaneViewModel> panes = [.. window.Tabs];
+            WindowResizingEventArgs resizingArgs = new(window);
+            this.OnWindowResizing(resizingArgs);
+
+            if (resizingArgs.Cancel || WorkspaceManager.RaisePaneBeforeEvents(panes, (pane) => new PaneResizingEventArgs(pane), this.OnPaneResizing))
+            {
+                return false;
+            }
+
+            window.Width = width;
+            window.Height = height;
+            WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneResizedEventArgs(pane), this.OnPaneResized);
+            this.OnWindowResized(new Events.WindowResizedEventArgs(window));
+            return true;
+        }
+
+        /// <summary>
+        /// Restores a <see cref="WorkspaceWindowViewModel"/> from its minimized or maximized state.
+        /// </summary>
+        /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to restore.</param>
+        /// <returns><c>true</c> if the window was restored; otherwise <c>false</c>.</returns>
+        public Boolean RestoreWindow(WorkspaceWindowViewModel window)
+        {
+            ArgumentNullException.ThrowIfNull(window);
+
+            if (!this.windows.Contains(window) || window.State == WindowState.Normal)
+            {
+                return false;
+            }
+
+            List<WindowPaneViewModel> panes = [.. window.Tabs];
+            WindowRestoringEventArgs restoringArgs = new(window);
+            this.OnWindowRestoring(restoringArgs);
+
+            if (restoringArgs.Cancel || WorkspaceManager.RaisePaneBeforeEvents(panes, (pane) => new PaneRestoringEventArgs(pane), this.OnPaneRestoring))
+            {
+                return false;
+            }
+
+            // Stop showing the window as a hover preview so it transitions to a fully
+            // interactive, opaque window at its restore location.
+            window.IsPreviewing = false;
+
+            Rect? restored = this.restoredBounds.TryGetValue(window, out Rect saved) ? saved : null;
+            _ = this.restoredBounds.Remove(window);
+            window.State = WindowState.Normal;
+            _ = this.minimizedWindows.Remove(window);
+            this.OnPropertyChanged(nameof(this.ShouldShowMinimizedWindows));
+
+            if (restored is not null)
+            {
+                window.SetBounds(restored.Value.X, restored.Value.Y, restored.Value.Width, restored.Value.Height);
+            }
+
+            WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneRestoredEventArgs(pane), this.OnPaneRestored);
+            this.OnWindowRestored(new WindowRestoredEventArgs(window));
+            return true;
+        }
+
+        /// <summary>
         /// Shows all floating windows associated with the current instance.
         /// </summary>
         public void ShowAllWindows()
@@ -582,65 +614,51 @@ namespace Meringue.Workspaces.Managers
         }
 
         /// <summary>
-        /// Attaches the specified floating <see cref="WorkspaceWindowViewModel"/> back onto the canvas by
-        /// clearing its floating flag, closing its OS host, and repositioning it using the host's
-        /// pixel size.
+        /// Shows a previously hidden <see cref="WorkspaceWindowViewModel"/> on the canvas.
         /// </summary>
         /// <remarks>
-        /// The window's tabs are never moved; the window simply transitions from floating to
-        /// attached within the current instance. The OS host's pixel size is converted to
-        /// workspace-relative coordinates (clamped to
-        /// <see cref="WorkspaceWindowViewModel.MinimumRelativeSize"/>) when the canvas size is known; otherwise the
-        /// window's current relative size is preserved.
+        /// If the <see cref="WindowShowing"/> event is cancelled, the window is not shown.
         /// </remarks>
-        /// <param name="window">The floating <see cref="WorkspaceWindowViewModel"/> to attach.</param>
-        [EditorBrowsable(EditorBrowsableState.Advanced)]
-        public void AttachWindow(WorkspaceWindowViewModel window)
+        /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to show.</param>
+        /// <returns><c>true</c> if the window was shown; otherwise <c>false</c>.</returns>
+        public Boolean ShowWindow(WorkspaceWindowViewModel window)
         {
             ArgumentNullException.ThrowIfNull(window);
 
-            IWindow? child = this.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
-
-            // Capture the floating window's pixel size before it is closed so the re-attached
-            // window can preserve it.
-            Size floatingSize = child is not null ? new Size(child.Width, child.Height) : default;
-
-            // Clear the floating flag first so the canvas re-adds the window and the OS host's
-            // close handler does not close the window's panes.
-            window.IsFloating = false;
-
-            Size canvasSize = this.WorkspaceSizeProvider?.Invoke() ?? default;
-            Boolean canPreserveSize = canvasSize.Width > 0
-                && canvasSize.Height > 0
-                && floatingSize.Width > 0
-                && floatingSize.Height > 0;
-
-            if (canPreserveSize)
+            if (!this.windows.Contains(window) || !window.IsHidden)
             {
-                window.Width = Math.Clamp(floatingSize.Width / canvasSize.Width, WorkspaceWindowViewModel.MinimumRelativeSize, 1.0);
-                window.Height = Math.Clamp(floatingSize.Height / canvasSize.Height, WorkspaceWindowViewModel.MinimumRelativeSize, 1.0);
+                return false;
             }
 
-            // Keep the window fully inside the workspace.
-            window.X = Math.Min(window.X, 1.0 - window.Width);
-            window.Y = Math.Min(window.Y, 1.0 - window.Height);
+            WindowShowingEventArgs showingArgs = new(window);
+            this.OnWindowShowing(showingArgs);
 
-            _ = this.ActivateWindow(window);
-
-            // Release the OS host's claims on the window's content before it is closed so the
-            // canvas's WorkspaceWindow template can reparent the hosted pane content. In Avalonia 12
-            // a control's logical parent is only assigned while it has none, so the stale host's
-            // ContentPresenters would otherwise keep the logical parenting and leave the content
-            // with a broken parent chain that fails implicit theme lookup.
-            if (child is AvaloniaWindowAdapter adapter)
+            if (showingArgs.Cancel)
             {
-                foreach (StyledElement element in adapter.Window.GetSelfAndVisualDescendants())
-                {
-                    element.DataContext = null;
-                }
+                return false;
             }
 
-            child?.Close();
+            window.IsHidden = false;
+            this.OnWindowShown(new WindowShownEventArgs(window));
+            return true;
+        }
+
+        /// <summary>
+        /// Renormalizes the <see cref="WorkspaceWindowViewModel.ZIndex"/> values of all windows to a
+        /// dense sequence (0, 1, 2, ...) preserving their relative order.
+        /// </summary>
+        /// <remarks>
+        /// Called lazily from <see cref="ActivateWindow"/> when the maximum z-index exceeds
+        /// <see cref="ZIndexRenormalizeThreshold"/> to prevent unbounded growth.
+        /// </remarks>
+        private void RenormalizeZIndex()
+        {
+            List<WorkspaceWindowViewModel> ordered = [.. this.windows.OrderBy(w => w.ZIndex)];
+
+            for (Int32 i = 0; i < ordered.Count; i++)
+            {
+                ordered[i].ZIndex = i;
+            }
         }
 
         /// <summary>
@@ -696,24 +714,6 @@ namespace Meringue.Workspaces.Managers
             if (child is { } childWindow)
             {
                 childWindow.IsVisible = window.State != WindowState.Minimized || window.IsPreviewing;
-            }
-        }
-
-        /// <summary>
-        /// Renormalizes the <see cref="WorkspaceWindowViewModel.ZIndex"/> values of all windows to a
-        /// dense sequence (0, 1, 2, ...) preserving their relative order.
-        /// </summary>
-        /// <remarks>
-        /// Called lazily from <see cref="ActivateWindow"/> when the maximum z-index exceeds
-        /// <see cref="ZIndexRenormalizeThreshold"/> to prevent unbounded growth.
-        /// </remarks>
-        private void RenormalizeZIndex()
-        {
-            List<WorkspaceWindowViewModel> ordered = [.. this.windows.OrderBy(w => w.ZIndex)];
-
-            for (Int32 i = 0; i < ordered.Count; i++)
-            {
-                ordered[i].ZIndex = i;
             }
         }
 
