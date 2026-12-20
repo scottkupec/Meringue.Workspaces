@@ -1,0 +1,11 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:meringue="clr-namespace:Meringue.Workspaces.Controls;assembly=Meringue.Workspaces"
+        xmlns:viewModels="clr-namespace:HelloWorkspace.ViewModels"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="HelloWorkspace.Windows.MainWindow"
+        x:DataType="viewModels:MainWindowViewModel"
+        Title="Hello Workspace!">
+
+  <meringue:WorkspaceControl Manager="{Binding WorkspaceManager}" />
+
+</Window>

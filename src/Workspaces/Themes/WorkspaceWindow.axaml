@@ -1,0 +1,143 @@
+<!-- Copyright (C) Scott Kupec. All rights reserved. -->
+
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:controls="using:Meringue.Workspaces.Controls"
+        xmlns:viewModels="using:Meringue.Workspaces.ViewModels"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <Style Selector="controls|WorkspaceWindow">
+    <Setter Property="Background" Value="#2D2D30" />
+    <Setter Property="BorderBrush" Value="#3F3F46" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Template">
+      <ControlTemplate x:DataType="viewModels:WorkspaceWindowViewModel">
+        <Border
+          Background="{TemplateBinding Background}"
+          BorderBrush="{TemplateBinding BorderBrush}"
+          BorderThickness="{TemplateBinding BorderThickness}">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Title bar: shows the active tab's title and the window buttons. -->
+            <Border
+              Name="PART_TitleBar"
+              Grid.Row="0"
+              Background="#3E3E42"
+              Height="28">
+              <DockPanel LastChildFill="True">
+                <StackPanel
+                  DockPanel.Dock="Right"
+                  Orientation="Horizontal">
+                  <Button
+                    Name="PART_MinimizeButton"
+                    Width="28"
+                    Padding="0"
+                    Content="&#x2013;" />
+                  <Button
+                    Name="PART_MaximizeButton"
+                    Width="28"
+                    Padding="0"
+                    Content="&#x25A1;" />
+                  <Button
+                    Name="PART_CloseButton"
+                    Width="28"
+                    Padding="0"
+                    Content="&#x2715;" />
+                </StackPanel>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Margin="8,0,0,0"
+                    Text="{Binding Title}"
+                    TextTrimming="CharacterEllipsis" />
+              </DockPanel>
+            </Border>
+
+            <!-- Tabbed content. -->
+            <controls:TabPanel
+              Grid.Row="1"
+              ItemsSource="{Binding Tabs}"
+              SelectedItem="{Binding PresentedSelected, Mode=TwoWay}" />
+
+            <!-- Resize grips (thin, transparent, hit-testable). -->
+            <Border
+              Name="PART_ResizeN"
+              Grid.Row="0"
+              Grid.RowSpan="2"
+              Height="4"
+              VerticalAlignment="Top"
+              Background="Transparent"
+              Cursor="SizeNorthSouth" />
+            <Border
+              Name="PART_ResizeS"
+              Grid.Row="0"
+              Grid.RowSpan="2"
+              Height="4"
+              VerticalAlignment="Bottom"
+              Background="Transparent"
+              Cursor="SizeNorthSouth" />
+            <Border
+              Name="PART_ResizeE"
+              Grid.Row="0"
+              Grid.RowSpan="2"
+              Width="4"
+              HorizontalAlignment="Right"
+              Background="Transparent"
+              Cursor="SizeWestEast" />
+            <Border
+              Name="PART_ResizeW"
+              Grid.Row="0"
+              Grid.RowSpan="2"
+              Width="4"
+              HorizontalAlignment="Left"
+              Background="Transparent"
+              Cursor="SizeWestEast" />
+            <Border
+              Name="PART_ResizeNE"
+              Grid.Row="0"
+              Grid.RowSpan="2"
+              Width="8"
+              Height="8"
+              HorizontalAlignment="Right"
+              VerticalAlignment="Top"
+              Background="Transparent"
+              Cursor="TopRightCorner" />
+            <Border
+              Name="PART_ResizeNW"
+              Grid.Row="0"
+              Grid.RowSpan="2"
+              Width="8"
+              Height="8"
+              HorizontalAlignment="Left"
+              VerticalAlignment="Top"
+              Background="Transparent"
+              Cursor="TopLeftCorner" />
+            <Border
+              Name="PART_ResizeSE"
+              Grid.Row="0"
+              Grid.RowSpan="2"
+              Width="8"
+              Height="8"
+              HorizontalAlignment="Right"
+              VerticalAlignment="Bottom"
+              Background="Transparent"
+              Cursor="BottomRightCorner" />
+            <Border
+              Name="PART_ResizeSW"
+              Grid.Row="0"
+              Grid.RowSpan="2"
+              Width="8"
+              Height="8"
+              HorizontalAlignment="Left"
+              VerticalAlignment="Bottom"
+              Background="Transparent"
+              Cursor="BottomLeftCorner" />
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+</Styles>

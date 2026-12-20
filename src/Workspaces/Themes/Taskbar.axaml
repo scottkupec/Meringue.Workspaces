@@ -1,0 +1,43 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:behaviors="using:Meringue.Workspaces.Behaviors"
+        xmlns:controls="using:Meringue.Workspaces.Controls"
+        xmlns:viewModels="using:Meringue.Workspaces.ViewModels"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <Style Selector=":is(controls|Taskbar)">
+    <Setter Property="Template">
+      <ControlTemplate TargetType="controls:Taskbar">
+        <Border Background="Transparent">
+          <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                        VerticalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{TemplateBinding Windows}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="viewModels:WorkspaceWindowViewModel">
+                  <ToggleButton Background="{DynamicResource WorkspaceAccentColor}"
+                                Command="{Binding WindowSelectedCommand, RelativeSource={RelativeSource AncestorType=controls:Taskbar}}"
+                                CommandParameter="{Binding}"
+                                behaviors:HoverPreviewBehavior.EnableHoverTracking="True">
+                    <StackPanel HorizontalAlignment="Center"
+                                Orientation="Horizontal"
+                                Spacing="2">
+                      <TextBlock FontSize="{DynamicResource WorkspaceFontSize}"
+                                 Margin="8,0"
+                                 Text="{Binding Title}"
+                                 TextTrimming="CharacterEllipsis"
+                                 MaxWidth="120" />
+                    </StackPanel>
+                  </ToggleButton>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+</Styles>

@@ -1,0 +1,114 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:controls="using:Meringue.Workspaces.Controls"
+        xmlns:viewModels="using:Meringue.Workspaces.ViewModels"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <Style Selector=":is(controls|TabPanel)">
+    <Setter Property="TabStripPlacement" Value="Bottom" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid>
+          <Border Name="PART_DropTarget"
+                  Background="Transparent"
+                  IsHitTestVisible="True" />
+          <DockPanel>
+            <ItemsPresenter
+              Name="PART_ItemsPresenter"
+              DockPanel.Dock="{TemplateBinding TabStripPlacement}"
+              IsVisible="{TemplateBinding ShouldShowTaskbar}" 
+              ItemsPanel="{TemplateBinding ItemsPanel}"/>
+
+            <ContentPresenter
+              Name="PART_SelectedContentHost"
+              Content="{TemplateBinding SelectedContent}"
+              ContentTemplate="{TemplateBinding ContentTemplate}" />
+          </DockPanel>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+
+    <Setter Property="ContentTemplate">
+      <DataTemplate DataType="viewModels:WindowPaneViewModel">
+        <controls:WindowPane Content="{Binding Context}" Title="{Binding Title}" />
+      </DataTemplate>
+    </Setter>
+
+    <Setter Property="ItemTemplate">
+      <DataTemplate DataType="viewModels:WindowPaneViewModel">
+        <!-- AllowDrop is required because Avalonia only treats the innermost Interactive under the
+             pointer as a drop target. -->
+        <StackPanel Orientation="Horizontal"
+                    Spacing="4"
+                    DragDrop.AllowDrop="True">
+          <StackPanel.ContextMenu>
+            <ContextMenu>
+              <MenuItem Header="Unstack"
+                        Command="{Binding UnstackCommand}" />
+            </ContextMenu>
+          </StackPanel.ContextMenu>
+          <TextBlock FontSize="{DynamicResource WorkspaceFontSize}"
+                     MaxWidth="80"
+                     Text="{Binding Title}"
+                     TextTrimming="CharacterEllipsis"
+                     VerticalAlignment="Center" />
+          <Button Classes="tab-close"
+                  Width="16"
+                  Height="16"
+                  Padding="0"
+                  Command="{Binding CloseCommand}"
+                  IsEnabled="{Binding !DisableClose}"
+                  IsVisible="{Binding !DisableClose}"
+                  ToolTip.Tip="Close">
+            <Viewbox Width="8"
+                     Height="8"
+                     Stretch="Uniform"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center">
+              <Path Data="M5.47 5.47L14.53 14.53M14.53 5.47L5.47 14.53"
+                    Stroke="{DynamicResource WorkspaceAccentColor}"
+                    StrokeThickness="2" />
+            </Viewbox>
+          </Button>
+        </StackPanel>
+      </DataTemplate>
+    </Setter>
+
+    <Style Selector="^[TabStripPlacement=Bottom] /template/ ItemsPresenter#PART_ItemsPresenter > WrapPanel">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+
+    <Style Selector="^[TabStripPlacement=Left] /template/ ItemsPresenter#PART_ItemsPresenter > WrapPanel">
+      <Setter Property="Orientation" Value="Vertical" />
+    </Style>
+
+    <Style Selector="controls|TabPanel^[TabStripPlacement=Left] TabItem TextBlock">
+      <!-- Set MinWidth to match MaxWidth so tabbed controls form better column looking layouts. -->
+      <Setter Property="MinWidth" Value="80"/>
+    </Style>
+    
+    <Style Selector="^[TabStripPlacement=Right] /template/ ItemsPresenter#PART_ItemsPresenter > WrapPanel">
+      <Setter Property="Orientation" Value="Vertical" />
+    </Style>
+
+    <Style Selector="controls|TabPanel^[TabStripPlacement=Right] TabItem TextBlock">
+      <!-- Set MinWidth to match MaxWidth so tabbed controls form better column looking layouts. -->
+      <Setter Property="MinWidth" Value="80"/>
+    </Style>
+    
+    <Style Selector="^[TabStripPlacement=Top] /template/ ItemsPresenter#PART_ItemsPresenter > WrapPanel">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+  </Style>
+
+  <Style Selector="controls|TabPanel TabItem">
+    <Setter Property="Foreground" Value="{DynamicResource WorkspaceAccentColor}" />
+  </Style>
+
+  <Style Selector="controls|TabPanel TabItem Button.tab-close">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+</Styles>

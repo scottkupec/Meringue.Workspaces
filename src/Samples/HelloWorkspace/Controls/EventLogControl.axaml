@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             xmlns:vm="clr-namespace:HelloWorkspace.ViewModels"
+             x:Class="HelloWorkspace.Controls.EventLogControl"
+             x:DataType="vm:EventLogViewModel">
+
+  <ListBox x:Name="LogList"
+           ItemsSource="{Binding Lines}"
+           SelectionMode="Single">
+    <ListBox.ItemTemplate>
+      <DataTemplate x:DataType="sys:String">
+        <TextBlock Text="{Binding}" FontFamily="Consolas" Margin="2" />
+      </DataTemplate>
+    </ListBox.ItemTemplate>
+  </ListBox>
+
+</UserControl>

@@ -1,0 +1,12 @@
+<Application
+  x:Class="Meringue.Workspaces.UnitTests.TestApplication"
+  xmlns="https://github.com/avaloniaui"
+  xmlns:meringue="clr-namespace:Meringue.Workspaces.Themes;assembly=Meringue.Workspaces"  
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  RequestedThemeVariant="Light">
+
+  <Application.Styles>
+    <FluentTheme DensityStyle="Compact" />
+    <meringue:WorkspaceTheme />
+  </Application.Styles>
+</Application>

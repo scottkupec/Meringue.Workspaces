@@ -1,0 +1,257 @@
+// Copyright (C) Scott Kupec. All rights reserved.
+
+using System;
+using System.Linq;
+using Avalonia;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Meringue.Workspaces.Events;
+using Meringue.Workspaces.ViewModels;
+
+namespace Meringue.Workspaces.Managers
+{
+    /// <summary>
+    /// Manages the windows and panes of a workspace, including their geometry, state, and
+    /// the events raised as they change.
+    /// </summary>
+    public partial class WorkspaceManager : ObservableObject
+    {
+        /// <summary>
+        /// Adds a <see cref="WindowPaneViewModel"/> to the current instance.
+        /// </summary>
+        /// <param name="pane">The <see cref="WindowPaneViewModel"/> to process.</param>
+        /// <returns><c>true</c> if the <see cref="WindowPaneViewModel"/> is part of the current instance; otherwise <c>false</c>.</returns>
+        internal Boolean AddPane(WindowPaneViewModel pane)
+        {
+            if (pane.Window is not null)
+            {
+                return false;
+            }
+
+            WorkspaceWindowViewModel? window = null;
+
+            // Prefer to insert back into the original window.
+            String? preferredWindowId = pane.PreferredWindowId;
+
+            if (preferredWindowId is not null)
+            {
+                window = this.FindWindow(preferredWindowId);
+            }
+
+            // Fallback to the first available window.
+            window ??= this.Windows.FirstOrDefault();
+
+            // Otherwise, create a new cascaded window.
+            window ??= this.CascadeWindows();
+
+            window.AddTab(pane);
+            pane.PreferredWindowId = null;
+            return true;
+        }
+
+        /// <summary>
+        /// Adds the specified <see cref="WindowPaneViewModel"/> with an optional preferred window.
+        /// </summary>
+        /// <param name="pane">The <see cref="WindowPaneViewModel"/> to be added.</param>
+        /// <param name="preferredWindowId">Optional id of the preferred window for the pane.</param>
+        /// <returns>The added <see cref="WindowPaneViewModel"/> if successful; otherwise <c>null</c>.</returns>
+        internal WindowPaneViewModel? AddPaneWithPreferredWindow(WindowPaneViewModel pane, String? preferredWindowId = null)
+        {
+            ArgumentNullException.ThrowIfNull(pane);
+
+            if (preferredWindowId is not null)
+            {
+                pane.PreferredWindowId = preferredWindowId;
+            }
+
+            return this.AddPane(pane) ? pane : null;
+        }
+
+        /// <summary>
+        /// Finds the <see cref="WindowPaneViewModel"/> with the specified id.
+        /// </summary>
+        /// <param name="paneId">The id of the <see cref="WindowPaneViewModel"/> to find.</param>
+        /// <returns>The <see cref="WindowPaneViewModel"/> found or <c>null</c> if no such <see cref="WindowPaneViewModel"/> exists.</returns>
+        internal WindowPaneViewModel? FindPane(String paneId)
+        {
+            return String.IsNullOrWhiteSpace(paneId)
+                ? null
+                : this.Windows
+                    .SelectMany(window => window.Tabs)
+                    .FirstOrDefault(pane => pane.Id == paneId);
+        }
+
+        /// <summary>
+        /// Removes a <see cref="WindowPaneViewModel"/> from the current instance.
+        /// </summary>
+        /// <param name="pane">The <see cref="WindowPaneViewModel"/> to process.</param>
+        /// <returns><c>true</c> if the <see cref="WindowPaneViewModel"/> is no longer part of the current instance; otherwise <c>false</c>.</returns>
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Manager pane operation; kept non-static alongside the RemovePane(String) overload.")]
+        internal Boolean RemovePane(WindowPaneViewModel pane)
+        {
+            ArgumentNullException.ThrowIfNull(pane);
+            Boolean success = false;
+
+            WorkspaceWindowViewModel? window = pane.Window;
+
+            if (window is not null)
+            {
+                if (window.RemoveTab(pane))
+                {
+                    success = true;
+                }
+                else
+                {
+                    System.Diagnostics.Debug.Assert(false, "Failed to remove pane from window.");
+                }
+            }
+            else
+            {
+                success = true;
+            }
+
+            return success;
+        }
+
+        /// <summary>
+        /// Removes the <see cref="WindowPaneViewModel"/> with the specified id.
+        /// </summary>
+        /// <param name="paneId">The id of the <see cref="WindowPaneViewModel"/> to remove.</param>
+        /// <returns><c>true</c> if the pane was removed; otherwise <c>false</c>.</returns>
+        internal Boolean RemovePane(String paneId)
+        {
+            WindowPaneViewModel? pane = this.FindPane(paneId);
+            return pane is not null && this.RemovePane(pane);
+        }
+
+        /// <summary>
+        /// Removes the specified <see cref="WindowPaneViewModel"/> from its current window and
+        /// places it into a new window with the same geometry as the source window, so the tab
+        /// is unstacked from its tab group.
+        /// </summary>
+        /// <param name="sourceWindow">The window that currently contains the pane.</param>
+        /// <param name="pane">The <see cref="WindowPaneViewModel"/> to unstack.</param>
+        /// <returns>
+        /// The new window containing the pane, or <c>null</c> if the pane is not a tab of
+        /// <paramref name="sourceWindow"/>.
+        /// </returns>
+        internal WorkspaceWindowViewModel? UnstackPane(WorkspaceWindowViewModel sourceWindow, WindowPaneViewModel pane)
+        {
+            ArgumentNullException.ThrowIfNull(sourceWindow);
+            ArgumentNullException.ThrowIfNull(pane);
+
+            if (!sourceWindow.Tabs.Contains(pane))
+            {
+                return null;
+            }
+
+            WindowUnstackingEventArgs unstackingArgs = new(sourceWindow);
+            this.OnWindowUnstacking(unstackingArgs);
+
+            PaneUnstackingEventArgs paneUnstackingArgs = new(pane);
+            this.OnPaneUnstacking(paneUnstackingArgs);
+
+            if (unstackingArgs.Cancel || paneUnstackingArgs.Cancel)
+            {
+                return null;
+            }
+
+            // Use the restored bounds when the source window is maximized so the new window
+            // matches the size the source window had before it was maximized.
+            Rect bounds = this.restoredBounds.TryGetValue(sourceWindow, out Rect saved) ? saved : sourceWindow.Bounds;
+            WorkspaceWindowViewModel newWindow = new()
+            {
+                X = bounds.X,
+                Y = bounds.Y,
+                Width = bounds.Width,
+                Height = bounds.Height,
+                ZIndex = sourceWindow.ZIndex + 1,
+            };
+
+            _ = this.AddWindow(newWindow);
+
+            if (!sourceWindow.RemoveTab(pane))
+            {
+                _ = this.CloseWindow(newWindow);
+                return null;
+            }
+
+            newWindow.AddTab(pane);
+            _ = this.ActivateWindow(newWindow);
+
+            this.OnWindowUnstacked(new WindowUnstackedEventArgs(sourceWindow));
+            this.OnPaneUnstacked(new PaneUnstackedEventArgs(pane));
+            return newWindow;
+        }
+
+        /// <summary>
+        /// Floats the window containing the specified <see cref="WindowPaneViewModel"/> by
+        /// detaching all of its tabs into a new floating window and positioning it according
+        /// to the provided coordinates and size. The specified pane becomes the selected tab
+        /// of the floated window.
+        /// </summary>
+        /// <param name="pane">The <see cref="WindowPaneViewModel"/> whose window to float.</param>
+        /// <param name="screenLocation">
+        /// The top-left position of the floated window in screen coordinates. If <c>null</c>,
+        /// the default OS positioning is used.
+        /// </param>
+        /// <param name="windowSize">
+        /// The size of the floating window. If <c>null</c>, a default size will be used.
+        /// </param>
+        private void FloatPane(WindowPaneViewModel pane, PixelPoint? screenLocation, Size? windowSize)
+        {
+            // Float the whole window the pane belongs to, not just the pane, so the user's
+            // tab group stays together. The window stays owned by the current instance; only
+            // its floating flag and OS host change.
+            WorkspaceWindowViewModel? sourceWindow = pane.Window;
+
+            if (sourceWindow is null)
+            {
+                return;
+            }
+
+            windowSize ??= new Size(300, 200);
+            sourceWindow.Selected = pane;
+            _ = this.FloatWindow(sourceWindow, screenLocation, windowSize.Value);
+        }
+
+        /// <summary>
+        /// Floats a single <see cref="WindowPaneViewModel"/> into a new floating window, leaving
+        /// the pane's sibling tabs in the source window.
+        /// </summary>
+        /// <remarks>
+        /// Used by the unstack request so unstacking a tab in a floating window matches the
+        /// attached behavior of moving only the selected tab, unlike
+        /// <see cref="FloatPane(WindowPaneViewModel, PixelPoint?, Size?)"/> which floats the
+        /// whole window.
+        /// </remarks>
+        /// <param name="pane">The <see cref="WindowPaneViewModel"/> to float.</param>
+        /// <param name="screenLocation">
+        /// The top-left position of the floated window in screen coordinates. If <c>null</c>,
+        /// the default OS positioning is used.
+        /// </param>
+        /// <param name="windowSize">
+        /// The size of the floating window. If <c>null</c>, a default size will be used.
+        /// </param>
+        private void FloatSinglePane(WindowPaneViewModel pane, PixelPoint? screenLocation, Size? windowSize)
+        {
+            WorkspaceWindowViewModel? sourceWindow = pane.Window;
+
+            if (sourceWindow is null)
+            {
+                return;
+            }
+
+            // Unstack the pane into a new window, then float that new window. Unstacking
+            // closes the source window if it is left empty.
+            WorkspaceWindowViewModel? newWindow = this.UnstackPane(sourceWindow, pane);
+
+            if (newWindow is null)
+            {
+                return;
+            }
+
+            windowSize ??= new Size(300, 200);
+            _ = this.FloatWindow(newWindow, screenLocation, windowSize.Value);
+        }
+    }
+}

@@ -1,0 +1,32 @@
+﻿<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:converters="clr-namespace:Meringue.Workspaces.Converters"
+        xmlns:sys="clr-namespace:System;assembly=netstandard"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Meringue.Workspaces.Themes.WorkspaceTheme">
+
+  <Styles.Resources>
+    <ResourceDictionary>
+      <sys:Double x:Key="WorkspaceFontSize">12</sys:Double>
+      <sys:Double x:Key="WorkspacePreviewTransparencyLevel">0.7</sys:Double>
+
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <Color x:Key="WorkspaceAccentColor">SlateGray</Color>
+          <Color x:Key="WorkspaceBackgroundColor">White</Color>
+          <Color x:Key="WorkspaceChromeColor">White</Color>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <Color x:Key="WorkspaceAccentColor">SlateGray</Color>
+          <Color x:Key="WorkspaceBackgroundColor">Black</Color>
+          <Color x:Key="WorkspaceChromeColor">White</Color>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <StyleInclude Source="/Themes/TabPanel.axaml" />
+  <StyleInclude Source="/Themes/Taskbar.axaml" />
+  <StyleInclude Source="/Themes/WindowPane.axaml" />
+  <StyleInclude Source="/Themes/WorkspaceControl.axaml" />
+  <StyleInclude Source="/Themes/WorkspaceWindow.axaml" />
+</Styles>
