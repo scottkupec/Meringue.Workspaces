@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Input;
@@ -265,6 +266,71 @@ namespace Meringue.Workspaces.Controls
             }
         }
 
+        /// <summary>
+        /// Finds the <see cref="WorkspaceControl"/> whose rendered bounds contain the specified
+        /// screen point, searching every visible top-level window in the application.
+        /// </summary>
+        /// <param name="screenPoint">The pointer position in screen coordinates.</param>
+        /// <returns>The <see cref="WorkspaceControl"/> under the point, or <c>null</c> if none.</returns>
+        private static WorkspaceControl? FindWorkspaceControlUnderPointer(PixelPoint screenPoint)
+        {
+            Point point = new(screenPoint.X, screenPoint.Y);
+
+            if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime lifetime)
+            {
+                return null;
+            }
+
+            foreach (Window window in lifetime.Windows)
+            {
+                if (!window.IsVisible)
+                {
+                    continue;
+                }
+
+                foreach (WorkspaceControl control in window.GetSelfAndVisualDescendants().OfType<WorkspaceControl>())
+                {
+                    if (!control.IsAttachedToVisualTree() || control.Bounds.Size == default)
+                    {
+                        continue;
+                    }
+
+                    PixelPoint origin = control.PointToScreen(new Point(0, 0));
+                    Rect rect = new(origin.X, origin.Y, control.Bounds.Width, control.Bounds.Height);
+
+                    if (rect.Contains(point))
+                    {
+                        return control;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Centers a moved window on the drop point within the target workspace's canvas.
+        /// </summary>
+        /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> that was moved.</param>
+        /// <param name="target">The <see cref="WorkspaceControl"/> the window was moved to.</param>
+        /// <param name="screenPoint">The drop point in screen coordinates.</param>
+        private static void PositionWindowAtDropPoint(WorkspaceWindowViewModel window, WorkspaceControl target, PixelPoint screenPoint)
+        {
+            Workspace? canvas = target.GetVisualDescendants().OfType<Workspace>().FirstOrDefault();
+
+            if (canvas is null || canvas.Bounds.Size == default)
+            {
+                return;
+            }
+
+            Point local = canvas.PointToClient(screenPoint);
+            Double relativeX = local.X / canvas.Bounds.Width;
+            Double relativeY = local.Y / canvas.Bounds.Height;
+
+            window.X = Math.Clamp(relativeX - (window.Width / 2), 0, 1 - window.Width);
+            window.Y = Math.Clamp(relativeY - (window.Height / 2), 0, 1 - window.Height);
+        }
+
         /// <summary>Brings the window to the front and raises the activate request.</summary>
         private void Activate() => this.boundWindow?.RequestActivate();
 
@@ -366,8 +432,10 @@ namespace Meringue.Workspaces.Controls
 
             if (!args.Cancel)
             {
-                window.X = args.X;
-                window.Y = args.Y;
+                window.X = x;
+                window.Y = y;
+                window.IsAutoX = false;
+                window.IsAutoY = false;
             }
         }
 
@@ -436,7 +504,7 @@ namespace Meringue.Workspaces.Controls
 
             if (!args.Cancel)
             {
-                window.SetBounds(x, y, args.Width, args.Height);
+                window.SetBounds(x, y, width, height);
             }
         }
 
@@ -782,7 +850,10 @@ namespace Meringue.Workspaces.Controls
 
             if (this.dragMode == DragMode.Move)
             {
-                this.TryStackOnTitleBarDrop(e);
+                if (!this.TryStackOnTitleBarDrop(e))
+                {
+                    this.TryMoveToWorkspaceOnRelease(e);
+                }
             }
 
             this.dragMode = DragMode.None;
@@ -877,9 +948,51 @@ namespace Meringue.Workspaces.Controls
         /// title bar drag ends over that window's title bar.
         /// </summary>
         /// <param name="e">The <see cref="PointerReleasedEventArgs"/> ending the drag.</param>
-        private void TryStackOnTitleBarDrop(PointerReleasedEventArgs e)
+        /// <returns><c>true</c> if a stack request was made; otherwise <c>false</c>.</returns>
+        private Boolean TryStackOnTitleBarDrop(PointerReleasedEventArgs e)
         {
             if (this.boundWindow is null)
+            {
+                return false;
+            }
+
+            PixelPoint screenPoint = this.PointToScreen(e.GetPosition(this));
+            Double deltaX = screenPoint.X - this.dragStartScreenPoint.X;
+            Double deltaY = screenPoint.Y - this.dragStartScreenPoint.Y;
+            Double distance = Math.Sqrt((deltaX * deltaX) + (deltaY * deltaY));
+
+            // A press and release without meaningful movement is a click, not a drop.
+            if (distance < StackDropMinimumDragDistance)
+            {
+                return false;
+            }
+
+            // Only claim the drop as a stack when the target is owned by the same manager; a
+            // stack request across managers is a no-op, so let a cross-workspace drop fall
+            // through to the whole-window move instead.
+            if (this.FindStackTarget(screenPoint) is { } target
+                && ReferenceEquals(target.Manager, this.boundWindow.Manager))
+            {
+                this.boundWindow.RequestStack(target.Id);
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Moves the current window to another workspace when the title bar drag ends over that
+        /// workspace's canvas, without stacking the window's tabs.
+        /// </summary>
+        /// <remarks>
+        /// The drop point is hit-tested against every <see cref="WorkspaceControl"/> in the
+        /// application; when the hit control is owned by a different <see cref="Managers.WorkspaceManager"/>
+        /// than the current window, the window is moved there and repositioned at the drop point.
+        /// </remarks>
+        /// <param name="e">The <see cref="PointerReleasedEventArgs"/> ending the drag.</param>
+        private void TryMoveToWorkspaceOnRelease(PointerReleasedEventArgs e)
+        {
+            if (this.boundWindow is not { } window || window.Manager is not { } sourceManager)
             {
                 return;
             }
@@ -895,9 +1008,19 @@ namespace Meringue.Workspaces.Controls
                 return;
             }
 
-            if (this.FindStackTarget(screenPoint) is { } target)
+            if (WorkspaceWindow.FindWorkspaceControlUnderPointer(screenPoint) is not { } target
+                || target.Manager is not { } targetManager
+                || ReferenceEquals(targetManager, sourceManager))
             {
-                this.boundWindow.RequestStack(target.Id);
+                return;
+            }
+
+            // MoveWindow removes this control from the source canvas (or clears the floating
+            // host's DataContexts), which nulls this.boundWindow; the captured view model is
+            // used to reposition the window after the move.
+            if (sourceManager.MoveWindow(window, targetManager))
+            {
+                WorkspaceWindow.PositionWindowAtDropPoint(window, target, screenPoint);
             }
         }
     }

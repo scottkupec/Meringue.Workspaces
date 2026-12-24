@@ -13,21 +13,6 @@ namespace Meringue.Workspaces.Services.UnitTests
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     public sealed class WindowManagerTests
     {
-        [Fact]
-        public void ClosedWindow_ShouldBeUnregistered()
-        {
-            WindowManager manager = new(new TestWindowFactory());
-
-            IWindow window = manager.CreateWindow();
-            manager.Windows
-                .ShouldContain(window, $"{nameof(manager.Windows)} should contain the window before closing");
-
-            window.Close();
-
-            manager.Windows
-                .ShouldNotContain(window, $"{nameof(manager.Windows)} should not contain the closed window");
-        }
-
         [AvaloniaFact]
         public void ClosedWindow_RaisedWithNonSelfSender_ShouldBeUnregistered()
         {
@@ -41,6 +26,21 @@ namespace Meringue.Workspaces.Services.UnitTests
 
             manager.Windows
                 .ShouldNotContain(window, $"{nameof(manager.Windows)} should not contain the closed window even when {nameof(window.Closed)} is raised with a non-self sender");
+        }
+
+        [Fact]
+        public void ClosedWindow_ShouldBeUnregistered()
+        {
+            WindowManager manager = new(new TestWindowFactory());
+
+            IWindow window = manager.CreateWindow();
+            manager.Windows
+                .ShouldContain(window, $"{nameof(manager.Windows)} should contain the window before closing");
+
+            window.Close();
+
+            manager.Windows
+                .ShouldNotContain(window, $"{nameof(manager.Windows)} should not contain the closed window");
         }
 
         [Fact]

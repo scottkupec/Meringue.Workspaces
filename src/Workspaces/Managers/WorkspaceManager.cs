@@ -8,6 +8,7 @@ using System.ComponentModel;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Meringue.Workspaces.Controls;
@@ -19,6 +20,7 @@ namespace Meringue.Workspaces.Managers
 {
     // This is a huge class (about 25% of the entire assembly) and is split across multiple files.  See also:
     // - WorkspaceManager.cs (this file) - the public API
+    // - WorkspaceManager.AutoLayout.cs - auto geometry resolution for windows declared with auto coordinates
     // - WorkspaceManager.Events.cs - related to events this class raises
     // - WorkspaceManager.Panes.cs - related to operations on Panes
     // - WorkspaceManager.Subscribers.cs - related to events this class subscribes to
@@ -189,7 +191,9 @@ namespace Meringue.Workspaces.Managers
                 return false;
             }
 
+            window.Manager = this;
             this.windows.Add(window);
+            this.ResolveAutoLayout(window);
             this.HookWindow(window);
             this.OnWindowCreated(new WindowCreatedEventArgs(window));
             return true;
@@ -239,15 +243,24 @@ namespace Meringue.Workspaces.Managers
             window.X = Math.Min(window.X, 1.0 - window.Width);
             window.Y = Math.Min(window.Y, 1.0 - window.Height);
 
-            _ = this.ActivateWindow(window);
-
-            // Release the OS host's claims on the window's content before it is closed so the
-            // canvas's WorkspaceWindow template can reparent the hosted pane content. In Avalonia 12
-            // a control's logical parent is only assigned while it has none, so the stale host's
-            // ContentPresenters would otherwise keep the logical parenting and leave the content
-            // with a broken parent chain that fails implicit theme lookup.
+            // Release the OS host's claims on the window's content before activation. Activation
+            // can synchronously force a layout pass (for example, a WindowActivating subscriber that
+            // scrolls an ItemsControl into view), which applies the canvas's WorkspaceWindow
+            // template; that template's ContentPresenter throws if a pane's content still has a
+            // visual parent, so each hosted pane content is detached from the host first. In
+            // Avalonia 12 a control's logical parent is only assigned while it has none, so the
+            // stale host's ContentPresenters would otherwise keep the logical parenting and leave
+            // the content with a broken parent chain that fails implicit theme lookup.
             if (child is AvaloniaWindowAdapter adapter)
             {
+                foreach (WindowPaneViewModel pane in window.Tabs)
+                {
+                    if (pane.Context is Visual content && content.GetVisualParent() is ContentPresenter presenter)
+                    {
+                        presenter.Content = null;
+                    }
+                }
+
                 foreach (StyledElement element in adapter.Window.GetSelfAndVisualDescendants())
                 {
                     element.DataContext = null;
@@ -255,6 +268,8 @@ namespace Meringue.Workspaces.Managers
             }
 
             child?.Close();
+
+            _ = this.ActivateWindow(window);
         }
 
         /// <summary>
@@ -308,6 +323,7 @@ namespace Meringue.Workspaces.Managers
             }
 
             window.IsPreviewing = false;
+            window.Manager = null;
 
             this.UnhookWindow(window);
 
@@ -443,6 +459,10 @@ namespace Meringue.Workspaces.Managers
         /// <summary>
         /// Maximizes a <see cref="WorkspaceWindowViewModel"/>, filling the canvas and remembering its prior bounds.
         /// </summary>
+        /// <remarks>
+        /// Maximizing also activates the window, bringing it to the front of the z-order so it is
+        /// never maximized behind another window.
+        /// </remarks>
         /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to maximize.</param>
         /// <returns><c>true</c> if the window was maximized; otherwise <c>false</c>.</returns>
         public Boolean MaximizeWindow(WorkspaceWindowViewModel window)
@@ -466,6 +486,7 @@ namespace Meringue.Workspaces.Managers
             this.restoredBounds[window] = window.Bounds;
             window.State = WindowState.Maximized;
             window.SetBounds(0, 0, 1, 1);
+            _ = this.ActivateWindow(window);
             WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneMaximizedEventArgs(pane), this.OnPaneMaximized);
             this.OnWindowMaximized(new WindowMaximizedEventArgs(window));
             return true;
@@ -506,15 +527,18 @@ namespace Meringue.Workspaces.Managers
         /// Moves a <see cref="WorkspaceWindowViewModel"/> to a new workspace-relative position, keeping it on the canvas.
         /// </summary>
         /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to move.</param>
-        /// <param name="x">The requested X coordinate.</param>
-        /// <param name="y">The requested Y coordinate.</param>
+        /// <param name="x">The requested X coordinate, or <c>null</c> to make the X coordinate <c>auto</c>.</param>
+        /// <param name="y">The requested Y coordinate, or <c>null</c> to make the Y coordinate <c>auto</c>.</param>
         /// <returns><c>true</c> if the window was moved; otherwise <c>false</c>.</returns>
-        public Boolean MoveWindow(WorkspaceWindowViewModel window, Double x, Double y)
+        /// <remarks>
+        /// An explicit coordinate takes manual control of that axis and clears its <c>auto</c>
+        /// flag. A <c>null</c> coordinate re-enables <c>auto</c> and is resolved immediately to
+        /// the leftmost (for X) or topmost (for Y) position that does not overlap another
+        /// window in the workspace.
+        /// </remarks>
+        public Boolean MoveWindow(WorkspaceWindowViewModel window, Double? x, Double? y)
         {
             ArgumentNullException.ThrowIfNull(window);
-
-            x = Math.Clamp(x, 0, 1 - window.Width);
-            y = Math.Clamp(y, 0, 1 - window.Height);
 
             List<WindowPaneViewModel> panes = [.. window.Tabs];
             WindowMovingEventArgs movingArgs = new(window);
@@ -525,10 +549,80 @@ namespace Meringue.Workspaces.Managers
                 return false;
             }
 
-            window.X = x;
-            window.Y = y;
+            if (x is null)
+            {
+                window.IsAutoX = true;
+            }
+            else
+            {
+                window.IsAutoX = false;
+
+                // An auto-width window extends to the right edge, so it can move anywhere that
+                // leaves at least the minimum relative width; a fixed window is bounded by its
+                // own width.
+                Double maxX = window.IsAutoWidth ? 1 - WorkspaceWindowViewModel.MinimumRelativeSize : 1 - window.Width;
+                window.X = Math.Clamp(x.Value, 0, maxX);
+            }
+
+            if (y is null)
+            {
+                window.IsAutoY = true;
+            }
+            else
+            {
+                window.IsAutoY = false;
+                Double maxY = window.IsAutoHeight ? 1 - WorkspaceWindowViewModel.MinimumRelativeSize : 1 - window.Height;
+                window.Y = Math.Clamp(y.Value, 0, maxY);
+            }
+
+            this.ResolveAutoLayout(window);
             WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneMovedEventArgs(pane, window, window, null), this.OnPaneMoved);
             this.OnWindowMoved(new WindowMovedEventArgs(window));
+            return true;
+        }
+
+        /// <summary>
+        /// Moves a <see cref="WorkspaceWindowViewModel"/> from the current instance to another
+        /// <see cref="WorkspaceManager"/>, keeping the window and its panes open.
+        /// </summary>
+        /// <remarks>
+        /// If the window is floating, it is first attached to the current canvas so its OS host
+        /// is closed and its pixel size is converted to workspace-relative coordinates. A
+        /// minimized window is restored before the move so it does not remain in the source
+        /// taskbar. The source instance raises <see cref="WindowClosing"/> and
+        /// <see cref="WindowClosed"/>; the target instance raises <see cref="WindowCreated"/> and
+        /// activates the window.
+        /// </remarks>
+        /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to move.</param>
+        /// <param name="target">The <see cref="WorkspaceManager"/> that will own the window.</param>
+        /// <returns><c>true</c> if the window was moved; otherwise <c>false</c>.</returns>
+        public Boolean MoveWindow(WorkspaceWindowViewModel window, WorkspaceManager target)
+        {
+            ArgumentNullException.ThrowIfNull(window);
+            ArgumentNullException.ThrowIfNull(target);
+
+            if (!this.windows.Contains(window) || ReferenceEquals(this, target) || target.windows.Contains(window))
+            {
+                return false;
+            }
+
+            if (window.IsFloating)
+            {
+                this.AttachWindow(window);
+            }
+
+            if (window.State == WindowState.Minimized)
+            {
+                _ = this.RestoreWindow(window);
+            }
+
+            if (!this.ReleaseWindow(window))
+            {
+                return false;
+            }
+
+            _ = target.AddWindow(window);
+            _ = target.ActivateWindow(window);
             return true;
         }
 
@@ -536,15 +630,19 @@ namespace Meringue.Workspaces.Managers
         /// Resizes a <see cref="WorkspaceWindowViewModel"/> to a new workspace-relative size, keeping it on the canvas.
         /// </summary>
         /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to resize.</param>
-        /// <param name="width">The requested width.</param>
-        /// <param name="height">The requested height.</param>
+        /// <param name="width">The requested width, or <c>null</c> to make the width <c>auto</c>.</param>
+        /// <param name="height">The requested height, or <c>null</c> to make the height <c>auto</c>.</param>
         /// <returns><c>true</c> if the window was resized; otherwise <c>false</c>.</returns>
-        public Boolean ResizeWindow(WorkspaceWindowViewModel window, Double width, Double height)
+        /// <remarks>
+        /// An explicit dimension takes manual control of that axis and clears its <c>auto</c>
+        /// flag. A <c>null</c> dimension re-enables <c>auto</c>: an <c>auto</c> width extends to
+        /// the right edge of the workspace and an <c>auto</c> height extends to the bottom edge,
+        /// tracking the workspace as it is resized. If the change leaves more than one
+        /// <c>auto</c> dimension in the window's row or column, the balance fallback applies.
+        /// </remarks>
+        public Boolean ResizeWindow(WorkspaceWindowViewModel window, Double? width, Double? height)
         {
             ArgumentNullException.ThrowIfNull(window);
-
-            width = Math.Clamp(width, WorkspaceWindowViewModel.MinimumRelativeSize, 1 - window.X);
-            height = Math.Clamp(height, WorkspaceWindowViewModel.MinimumRelativeSize, 1 - window.Y);
 
             List<WindowPaneViewModel> panes = [.. window.Tabs];
             WindowResizingEventArgs resizingArgs = new(window);
@@ -555,10 +653,77 @@ namespace Meringue.Workspaces.Managers
                 return false;
             }
 
-            window.Width = width;
-            window.Height = height;
+            if (width is null)
+            {
+                window.IsAutoWidth = true;
+            }
+            else
+            {
+                window.IsAutoWidth = false;
+                window.Width = Math.Clamp(width.Value, WorkspaceWindowViewModel.MinimumRelativeSize, 1 - window.X);
+            }
+
+            if (height is null)
+            {
+                window.IsAutoHeight = true;
+            }
+            else
+            {
+                window.IsAutoHeight = false;
+                window.Height = Math.Clamp(height.Value, WorkspaceWindowViewModel.MinimumRelativeSize, 1 - window.Y);
+            }
+
+            this.ResolveAutoLayout(window);
             WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneResizedEventArgs(pane), this.OnPaneResized);
             this.OnWindowResized(new Events.WindowResizedEventArgs(window));
+            return true;
+        }
+
+        /// <summary>
+        /// Removes a <see cref="WorkspaceWindowViewModel"/> from the current instance without
+        /// closing it or its panes.
+        /// </summary>
+        /// <remarks>
+        /// The window's panes remain open and continue to reference the window; the window simply
+        /// stops being owned by the current instance. This is the source-side half of a
+        /// cross-workspace move; pair it with <see cref="AddWindow"/> on the target instance. If
+        /// the <see cref="WindowClosing"/> event is cancelled, the window is not released.
+        /// </remarks>
+        /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to release.</param>
+        /// <returns><c>true</c> if the window was released; otherwise <c>false</c>.</returns>
+        public Boolean ReleaseWindow(WorkspaceWindowViewModel window)
+        {
+            ArgumentNullException.ThrowIfNull(window);
+
+            if (!this.windows.Contains(window))
+            {
+                return false;
+            }
+
+            Workspaces.Events.WindowClosingEventArgs closingArgs = new(window);
+            this.OnWindowClosing(closingArgs);
+
+            if (closingArgs.Cancel)
+            {
+                return false;
+            }
+
+            if (!this.windows.Remove(window))
+            {
+                return false;
+            }
+
+            window.IsPreviewing = false;
+            window.Manager = null;
+
+            this.UnhookWindow(window);
+
+            if (this.ActiveWindow == window)
+            {
+                this.ActiveWindow = null;
+            }
+
+            this.OnWindowClosed(new WindowClosedEventArgs(window));
             return true;
         }
 

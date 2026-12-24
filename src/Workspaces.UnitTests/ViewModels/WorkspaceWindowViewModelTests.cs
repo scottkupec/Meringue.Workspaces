@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Avalonia;
 using Meringue.Workspaces.Events;
+using Meringue.Workspaces.Managers;
 using Shouldly;
 using Xunit;
 
@@ -332,6 +333,25 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
         }
 
         [Fact]
+        public void RequestMove_NullCoordinates_CarryAutoRequest()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowMoveRequestedEventArgs? received = null;
+
+            window.MoveRequested += (_, args) => received = args;
+            window.RequestMove(null, 0.5);
+
+            received
+                .ShouldNotBeNull($"{nameof(window.MoveRequested)} should be raised by {nameof(window.RequestMove)}");
+
+            received.X
+                .ShouldBeNull($"{nameof(WindowMoveRequestedEventArgs.X)} should be null for an auto X request");
+
+            received.Y
+                .ShouldBe(0.5, $"{nameof(WindowMoveRequestedEventArgs.Y)} should carry the requested Y");
+        }
+
+        [Fact]
         public void RequestMove_RaisesMoveRequestedWithCoordinates()
         {
             WorkspaceWindowViewModel window = new();
@@ -348,6 +368,25 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
 
             received.Y
                 .ShouldBe(0.75, $"{nameof(WindowMoveRequestedEventArgs.Y)} should carry the requested Y");
+        }
+
+        [Fact]
+        public void RequestResize_NullDimensions_CarryAutoRequest()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowResizeRequestedEventArgs? received = null;
+
+            window.ResizeRequested += (_, args) => received = args;
+            window.RequestResize(null, 0.4);
+
+            received
+                .ShouldNotBeNull($"{nameof(window.ResizeRequested)} should be raised by {nameof(window.RequestResize)}");
+
+            received.Width
+                .ShouldBeNull($"{nameof(WindowResizeRequestedEventArgs.Width)} should be null for an auto width request");
+
+            received.Height
+                .ShouldBe(0.4, $"{nameof(WindowResizeRequestedEventArgs.Height)} should carry the requested height");
         }
 
         [Fact]
@@ -423,6 +462,78 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
 
             received.WindowSize
                 .ShouldBe(size, $"{nameof(WindowUnstackRequestedEventArgs.WindowSize)} should carry the requested size");
+        }
+
+        [Fact]
+        public void SetBounds_ExplicitValues_ClearAutoFlags()
+        {
+            WorkspaceWindowViewModel window = new();
+            window.IsAutoX = true;
+            window.IsAutoY = true;
+            window.IsAutoWidth = true;
+            window.IsAutoHeight = true;
+
+            window.SetBounds(0.1, 0.2, 0.3, 0.4);
+
+            window.IsAutoX
+                .ShouldBe(false, $"{nameof(window.SetBounds)} should clear {nameof(WorkspaceWindowViewModel.IsAutoX)} for an explicit X");
+
+            window.IsAutoY
+                .ShouldBe(false, $"{nameof(window.SetBounds)} should clear {nameof(WorkspaceWindowViewModel.IsAutoY)} for an explicit Y");
+
+            window.IsAutoWidth
+                .ShouldBe(false, $"{nameof(window.SetBounds)} should clear {nameof(WorkspaceWindowViewModel.IsAutoWidth)} for an explicit width");
+
+            window.IsAutoHeight
+                .ShouldBe(false, $"{nameof(window.SetBounds)} should clear {nameof(WorkspaceWindowViewModel.IsAutoHeight)} for an explicit height");
+
+            window.X
+                .ShouldBe(0.1, $"{nameof(window.SetBounds)} should update {nameof(WorkspaceWindowViewModel.X)}");
+
+            window.Y
+                .ShouldBe(0.2, $"{nameof(window.SetBounds)} should update {nameof(WorkspaceWindowViewModel.Y)}");
+
+            window.Width
+                .ShouldBe(0.3, $"{nameof(window.SetBounds)} should update {nameof(WorkspaceWindowViewModel.Width)}");
+
+            window.Height
+                .ShouldBe(0.4, $"{nameof(window.SetBounds)} should update {nameof(WorkspaceWindowViewModel.Height)}");
+        }
+
+        [Fact]
+        public void SetBounds_NullValues_SetAutoFlagsAndResolve()
+        {
+            WorkspaceManager manager = new();
+            WorkspaceWindowViewModel blocker = new() { X = 0.0, Y = 0.0, Width = 0.4, Height = 0.4 };
+            WorkspaceWindowViewModel window = new() { X = 0.8, Y = 0.0, Width = 0.2, Height = 0.4 };
+            manager.AddWindow(blocker);
+            manager.AddWindow(window);
+
+            window.SetBounds(null, 0.5, null, 0.3);
+
+            window.IsAutoX
+                .ShouldBe(false, $"{nameof(window.SetBounds)} should resolve {nameof(WorkspaceWindowViewModel.IsAutoX)} against the workspace");
+
+            window.IsAutoY
+                .ShouldBe(false, $"{nameof(window.SetBounds)} should clear {nameof(WorkspaceWindowViewModel.IsAutoY)} for an explicit Y");
+
+            window.IsAutoWidth
+                .ShouldBe(true, $"{nameof(window.SetBounds)} should keep a lone auto width dynamic");
+
+            window.IsAutoHeight
+                .ShouldBe(false, $"{nameof(window.SetBounds)} should clear {nameof(WorkspaceWindowViewModel.IsAutoHeight)} for an explicit height");
+
+            window.X
+                .ShouldBe(0.0, $"Auto X should resolve to the leftmost non-overlapping position");
+
+            window.Y
+                .ShouldBe(0.5, $"{nameof(window.SetBounds)} should update {nameof(WorkspaceWindowViewModel.Y)}");
+
+            window.Width
+                .ShouldBe(0.2, $"{nameof(window.SetBounds)} should not change the width of a dynamic auto width");
+
+            window.Height
+                .ShouldBe(0.3, $"{nameof(window.SetBounds)} should update {nameof(WorkspaceWindowViewModel.Height)}");
         }
 
         [Fact]

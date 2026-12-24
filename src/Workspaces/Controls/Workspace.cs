@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -23,12 +24,18 @@ namespace Meringue.Workspaces.Controls
     /// </remarks>
     public class Workspace : Canvas
     {
+        /// <summary>The minimum pixel dimension below which a debug message is reported.</summary>
+        private const Double MinimumPixelSize = 30.0;
+
         /// <summary>Defines the style property for the <see cref="Windows"/> member.</summary>
         public static readonly StyledProperty<IReadOnlyList<WorkspaceWindowViewModel>> WindowsProperty =
             AvaloniaProperty.Register<Workspace, IReadOnlyList<WorkspaceWindowViewModel>>(nameof(Windows));
 
         /// <summary>Tracks windows whose <see cref="INotifyPropertyChanged.PropertyChanged"/> event is subscribed.</summary>
         private readonly HashSet<WorkspaceWindowViewModel> subscribedWindows = [];
+
+        /// <summary>Tracks windows that have already been reported as smaller than <see cref="MinimumPixelSize"/>.</summary>
+        private readonly HashSet<WorkspaceWindowViewModel> smallWindows = [];
 
         /// <summary>Maps each window view model to its <see cref="WorkspaceWindow"/> control.</summary>
         private readonly Dictionary<WorkspaceWindowViewModel, WorkspaceWindow> windowControls = [];
@@ -243,10 +250,17 @@ namespace Meringue.Workspaces.Controls
         {
             Size canvasSize = this.Bounds.Size;
 
+            // An auto dimension extends the window to the workspace edge, so it tracks the
+            // canvas size as the workspace is resized.
+            Double effectiveWidth = window.IsAutoWidth ? 1.0 - window.X : window.Width;
+            Double effectiveHeight = window.IsAutoHeight ? 1.0 - window.Y : window.Height;
+
             Canvas.SetLeft(control, window.X * canvasSize.Width);
             Canvas.SetTop(control, window.Y * canvasSize.Height);
-            control.Width = window.Width * canvasSize.Width;
-            control.Height = window.Height * canvasSize.Height;
+            control.Width = effectiveWidth * canvasSize.Width;
+            control.Height = effectiveHeight * canvasSize.Height;
+
+            this.ReportSmallWindow(window, control.Width, control.Height);
 
             // A minimized window is shown as a non-interactive, semi-transparent preview at its
             // restore location while the user hovers its taskbar entry. A hidden window is never
@@ -262,6 +276,41 @@ namespace Meringue.Workspaces.Controls
                     && resource is Double opacity
                     ? opacity
                     : 0.7;
+        }
+
+        /// <summary>
+        /// Reports a debug message when a window's rendered width or height falls below
+        /// <see cref="MinimumPixelSize"/>.
+        /// </summary>
+        /// <param name="window">The window view model.</param>
+        /// <param name="pixelWidth">The window's rendered width in pixels.</param>
+        /// <param name="pixelHeight">The window's rendered height in pixels.</param>
+        /// <remarks>
+        /// A message is emitted once per window while it remains below the minimum; the message
+        /// repeats only if the window grows back above the minimum and then shrinks again.
+        /// </remarks>
+        private void ReportSmallWindow(WorkspaceWindowViewModel window, Double pixelWidth, Double pixelHeight)
+        {
+            if (pixelWidth >= MinimumPixelSize && pixelHeight >= MinimumPixelSize)
+            {
+                _ = this.smallWindows.Remove(window);
+                return;
+            }
+
+            if (!this.smallWindows.Add(window))
+            {
+                return;
+            }
+
+            if (pixelWidth < MinimumPixelSize)
+            {
+                Debug.WriteLine($"[Workspace] Window '{window.Id}' width {pixelWidth:F1}px is below the {MinimumPixelSize:F0}px minimum.");
+            }
+
+            if (pixelHeight < MinimumPixelSize)
+            {
+                Debug.WriteLine($"[Workspace] Window '{window.Id}' height {pixelHeight:F1}px is below the {MinimumPixelSize:F0}px minimum.");
+            }
         }
 
         /// <summary>Removes the <see cref="WorkspaceWindow"/> for the given view model.</summary>
@@ -293,6 +342,8 @@ namespace Meringue.Workspaces.Controls
             {
                 window.PropertyChanged -= this.OnWindowViewModelPropertyChanged;
             }
+
+            _ = this.smallWindows.Remove(window);
         }
     }
 }

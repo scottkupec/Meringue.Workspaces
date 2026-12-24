@@ -11,6 +11,7 @@ using Avalonia;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Meringue.Workspaces.Events;
+using Meringue.Workspaces.Managers;
 
 namespace Meringue.Workspaces.ViewModels
 {
@@ -181,6 +182,56 @@ namespace Meringue.Workspaces.ViewModels
         /// </remarks>
         public String Title => this.Selected?.Title ?? this.ObservableTabs.FirstOrDefault()?.Title ?? this.Id;
 
+        /// <summary>
+        /// Gets or sets a value indicating whether the window's X coordinate was declared as
+        /// <c>auto</c> and resolved by the workspace's auto-layout.
+        /// </summary>
+        /// <remarks>
+        /// Cleared when the user moves the window, which takes manual control of its position.
+        /// </remarks>
+        internal Boolean IsAutoX { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the window's Y coordinate was declared as
+        /// <c>auto</c> and resolved by the workspace's auto-layout.
+        /// </summary>
+        /// <remarks>
+        /// Cleared when the user moves the window, which takes manual control of its position.
+        /// </remarks>
+        internal Boolean IsAutoY { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the window's width was declared as
+        /// <c>auto</c>, meaning it extends to the right edge of the workspace.
+        /// </summary>
+        /// <remarks>
+        /// While set, the effective width is <c>1.0 - X</c> and tracks the workspace's right
+        /// edge as it is resized. Cleared when the user resizes the window, which takes manual
+        /// control of its size.
+        /// </remarks>
+        internal Boolean IsAutoWidth { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the window's height was declared as
+        /// <c>auto</c>, meaning it extends to the bottom edge of the workspace.
+        /// </summary>
+        /// <remarks>
+        /// While set, the effective height is <c>1.0 - Y</c> and tracks the workspace's bottom
+        /// edge as it is resized. Cleared when the user resizes the window, which takes manual
+        /// control of its size.
+        /// </remarks>
+        internal Boolean IsAutoHeight { get; set; }
+
+        /// <summary>
+        /// Gets or sets the <see cref="WorkspaceManager"/> that currently owns the current instance, if any.
+        /// </summary>
+        /// <remarks>
+        /// Maintained by the owning <see cref="WorkspaceManager"/>: set when the window is added and
+        /// cleared when it is closed or released. Used to resolve the source workspace during a
+        /// cross-workspace window move.
+        /// </remarks>
+        internal WorkspaceManager? Manager { get; set; }
+
         /// <summary>Gets the mutable collection of <see cref="WindowPaneViewModel"/>s currently in the window.</summary>
         private ObservableCollection<WindowPaneViewModel> ObservableTabs { get; } = [];
 
@@ -313,10 +364,10 @@ namespace Meringue.Workspaces.ViewModels
         /// <summary>
         /// Requests that this window be moved to a new workspace-relative position.
         /// </summary>
-        /// <param name="x">The requested X coordinate.</param>
-        /// <param name="y">The requested Y coordinate.</param>
+        /// <param name="x">The requested X coordinate, or <c>null</c> to request an <c>auto</c> X coordinate.</param>
+        /// <param name="y">The requested Y coordinate, or <c>null</c> to request an <c>auto</c> Y coordinate.</param>
         /// <returns>The <see cref="WindowMoveRequestedEventArgs"/> raised, so the caller can inspect <see cref="WindowMoveRequestedEventArgs.Cancel"/>.</returns>
-        public WindowMoveRequestedEventArgs RequestMove(Double x, Double y)
+        public WindowMoveRequestedEventArgs RequestMove(Double? x, Double? y)
         {
             WindowMoveRequestedEventArgs args = new(this, x, y);
             this.MoveRequested?.Invoke(this, args);
@@ -326,10 +377,10 @@ namespace Meringue.Workspaces.ViewModels
         /// <summary>
         /// Requests that this window be resized to a new workspace-relative size.
         /// </summary>
-        /// <param name="width">The requested width.</param>
-        /// <param name="height">The requested height.</param>
+        /// <param name="width">The requested width, or <c>null</c> to request an <c>auto</c> width.</param>
+        /// <param name="height">The requested height, or <c>null</c> to request an <c>auto</c> height.</param>
         /// <returns>The <see cref="WindowResizeRequestedEventArgs"/> raised, so the caller can inspect <see cref="WindowResizeRequestedEventArgs.Cancel"/>.</returns>
-        public WindowResizeRequestedEventArgs RequestResize(Double width, Double height)
+        public WindowResizeRequestedEventArgs RequestResize(Double? width, Double? height)
         {
             WindowResizeRequestedEventArgs args = new(this, width, height);
             this.ResizeRequested?.Invoke(this, args);
@@ -378,16 +429,58 @@ namespace Meringue.Workspaces.ViewModels
         /// <summary>
         /// Sets the bounds of the window in workspace-relative coordinates.
         /// </summary>
-        /// <param name="x">The X coordinate of the left edge.</param>
-        /// <param name="y">The Y coordinate of the top edge.</param>
-        /// <param name="width">The width.</param>
-        /// <param name="height">The height.</param>
-        public void SetBounds(Double x, Double y, Double width, Double height)
+        /// <param name="x">The X coordinate of the left edge, or <c>null</c> to make the X coordinate <c>auto</c>.</param>
+        /// <param name="y">The Y coordinate of the top edge, or <c>null</c> to make the Y coordinate <c>auto</c>.</param>
+        /// <param name="width">The width, or <c>null</c> to make the width <c>auto</c>.</param>
+        /// <param name="height">The height, or <c>null</c> to make the height <c>auto</c>.</param>
+        /// <remarks>
+        /// An explicit value takes manual control of that axis and clears its <c>auto</c> flag;
+        /// a <c>null</c> value re-enables <c>auto</c>. When the window belongs to a workspace,
+        /// auto coordinates are resolved immediately against the other windows in the workspace.
+        /// </remarks>
+        public void SetBounds(Double? x, Double? y, Double? width, Double? height)
         {
-            this.X = x;
-            this.Y = y;
-            this.Width = width;
-            this.Height = height;
+            if (x is null)
+            {
+                this.IsAutoX = true;
+            }
+            else
+            {
+                this.IsAutoX = false;
+                this.X = x.Value;
+            }
+
+            if (y is null)
+            {
+                this.IsAutoY = true;
+            }
+            else
+            {
+                this.IsAutoY = false;
+                this.Y = y.Value;
+            }
+
+            if (width is null)
+            {
+                this.IsAutoWidth = true;
+            }
+            else
+            {
+                this.IsAutoWidth = false;
+                this.Width = width.Value;
+            }
+
+            if (height is null)
+            {
+                this.IsAutoHeight = true;
+            }
+            else
+            {
+                this.IsAutoHeight = false;
+                this.Height = height.Value;
+            }
+
+            this.Manager?.ResolveAutoLayout(this);
         }
 
         /// <summary>

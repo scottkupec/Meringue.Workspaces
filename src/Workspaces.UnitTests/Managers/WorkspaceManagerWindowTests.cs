@@ -321,30 +321,6 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
-        public void PaneMaximizeRequested_MaximizesWindow()
-        {
-            WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = manager.CascadeWindows();
-            WindowPaneViewModel pane = CreatePane("1");
-            window.AddTab(pane);
-
-            Boolean windowMaximizingRaised = false;
-            Boolean paneMaximizingRaised = false;
-            manager.WindowMaximizing += (s, e) => windowMaximizingRaised = true;
-            manager.PaneMaximizing += (s, e) => paneMaximizingRaised = true;
-
-            pane.MaximizeCommand.Execute(null);
-            window.State
-                .ShouldBe(WindowState.Maximized, $"Window {nameof(window.State)} should be {nameof(WindowState.Maximized)} when its pane requests maximize.");
-
-            windowMaximizingRaised
-                .ShouldBeTrue($"{nameof(manager.WindowMaximizing)} should be raised.");
-
-            paneMaximizingRaised.
-                ShouldBeTrue($"{nameof(manager.PaneMaximizing)} should be raised.");
-        }
-
-        [Fact]
         public void MaximizeWindow_RaisesPaneEventsForEachTab()
         {
             WorkspaceManager manager = CreateManager();
@@ -403,6 +379,24 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             maximizedRaised
                 .ShouldBeTrue($"{nameof(manager.WindowMaximized)} should be raised.");
+        }
+
+        [Fact]
+        public void MaximizeWindow_BringsWindowToFrontOfZOrder()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window1 = new() { X = 0.1, Y = 0.1, Width = 0.4, Height = 0.4, ZIndex = 0 };
+            WorkspaceWindowViewModel window2 = new() { X = 0.5, Y = 0.5, Width = 0.4, Height = 0.4, ZIndex = 1 };
+            manager.AddWindow(window1);
+            manager.AddWindow(window2);
+
+            manager.MaximizeWindow(window1);
+
+            window1.ZIndex
+                .ShouldBeGreaterThan(window2.ZIndex, $"Maximized window {nameof(window1.ZIndex)} should be above the other window.");
+
+            manager.ActiveWindow
+                .ShouldBe(window1, $"{nameof(manager.ActiveWindow)} should be the maximized window.");
         }
 
         [Fact]
@@ -545,6 +539,51 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
+        public void MoveWindow_ExplicitCoordinates_ClearAutoFlags()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window = new() { X = 0.1, Y = 0.1, Width = 0.3, Height = 0.3 };
+            manager.AddWindow(window);
+            window.IsAutoX = true;
+            window.IsAutoY = true;
+
+            manager.MoveWindow(window, 0.3, 0.4);
+
+            window.IsAutoX
+                .ShouldBeFalse($"An explicit X should clear the {nameof(window.IsAutoX)} flag.");
+
+            window.IsAutoY
+                .ShouldBeFalse($"An explicit Y should clear the {nameof(window.IsAutoY)} flag.");
+
+            window.X
+                .ShouldBe(0.3, $"The explicit X should be applied.");
+
+            window.Y
+                .ShouldBe(0.4, $"The explicit Y should be applied.");
+        }
+
+        [Fact]
+        public void MoveWindow_NullX_ResolvesAutoPosition()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel blocker = new() { X = 0, Y = 0.5, Width = 0.4, Height = 0.4 };
+            WorkspaceWindowViewModel window = new() { X = 0.8, Y = 0.5, Width = 0.2, Height = 0.4 };
+            manager.AddWindow(blocker);
+            manager.AddWindow(window);
+
+            manager.MoveWindow(window, null, 0.5);
+
+            window.X
+                .ShouldBe(0.4, $"Auto X should resolve to the leftmost non-overlapping position.");
+
+            window.IsAutoX
+                .ShouldBeFalse($"The {nameof(window.IsAutoX)} flag should be cleared after resolution.");
+
+            window.Y
+                .ShouldBe(0.5, $"An explicit Y should be applied.");
+        }
+
+        [Fact]
         public void MoveWindow_RaisesPaneEventsForEachTab()
         {
             WorkspaceManager manager = CreateManager();
@@ -580,6 +619,30 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
+        public void PaneMaximizeRequested_MaximizesWindow()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window = manager.CascadeWindows();
+            WindowPaneViewModel pane = CreatePane("1");
+            window.AddTab(pane);
+
+            Boolean windowMaximizingRaised = false;
+            Boolean paneMaximizingRaised = false;
+            manager.WindowMaximizing += (s, e) => windowMaximizingRaised = true;
+            manager.PaneMaximizing += (s, e) => paneMaximizingRaised = true;
+
+            pane.MaximizeCommand.Execute(null);
+            window.State
+                .ShouldBe(WindowState.Maximized, $"Window {nameof(window.State)} should be {nameof(WindowState.Maximized)} when its pane requests maximize.");
+
+            windowMaximizingRaised
+                .ShouldBeTrue($"{nameof(manager.WindowMaximizing)} should be raised.");
+
+            paneMaximizingRaised.
+                ShouldBeTrue($"{nameof(manager.PaneMaximizing)} should be raised.");
+        }
+
+        [Fact]
         public void ResizeWindow_ClampsToMinimumAndWorkspace()
         {
             WorkspaceManager manager = CreateManager();
@@ -603,6 +666,77 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             resizedRaised
                 .ShouldBeTrue($"{nameof(manager.WindowResized)} should be raised.");
+        }
+
+        [Fact]
+        public void ResizeWindow_ExplicitSize_ClearsAutoFlags()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window = new() { X = 0.1, Y = 0.1, Width = 0.3, Height = 0.3 };
+            manager.AddWindow(window);
+            window.IsAutoWidth = true;
+            window.IsAutoHeight = true;
+
+            manager.ResizeWindow(window, 0.5, 0.6);
+
+            window.IsAutoWidth
+                .ShouldBeFalse($"An explicit width should clear the {nameof(window.IsAutoWidth)} flag.");
+
+            window.IsAutoHeight
+                .ShouldBeFalse($"An explicit height should clear the {nameof(window.IsAutoHeight)} flag.");
+
+            window.Width
+                .ShouldBe(0.5, $"The explicit width should be applied.");
+
+            window.Height
+                .ShouldBe(0.6, $"The explicit height should be applied.");
+        }
+
+        [Fact]
+        public void ResizeWindow_NullWidth_SetsAutoWidth()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window = new() { X = 0.1, Y = 0.1, Width = 0.3, Height = 0.3 };
+            manager.AddWindow(window);
+
+            manager.ResizeWindow(window, null, 0.4);
+
+            window.IsAutoWidth
+                .ShouldBeTrue($"A null width should re-enable {nameof(window.IsAutoWidth)}.");
+
+            window.IsAutoHeight
+                .ShouldBeFalse($"An explicit height should clear the {nameof(window.IsAutoHeight)} flag.");
+
+            window.Height
+                .ShouldBe(0.4, $"The explicit height should be applied.");
+        }
+
+        [Fact]
+        public void ResizeWindow_NullWidth_WithAnotherAutoWidthInRow_Balances()
+        {
+            WorkspaceManager manager = CreateManager();
+            WorkspaceWindowViewModel window1 = new() { X = 0, Y = 0.5, Width = 0.5, Height = 0.4 };
+            WorkspaceWindowViewModel window2 = new() { X = 0.5, Y = 0.5, Width = 0.5, Height = 0.4 };
+            manager.AddWindow(window1);
+            manager.AddWindow(window2);
+
+            _ = manager.ResizeWindow(window1, null, 0.4);
+            _ = manager.ResizeWindow(window2, null, 0.4);
+
+            window1.IsAutoWidth
+                .ShouldBeFalse($"Balancing should clear the {nameof(window1.IsAutoWidth)} flag.");
+
+            window2.IsAutoWidth
+                .ShouldBeFalse($"Balancing should clear the {nameof(window2.IsAutoWidth)} flag.");
+
+            window1.Width
+                .ShouldBe(0.5, $"Balanced windows should split the row equally.");
+
+            window2.Width
+                .ShouldBe(0.5, $"Balanced windows should split the row equally.");
+
+            window2.X
+                .ShouldBe(0.5, $"The second balanced window should start where the first ends.");
         }
 
         [Fact]

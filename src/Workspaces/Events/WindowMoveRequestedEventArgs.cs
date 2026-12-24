@@ -12,20 +12,20 @@ namespace Meringue.Workspaces.Events
     {
         /// <summary>Initializes a new instance of the <see cref="WindowMoveRequestedEventArgs"/> class.</summary>
         /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> that is requesting to be moved.</param>
-        /// <param name="x">The requested workspace-relative X coordinate.</param>
-        /// <param name="y">The requested workspace-relative Y coordinate.</param>
-        public WindowMoveRequestedEventArgs(WorkspaceWindowViewModel window, Double x, Double y)
+        /// <param name="x">The requested workspace-relative X coordinate, or <c>null</c> for <c>auto</c>.</param>
+        /// <param name="y">The requested workspace-relative Y coordinate, or <c>null</c> for <c>auto</c>.</param>
+        public WindowMoveRequestedEventArgs(WorkspaceWindowViewModel window, Double? x, Double? y)
             : base(window)
         {
             this.X = x;
             this.Y = y;
         }
 
-        /// <summary>Gets the requested workspace-relative X coordinate.</summary>
-        public Double X { get; }
+        /// <summary>Gets the requested workspace-relative X coordinate, or <c>null</c> for <c>auto</c>.</summary>
+        public Double? X { get; }
 
-        /// <summary>Gets the requested workspace-relative Y coordinate.</summary>
-        public Double Y { get; }
+        /// <summary>Gets the requested workspace-relative Y coordinate, or <c>null</c> for <c>auto</c>.</summary>
+        public Double? Y { get; }
 
         /// <summary>Gets or sets a value indicating whether the move should be cancelled.</summary>
         /// <remarks>
