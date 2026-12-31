@@ -4,6 +4,7 @@ using System;
 using System.Collections.Specialized;
 using System.Linq;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Meringue.Workspaces.Events;
@@ -12,6 +13,7 @@ using Meringue.Workspaces.UnitTests;
 using Meringue.Workspaces.ViewModels;
 using Shouldly;
 using Xunit;
+using WindowResizedEventArgs = Meringue.Workspaces.Events.WindowResizedEventArgs;
 
 namespace Meringue.Workspaces.Managers.UnitTests
 {
@@ -677,7 +679,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
                 .ShouldBeTrue($"Hiding a floating window should park its OS host off-screen rather than hide it, so the host stays owned by the main window and closes with it instead of outliving it and keeping the process alive.");
 
             host.WindowState
-                .ShouldNotBe(Avalonia.Controls.WindowState.Minimized, $"Hiding a floating window should not minimize its OS host: a minimized window without a taskbar button shows up as a thumbnail in the corner of the whole screen.");
+                .ShouldNotBe(WindowState.Minimized, $"Hiding a floating window should not minimize its OS host: a minimized window without a taskbar button shows up as a thumbnail in the corner of the whole screen.");
 
             host.Position
                 .ShouldBe(new PixelPoint(-32000, -32000), $"Hiding a floating window should park its OS host off-screen through its {nameof(host.Position)}.");
@@ -882,7 +884,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
                 .ShouldBeTrue($"Minimizing a floating window should park its OS host off-screen rather than hide it, so the host stays owned by the main window and closes with it instead of outliving it and keeping the process alive.");
 
             host.WindowState
-                .ShouldNotBe(Avalonia.Controls.WindowState.Minimized, $"Minimizing a floating window should not minimize its OS host: a minimized window without a taskbar button shows up as a thumbnail in the corner of the whole screen.");
+                .ShouldNotBe(WindowState.Minimized, $"Minimizing a floating window should not minimize its OS host: a minimized window without a taskbar button shows up as a thumbnail in the corner of the whole screen.");
 
             host.Position
                 .ShouldBe(new PixelPoint(-32000, -32000), $"Minimizing a floating window should park its OS host off-screen through its {nameof(host.Position)}.");
@@ -946,13 +948,13 @@ namespace Meringue.Workspaces.Managers.UnitTests
             host
                 .ShouldNotBeNull("Sanity: the floating window should have an OS host.");
 
-            host.WindowState = Avalonia.Controls.WindowState.Maximized;
+            host.WindowState = WindowState.Maximized;
 
             _ = manager.MinimizeWindow(window);
             Dispatcher.UIThread.RunJobs();
 
             host.WindowState
-                .ShouldBe(Avalonia.Controls.WindowState.Normal, $"A maximized host cannot be repositioned reliably, so parking it should return it to {nameof(Avalonia.Controls.WindowState.Normal)} first.");
+                .ShouldBe(WindowState.Normal, $"A maximized host cannot be repositioned reliably, so parking it should return it to {nameof(WindowState.Normal)} first.");
 
             host.Position
                 .ShouldBe(new PixelPoint(-32000, -32000), $"Sanity: the host should still be parked off-screen.");
@@ -972,7 +974,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
                 .ShouldContain(window, $"Window should be in {nameof(manager.MinimizedWindows)} after minimize.");
 
             window.State
-                .ShouldBe(WindowState.Minimized, $"Window {nameof(window.State)} should be {nameof(WindowState.Minimized)} after minimize.");
+                .ShouldBe(WorkspaceWindowState.Minimized, $"Window {nameof(window.State)} should be {nameof(WorkspaceWindowState.Minimized)} after minimize.");
 
             manager.ShouldShowMinimizedWindows
                 .ShouldBeTrue($"{nameof(manager.ShouldShowMinimizedWindows)} should be true when a window is minimized.");
@@ -1199,7 +1201,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
             window
                 .ShouldNotBeNull($"Sanity: the pane should be in a {nameof(pane.Window)}.");
 
-            window.State = WindowState.Minimized;
+            window.State = WorkspaceWindowState.Minimized;
 
             Boolean result = source.MoveWindow(window, target);
             Dispatcher.UIThread.RunJobs();
@@ -1208,7 +1210,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
                 .ShouldBeTrue($"{nameof(WorkspaceManager.MoveWindow)} should succeed when moving a minimized window.");
 
             window.State
-                .ShouldBe(WindowState.Normal, $"The window should be restored to {nameof(WindowState.Normal)} before the move.");
+                .ShouldBe(WorkspaceWindowState.Normal, $"The window should be restored to {nameof(WorkspaceWindowState.Normal)} before the move.");
 
             target.Windows
                 .ShouldContain(window, $"The {nameof(target.Windows)} should contain the moved window.");
@@ -1476,7 +1478,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
                 .ShouldBe(200, $"Restoring the window should return its OS host to the height it had when it was parked.");
 
             host.WindowState
-                .ShouldBe(Avalonia.Controls.WindowState.Normal, $"Restoring the window should leave its OS host in the {nameof(Avalonia.Controls.WindowState.Normal)} state.");
+                .ShouldBe(WindowState.Normal, $"Restoring the window should leave its OS host in the {nameof(WindowState.Normal)} state.");
         }
 
         [Fact]
@@ -1494,7 +1496,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
                 .ShouldNotContain(window, $"Window should be removed from {nameof(manager.MinimizedWindows)} after restore.");
 
             window.State
-                .ShouldBe(WindowState.Normal, $"Window {nameof(window.State)} should be {nameof(WindowState.Normal)} after restore.");
+                .ShouldBe(WorkspaceWindowState.Normal, $"Window {nameof(window.State)} should be {nameof(WorkspaceWindowState.Normal)} after restore.");
 
             manager.ShouldShowMinimizedWindows
                 .ShouldBeFalse($"{nameof(manager.ShouldShowMinimizedWindows)} should be false after restoring the only minimized window.");
@@ -1544,7 +1546,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
                 .ShouldBe(200, $"Showing the window should return its OS host to the height it had when it was parked.");
 
             host.WindowState
-                .ShouldBe(Avalonia.Controls.WindowState.Normal, $"Showing the window should leave its OS host in the {nameof(Avalonia.Controls.WindowState.Normal)} state.");
+                .ShouldBe(WindowState.Normal, $"Showing the window should leave its OS host in the {nameof(WindowState.Normal)} state.");
         }
 
         [AvaloniaFact]

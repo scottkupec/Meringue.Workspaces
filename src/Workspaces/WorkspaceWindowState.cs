@@ -5,7 +5,7 @@ using Meringue.Workspaces.ViewModels;
 namespace Meringue.Workspaces
 {
     /// <summary>Stores the display state of a <see cref="WorkspaceWindowViewModel"/>.</summary>
-    public enum WindowState
+    public enum WorkspaceWindowState
     {
         /// <summary>The <see cref="WorkspaceWindowViewModel"/> is displayed at its normal bounds.</summary>
         Normal = 0,

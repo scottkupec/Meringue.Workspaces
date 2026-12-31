@@ -90,7 +90,7 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
                 .ShouldBeNull($"The default value for {nameof(WorkspaceWindowViewModel.Selected)} should be correct");
 
             window.State
-                .ShouldBe(WindowState.Normal, $"The default value for {nameof(WorkspaceWindowViewModel.State)} should be correct");
+                .ShouldBe(WorkspaceWindowState.Normal, $"The default value for {nameof(WorkspaceWindowViewModel.State)} should be correct");
 
             window.Width
                 .ShouldBe(0.5, $"The default value for {nameof(WorkspaceWindowViewModel.Width)} should be correct");
@@ -138,8 +138,8 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
             List<String> changed = [];
             window.PropertyChanged += (_, args) => changed.Add(args.PropertyName!);
 
-            window.State = WindowState.Minimized;
-            window.State = WindowState.Normal;
+            window.State = WorkspaceWindowState.Minimized;
+            window.State = WorkspaceWindowState.Normal;
 
             changed
                 .ShouldContain(
@@ -153,7 +153,7 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
             WorkspaceWindowViewModel window = new();
             WindowPaneViewModel pane = new() { Id = "pane1" };
             window.AddTab(pane);
-            window.State = WindowState.Minimized;
+            window.State = WorkspaceWindowState.Minimized;
 
             window.PresentedSelected
                 .ShouldBeNull($"{nameof(WorkspaceWindowViewModel.PresentedSelected)} should be null while the window is minimized");

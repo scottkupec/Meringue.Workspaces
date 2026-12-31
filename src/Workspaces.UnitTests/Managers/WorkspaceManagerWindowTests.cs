@@ -369,7 +369,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             manager.MaximizeWindow(window);
             window.State
-                .ShouldBe(WindowState.Maximized, $"Window {nameof(window.State)} should be {nameof(WindowState.Maximized)}.");
+                .ShouldBe(WorkspaceWindowState.Maximized, $"Window {nameof(window.State)} should be {nameof(WorkspaceWindowState.Maximized)}.");
 
             window.Bounds
                 .ShouldBe(new Rect(0, 0, 1, 1), $"Maximized window {nameof(window.Bounds)} should fill the workspace.");
@@ -403,7 +403,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
         public void MinimizeWindow_AlreadyMinimizedIsNoOp()
         {
             WorkspaceManager manager = CreateManager();
-            WorkspaceWindowViewModel window = new() { State = WindowState.Minimized };
+            WorkspaceWindowViewModel window = new() { State = WorkspaceWindowState.Minimized };
             manager.AddWindow(window);
 
             Boolean minimizingRaised = false;
@@ -440,7 +440,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
                 .ShouldBeFalse($"{nameof(manager.MinimizeWindow)} should return false when a pane cancels.");
 
             window.State
-                .ShouldBe(WindowState.Normal, $"Window {nameof(window.State)} should remain {nameof(WindowState.Normal)} when a pane cancels minimize.");
+                .ShouldBe(WorkspaceWindowState.Normal, $"Window {nameof(window.State)} should remain {nameof(WorkspaceWindowState.Normal)} when a pane cancels minimize.");
 
             minimizedRaised
                 .ShouldBeFalse($"{nameof(manager.WindowMinimized)} should not be raised when a pane cancels minimize.");
@@ -503,7 +503,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             manager.MinimizeWindow(window);
             window.State
-                .ShouldBe(WindowState.Minimized, $"Window {nameof(window.State)} should be {nameof(WindowState.Minimized)}.");
+                .ShouldBe(WorkspaceWindowState.Minimized, $"Window {nameof(window.State)} should be {nameof(WorkspaceWindowState.Minimized)}.");
 
             minimizingRaised
                 .ShouldBeTrue($"{nameof(manager.WindowMinimizing)} should be raised.");
@@ -633,7 +633,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             pane.MaximizeCommand.Execute(null);
             window.State
-                .ShouldBe(WindowState.Maximized, $"Window {nameof(window.State)} should be {nameof(WindowState.Maximized)} when its pane requests maximize.");
+                .ShouldBe(WorkspaceWindowState.Maximized, $"Window {nameof(window.State)} should be {nameof(WorkspaceWindowState.Maximized)} when its pane requests maximize.");
 
             windowMaximizingRaised
                 .ShouldBeTrue($"{nameof(manager.WindowMaximizing)} should be raised.");
@@ -825,7 +825,7 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             manager.RestoreWindow(window);
             window.State
-                .ShouldBe(WindowState.Normal, $"Window {nameof(window.State)} should be {nameof(WindowState.Normal)} after restore.");
+                .ShouldBe(WorkspaceWindowState.Normal, $"Window {nameof(window.State)} should be {nameof(WorkspaceWindowState.Normal)} after restore.");
 
             window.Bounds
                 .ShouldBe(new Rect(0.2, 0.3, 0.4, 0.5), $"Window {nameof(window.Bounds)} should be restored to its pre-maximize bounds.");

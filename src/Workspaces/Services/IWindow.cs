@@ -63,7 +63,7 @@ namespace Meringue.Workspaces.Services
         /// Minimizing through this property rather than by hiding the window keeps the window owned
         /// by its owner, so it closes with its owner instead of outliving it.
         /// </remarks>
-        Avalonia.Controls.WindowState WindowState { get; set; }
+        WindowState WindowState { get; set; }
 
         /// <summary>Activates the window, giving it focus and bringing it to the front.</summary>
         void Activate();

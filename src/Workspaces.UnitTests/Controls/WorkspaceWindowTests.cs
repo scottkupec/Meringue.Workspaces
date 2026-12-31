@@ -115,7 +115,7 @@ namespace Meringue.Workspaces.Controls.UnitTests
         [AvaloniaFact]
         public void MaximizeButton_Click_WhenMaximized_RequestsRestore()
         {
-            WorkspaceWindowViewModel viewModel = new() { State = WindowState.Maximized };
+            WorkspaceWindowViewModel viewModel = new() { State = WorkspaceWindowState.Maximized };
             Boolean maximizeRequested = false;
             Boolean restoreRequested = false;
             viewModel.MaximizeRequested += (_, _) => maximizeRequested = true;
@@ -624,7 +624,7 @@ namespace Meringue.Workspaces.Controls.UnitTests
             Window window = new() { Content = canvas, Height = 600, Width = 800 };
             window.Show();
 
-            WorkspaceWindowViewModel viewModel = new() { X = 0, Y = 0, Width = 1, Height = 1, ZIndex = 0, State = WindowState.Maximized };
+            WorkspaceWindowViewModel viewModel = new() { X = 0, Y = 0, Width = 1, Height = 1, ZIndex = 0, State = WorkspaceWindowState.Maximized };
             _ = manager.AddWindow(viewModel);
             window.UpdateLayout();
 

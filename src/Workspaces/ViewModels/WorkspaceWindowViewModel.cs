@@ -71,7 +71,7 @@ namespace Meringue.Workspaces.ViewModels
 
         /// <summary>Gets or sets the display state of the window.</summary>
         [ObservableProperty]
-        private WindowState state = WindowState.Normal;
+        private WorkspaceWindowState state = WorkspaceWindowState.Normal;
 
         /// <summary>Gets or sets the workspace-relative width of the window.</summary>
         /// <remarks><see cref="Width"/> is canvas relative.  For a floating window, it is always 1.0.</remarks>
@@ -167,7 +167,7 @@ namespace Meringue.Workspaces.ViewModels
         /// </remarks>
         public WindowPaneViewModel? PresentedSelected
         {
-            get => (this.State == WindowState.Minimized && !this.IsPreviewing) ? null : this.Selected;
+            get => (this.State == WorkspaceWindowState.Minimized && !this.IsPreviewing) ? null : this.Selected;
             set => this.Selected = value;
         }
 
@@ -609,7 +609,7 @@ namespace Meringue.Workspaces.ViewModels
         /// Raises a change notification for <see cref="PresentedSelected"/> when <see cref="State"/> changes.
         /// </summary>
         /// <param name="value">The new state.</param>
-        partial void OnStateChanged(WindowState value)
+        partial void OnStateChanged(WorkspaceWindowState value)
         {
             this.OnPropertyChanged(nameof(this.PresentedSelected));
         }

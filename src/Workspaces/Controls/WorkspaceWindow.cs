@@ -684,11 +684,11 @@ namespace Meringue.Workspaces.Controls
                 {
                     if (this.GetFloatingWindow() is { } floating)
                     {
-                        floating.WindowState = floating.WindowState == Avalonia.Controls.WindowState.Maximized
-                            ? Avalonia.Controls.WindowState.Normal
-                            : Avalonia.Controls.WindowState.Maximized;
+                        floating.WindowState = floating.WindowState == WindowState.Maximized
+                            ? WindowState.Normal
+                            : WindowState.Maximized;
                     }
-                    else if (window.State == WindowState.Maximized)
+                    else if (window.State == WorkspaceWindowState.Maximized)
                     {
                         window.RequestRestore();
                     }
@@ -892,7 +892,7 @@ namespace Meringue.Workspaces.Controls
             this.CloseDragGhost();
 
             if (this.boundWindow is null
-                || this.boundWindow.State == WindowState.Maximized
+                || this.boundWindow.State == WorkspaceWindowState.Maximized
                 || TopLevel.GetTopLevel(this) is not Window owner
                 || this.Bounds.Size is not { Width: > 0, Height: > 0 })
             {
@@ -978,7 +978,7 @@ namespace Meringue.Workspaces.Controls
                 // While the pointer is inside the canvas, the window is clamped to the canvas.
                 // Outside, the preview follows the pointer 1:1 so a release can float the
                 // window at the pointer location. Maximized windows never move.
-                if (this.boundWindow.State == WindowState.Maximized || this.IsPointerInsideCanvas(e))
+                if (this.boundWindow.State == WorkspaceWindowState.Maximized || this.IsPointerInsideCanvas(e))
                 {
                     newX = Math.Clamp(newX, 0, 1 - this.boundWindow.Width);
                     newY = Math.Clamp(newY, 0, 1 - this.boundWindow.Height);
@@ -1114,7 +1114,7 @@ namespace Meringue.Workspaces.Controls
         private Boolean TryFloatOnOutsideRelease(PointerReleasedEventArgs e)
         {
             if (this.boundWindow is not { } window
-                || window.State == WindowState.Maximized
+                || window.State == WorkspaceWindowState.Maximized
                 || this.GetFloatingWindow() is not null
                 || this.IsPointerInsideCanvas(e))
             {

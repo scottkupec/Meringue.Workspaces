@@ -531,7 +531,7 @@ namespace Meringue.Workspaces.Managers
         {
             ArgumentNullException.ThrowIfNull(window);
 
-            if (!this.windows.Contains(window) || window.State == WindowState.Maximized)
+            if (!this.windows.Contains(window) || window.State == WorkspaceWindowState.Maximized)
             {
                 return false;
             }
@@ -546,7 +546,7 @@ namespace Meringue.Workspaces.Managers
             }
 
             this.restoredBounds[window] = window.Bounds;
-            window.State = WindowState.Maximized;
+            window.State = WorkspaceWindowState.Maximized;
             window.SetBounds(0, 0, 1, 1);
             _ = this.ActivateWindow(window);
             WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneMaximizedEventArgs(pane), this.OnPaneMaximized);
@@ -563,7 +563,7 @@ namespace Meringue.Workspaces.Managers
         {
             ArgumentNullException.ThrowIfNull(window);
 
-            if (!this.windows.Contains(window) || window.State == WindowState.Minimized)
+            if (!this.windows.Contains(window) || window.State == WorkspaceWindowState.Minimized)
             {
                 return false;
             }
@@ -577,7 +577,7 @@ namespace Meringue.Workspaces.Managers
                 return false;
             }
 
-            window.State = WindowState.Minimized;
+            window.State = WorkspaceWindowState.Minimized;
             this.minimizedWindows.Add(window);
             this.OnPropertyChanged(nameof(this.ShouldShowMinimizedWindows));
             WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneMinimizedEventArgs(pane), this.OnPaneMinimized);
@@ -682,7 +682,7 @@ namespace Meringue.Workspaces.Managers
                 this.AttachWindow(window);
             }
 
-            if (window.State == WindowState.Minimized)
+            if (window.State == WorkspaceWindowState.Minimized)
             {
                 _ = this.RestoreWindow(window);
             }
@@ -761,7 +761,7 @@ namespace Meringue.Workspaces.Managers
         {
             ArgumentNullException.ThrowIfNull(window);
 
-            if (!this.windows.Contains(window) || window.State == WindowState.Normal)
+            if (!this.windows.Contains(window) || window.State == WorkspaceWindowState.Normal)
             {
                 return false;
             }
@@ -781,7 +781,7 @@ namespace Meringue.Workspaces.Managers
 
             Rect? restored = this.restoredBounds.TryGetValue(window, out Rect saved) ? saved : null;
             _ = this.restoredBounds.Remove(window);
-            window.State = WindowState.Normal;
+            window.State = WorkspaceWindowState.Normal;
             _ = this.minimizedWindows.Remove(window);
             this.OnPropertyChanged(nameof(this.ShouldShowMinimizedWindows));
 
@@ -910,7 +910,7 @@ namespace Meringue.Workspaces.Managers
                 return;
             }
 
-            Boolean shouldBeParked = (window.State == WindowState.Minimized && !window.IsPreviewing)
+            Boolean shouldBeParked = (window.State == WorkspaceWindowState.Minimized && !window.IsPreviewing)
                 || window.IsHidden;
 
             if (shouldBeParked)
@@ -920,9 +920,9 @@ namespace Meringue.Workspaces.Managers
                     // A maximized host cannot be repositioned reliably, so return it to a normal
                     // state before parking it; like the minimize behavior this replaces, the
                     // maximized state is not preserved across the hide.
-                    if (childWindow.WindowState == Avalonia.Controls.WindowState.Maximized)
+                    if (childWindow.WindowState == WindowState.Maximized)
                     {
-                        childWindow.WindowState = Avalonia.Controls.WindowState.Normal;
+                        childWindow.WindowState = WindowState.Normal;
                     }
 
                     this.parkedBounds[window] = new Rect(

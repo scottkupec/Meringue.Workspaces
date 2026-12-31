@@ -41,14 +41,14 @@ namespace Meringue.Workspaces.Controls.UnitTests
             Window window = new() { Content = canvas, Height = 600, Width = 800, };
             window.Show();
 
-            WorkspaceWindowViewModel viewModel = new() { State = WindowState.Minimized, };
+            WorkspaceWindowViewModel viewModel = new() { State = WorkspaceWindowState.Minimized, };
             windows.Add(viewModel);
 
             WorkspaceWindow child = canvas.Children.OfType<WorkspaceWindow>().First();
             child.IsVisible
                 .ShouldBeFalse($"A minimized window should have {nameof(child.IsVisible)} false");
 
-            viewModel.State = WindowState.Normal;
+            viewModel.State = WorkspaceWindowState.Normal;
             child.IsVisible
                 .ShouldBeTrue($"A restored window should have {nameof(child.IsVisible)} true");
         }

@@ -111,7 +111,7 @@ namespace Meringue.Workspaces.Services
         }
 
         /// <inheritdoc/>
-        public Avalonia.Controls.WindowState WindowState
+        public WindowState WindowState
         {
             get => this.Window.WindowState;
             set => this.Window.WindowState = value;

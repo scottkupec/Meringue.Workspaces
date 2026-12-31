@@ -63,7 +63,7 @@ namespace Meringue.Workspaces.UnitTests
         public WindowStartupLocation WindowStartupLocation { get; set; }
 
         /// <inheritdoc/>
-        public Avalonia.Controls.WindowState WindowState { get; set; }
+        public WindowState WindowState { get; set; }
 
         /// <summary>Gets a collection of child windows owned by this window.</summary>
         private List<TestWindow> ChildWindows { get; } = [];

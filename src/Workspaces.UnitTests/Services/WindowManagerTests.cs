@@ -142,7 +142,7 @@ namespace Meringue.Workspaces.Services.UnitTests
             public WindowStartupLocation WindowStartupLocation { get; set; }
 
             /// <inheritdoc/>
-            public Avalonia.Controls.WindowState WindowState { get; set; }
+            public WindowState WindowState { get; set; }
 
             /// <inheritdoc/>
             public void Activate() => this.IsActive = true;

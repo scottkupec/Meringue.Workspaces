@@ -133,7 +133,7 @@ namespace Meringue.Workspaces.Behaviors
                         await Dispatcher.UIThread.InvokeAsync(
                             () =>
                             {
-                                if (window.State == WindowState.Minimized)
+                                if (window.State == WorkspaceWindowState.Minimized)
                                 {
                                     window.IsPreviewing = true;
                                 }

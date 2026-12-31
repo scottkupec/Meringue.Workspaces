@@ -322,8 +322,8 @@ namespace Meringue.Workspaces.Controls
             // A minimized window is shown as a non-interactive, semi-transparent preview at its
             // restore location while the user hovers its taskbar entry. A hidden window is never
             // rendered on the canvas, regardless of its display state.
-            Boolean isPreview = window.IsPreviewing && window.State == WindowState.Minimized;
-            control.IsVisible = (window.State != WindowState.Minimized || isPreview) && !window.IsHidden;
+            Boolean isPreview = window.IsPreviewing && window.State == WorkspaceWindowState.Minimized;
+            control.IsVisible = (window.State != WorkspaceWindowState.Minimized || isPreview) && !window.IsHidden;
             control.Opacity = isPreview ? GetPreviewOpacity() : 1.0;
             control.IsHitTestVisible = !isPreview;
             control.ZIndex = isPreview ? Int32.MaxValue : window.ZIndex;
