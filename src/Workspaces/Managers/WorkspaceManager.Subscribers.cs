@@ -4,6 +4,7 @@ using System;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
+using Avalonia;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Meringue.Workspaces.Events;
 using Meringue.Workspaces.ViewModels;
@@ -159,6 +160,25 @@ namespace Meringue.Workspaces.Managers
         }
 
         /// <summary>
+        /// Handles a request to float a window by raising the <see cref="WindowFloatRequested"/> event
+        /// and hosting the window in a new floating window.
+        /// </summary>
+        /// <param name="sender">The sender of the event.</param>
+        /// <param name="eventArgs">The <see cref="WindowFloatRequestedEventArgs"/> for the event.</param>
+        private void HandleWindowFloatRequested(Object? sender, WindowFloatRequestedEventArgs eventArgs)
+        {
+            ArgumentNullException.ThrowIfNull(eventArgs);
+            this.WindowFloatRequested?.Invoke(this, eventArgs);
+
+            if (eventArgs.Window.IsFloating)
+            {
+                return;
+            }
+
+            _ = this.FloatWindow(eventArgs.Window, eventArgs.ScreenLocation, eventArgs.WindowSize ?? new Size(300, 200));
+        }
+
+        /// <summary>
         /// Handles a request to maximize a window by routing it to <see cref="MaximizeWindow"/>.
         /// </summary>
         /// <param name="sender">The sender of the event.</param>
@@ -283,6 +303,7 @@ namespace Meringue.Workspaces.Managers
             window.ActivateRequested += this.HandleWindowActivateRequested;
             window.AttachRequested += this.HandleWindowAttachRequested;
             window.CloseRequested += this.HandleWindowCloseRequested;
+            window.FloatRequested += this.HandleWindowFloatRequested;
             window.MaximizeRequested += this.HandleWindowMaximizeRequested;
             window.MinimizeRequested += this.HandleWindowMinimizeRequested;
             window.MoveRequested += this.HandleWindowMoveRequested;
@@ -294,8 +315,8 @@ namespace Meringue.Workspaces.Managers
 
         /// <summary>
         /// Handles <see cref="WorkspaceWindowViewModel.IsPreviewing"/> changes on floating windows so
-        /// the OS host is shown while a minimized window is previewed and hidden again when the
-        /// preview ends.
+        /// the OS host is returned from its off-screen position while a minimized window is previewed
+        /// and parked again when the preview ends.
         /// </summary>
         /// <param name="sender">The <see cref="Object"/> that raised the event.</param>
         /// <param name="eventArgs">The <see cref="PropertyChangedEventArgs"/> for the event.</param>
@@ -323,6 +344,7 @@ namespace Meringue.Workspaces.Managers
                 foreach (WorkspaceWindowViewModel window in eventArgs.OldItems.OfType<WorkspaceWindowViewModel>())
                 {
                     _ = this.restoredBounds.Remove(window);
+                    _ = this.parkedBounds.Remove(window);
                     this.UnhookWindow(window);
                 }
             }
@@ -362,6 +384,7 @@ namespace Meringue.Workspaces.Managers
             window.ActivateRequested -= this.HandleWindowActivateRequested;
             window.AttachRequested -= this.HandleWindowAttachRequested;
             window.CloseRequested -= this.HandleWindowCloseRequested;
+            window.FloatRequested -= this.HandleWindowFloatRequested;
             window.MaximizeRequested -= this.HandleWindowMaximizeRequested;
             window.MinimizeRequested -= this.HandleWindowMinimizeRequested;
             window.MoveRequested -= this.HandleWindowMoveRequested;

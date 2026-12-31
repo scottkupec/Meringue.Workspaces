@@ -68,18 +68,29 @@ namespace Meringue.Workspaces.UnitTests
                         WorkspaceBuilder.Pane(null, "pane-2", "Pane Two")));
 
                 WorkspaceWindowViewModel one = manager.Windows.Single(w => w.Id == "one");
+                one.IsAutoHeight
+                    .ShouldBeFalse($"A balanced window should have its auto height flag cleared.");
+
+                one.Height
+                    .ShouldBe(0.5, $"The column's auto-height windows should each get half the workspace height.");
+
+                one.Y
+                    .ShouldBe(0.0, $"The topmost balanced window should start at 0.");
+
                 WorkspaceWindowViewModel two = manager.Windows.Single(w => w.Id == "two");
+                two.IsAutoHeight
+                    .ShouldBeFalse($"A balanced window should have its auto height flag cleared.");
 
-                one.IsAutoHeight.ShouldBeFalse($"A balanced window should have its auto height flag cleared.");
-                two.IsAutoHeight.ShouldBeFalse($"A balanced window should have its auto height flag cleared.");
-                one.Height.ShouldBe(0.5, $"The column's auto-height windows should each get half the workspace height.");
-                two.Height.ShouldBe(0.5, $"The column's auto-height windows should each get half the workspace height.");
-                one.Y.ShouldBe(0.0, $"The topmost balanced window should start at 0.");
-                two.Y.ShouldBe(0.5, $"The second balanced window should start where the first ends.");
+                two.Height
+                    .ShouldBe(0.5, $"The column's auto-height windows should each get half the workspace height.");
 
-                capture.Messages.ShouldContain(
-                    m => m.Contains("auto-height", StringComparison.Ordinal),
-                    $"A debug message should be emitted when multiple auto-height windows overlap.");
+                two.Y
+                    .ShouldBe(0.5, $"The second balanced window should start where the first ends.");
+
+                capture.Messages
+                    .ShouldContain(
+                        message => message.Contains("auto-height", StringComparison.Ordinal),
+                        $"A debug message should be emitted when multiple auto-height windows overlap.");
             }
             finally
             {
@@ -103,10 +114,12 @@ namespace Meringue.Workspaces.UnitTests
                     WorkspaceBuilder.Pane(null, "pane-2", "Pane Two")));
 
             WorkspaceWindowViewModel left = manager.Windows.Single(w => w.Id == "left");
-            WorkspaceWindowViewModel right = manager.Windows.Single(w => w.Id == "right");
+            left.IsAutoHeight
+                .ShouldBeTrue($"Auto-height windows side by side should not be balanced.");
 
-            left.IsAutoHeight.ShouldBeTrue($"Auto-height windows side by side should not be balanced.");
-            right.IsAutoHeight.ShouldBeTrue($"Auto-height windows side by side should not be balanced.");
+            WorkspaceWindowViewModel right = manager.Windows.Single(w => w.Id == "right");
+            right.IsAutoHeight
+                .ShouldBeTrue($"Auto-height windows side by side should not be balanced.");
         }
 
         [Fact]
@@ -157,18 +170,29 @@ namespace Meringue.Workspaces.UnitTests
                         WorkspaceBuilder.Pane(null, "pane-2", "Pane Two")));
 
                 WorkspaceWindowViewModel one = manager.Windows.Single(w => w.Id == "one");
+                one.IsAutoWidth
+                    .ShouldBeFalse($"A balanced window should have its auto width flag cleared.");
+
+                one.Width
+                    .ShouldBe(0.5, $"The row's auto-width windows should each get half the workspace width.");
+
+                one.X
+                    .ShouldBe(0.0, $"The leftmost balanced window should start at 0.");
+
                 WorkspaceWindowViewModel two = manager.Windows.Single(w => w.Id == "two");
+                two.IsAutoWidth
+                    .ShouldBeFalse($"A balanced window should have its auto width flag cleared.");
 
-                one.IsAutoWidth.ShouldBeFalse($"A balanced window should have its auto width flag cleared.");
-                two.IsAutoWidth.ShouldBeFalse($"A balanced window should have its auto width flag cleared.");
-                one.Width.ShouldBe(0.5, $"The row's auto-width windows should each get half the workspace width.");
-                two.Width.ShouldBe(0.5, $"The row's auto-width windows should each get half the workspace width.");
-                one.X.ShouldBe(0.0, $"The leftmost balanced window should start at 0.");
-                two.X.ShouldBe(0.5, $"The second balanced window should start where the first ends.");
+                two.Width
+                    .ShouldBe(0.5, $"The row's auto-width windows should each get half the workspace width.");
 
-                capture.Messages.ShouldContain(
-                    m => m.Contains("auto-width", StringComparison.Ordinal),
-                    $"A debug message should be emitted when a row has multiple auto-width windows.");
+                two.X
+                    .ShouldBe(0.5, $"The second balanced window should start where the first ends.");
+
+                capture.Messages
+                    .ShouldContain(
+                        message => message.Contains("auto-width", StringComparison.Ordinal),
+                        $"A debug message should be emitted when a row has multiple auto-width windows.");
             }
             finally
             {
@@ -217,8 +241,11 @@ namespace Meringue.Workspaces.UnitTests
                     WorkspaceBuilder.Pane(null, "pane-2", "Pane Two")));
 
             WorkspaceWindowViewModel auto = manager.Windows.Single(w => w.Id == "auto");
-            auto.X.ShouldBe(0.4, $"An auto X should resolve to the right edge of the overlapping window at 0.1 + 0.3.");
-            auto.IsAutoX.ShouldBeFalse($"The auto flag should be cleared after resolution.");
+            auto.IsAutoX
+                .ShouldBeFalse($"The auto flag should be cleared after resolution.");
+
+            auto.X
+                .ShouldBe(0.4, $"An auto X should resolve to the right edge of the overlapping window at 0.1 + 0.3.");
         }
 
         [Fact]
@@ -237,7 +264,26 @@ namespace Meringue.Workspaces.UnitTests
                     WorkspaceBuilder.Pane(null, "pane-2", "Pane Two")));
 
             WorkspaceWindowViewModel auto = manager.Windows.Single(w => w.Id == "auto");
-            auto.X.ShouldBe(0.0, $"An auto X should resolve to 0 when the window does not overlap at 0.");
+            auto.X
+                .ShouldBe(0.0, $"An auto X should resolve to 0 when the window does not overlap at 0.");
+        }
+
+        [Fact]
+        public void AutoXAndAutoY_ResolveToOriginWhenAlone()
+        {
+            WorkspaceManager manager = WorkspaceBuilder.Workspace(
+                WorkspaceBuilder.Window(
+                    "auto",
+                    WorkspaceBuilder.Position(),
+                    WorkspaceBuilder.Size(0.4, 0.3),
+                    WorkspaceBuilder.Pane(null, "pane-1", "Pane One")));
+
+            WorkspaceWindowViewModel auto = manager.Windows.Single(w => w.Id == "auto");
+            auto.X
+                .ShouldBe(0.0, $"An auto X with no other windows should resolve to 0.");
+
+            auto.Y
+                .ShouldBe(0.0, $"An auto Y with no other windows should resolve to 0.");
         }
 
         [Fact]
@@ -256,23 +302,11 @@ namespace Meringue.Workspaces.UnitTests
                     WorkspaceBuilder.Pane(null, "pane-2", "Pane Two")));
 
             WorkspaceWindowViewModel auto = manager.Windows.Single(w => w.Id == "auto");
-            auto.Y.ShouldBe(0.5, $"An auto Y should resolve to the bottom edge of the overlapping window at 0.2 + 0.3.");
-            auto.IsAutoY.ShouldBeFalse($"The auto flag should be cleared after resolution.");
-        }
+            auto.IsAutoY
+                .ShouldBeFalse($"The auto flag should be cleared after resolution.");
 
-        [Fact]
-        public void AutoXAndAutoY_ResolveToOriginWhenAlone()
-        {
-            WorkspaceManager manager = WorkspaceBuilder.Workspace(
-                WorkspaceBuilder.Window(
-                    "auto",
-                    WorkspaceBuilder.Position(),
-                    WorkspaceBuilder.Size(0.4, 0.3),
-                    WorkspaceBuilder.Pane(null, "pane-1", "Pane One")));
-
-            WorkspaceWindowViewModel auto = manager.Windows.Single(w => w.Id == "auto");
-            auto.X.ShouldBe(0.0, $"An auto X with no other windows should resolve to 0.");
-            auto.Y.ShouldBe(0.0, $"An auto Y with no other windows should resolve to 0.");
+            auto.Y
+                .ShouldBe(0.5, $"An auto Y should resolve to the bottom edge of the overlapping window at 0.2 + 0.3.");
         }
 
         [Fact]
@@ -294,8 +328,11 @@ namespace Meringue.Workspaces.UnitTests
                     WorkspaceBuilder.Pane(null, "pane-2", "Pane Two")));
 
             WorkspaceWindowViewModel auto = manager.Windows.Single(w => w.Id == "auto");
-            auto.X.ShouldBe(0.0, $"A floating window should not constrain an auto X.");
-            auto.Y.ShouldBe(0.0, $"A floating window should not constrain an auto Y.");
+            auto.X
+                .ShouldBe(0.0, $"A floating window should not constrain an auto X.");
+
+            auto.Y
+                .ShouldBe(0.0, $"A floating window should not constrain an auto Y.");
         }
 
         [Fact]

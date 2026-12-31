@@ -21,12 +21,6 @@ namespace Meringue.Workspaces.Events
             this.Height = height;
         }
 
-        /// <summary>Gets the requested workspace-relative width, or <c>null</c> for <c>auto</c>.</summary>
-        public Double? Width { get; }
-
-        /// <summary>Gets the requested workspace-relative height, or <c>null</c> for <c>auto</c>.</summary>
-        public Double? Height { get; }
-
         /// <summary>Gets or sets a value indicating whether the resize should be cancelled.</summary>
         /// <remarks>
         /// Set by a <see cref="Workspaces.Managers.WorkspaceManager"/> (or other handler)
@@ -34,5 +28,11 @@ namespace Meringue.Workspaces.Events
         /// resize to the view model.
         /// </remarks>
         public Boolean Cancel { get; set; }
+
+        /// <summary>Gets the requested workspace-relative height, or <c>null</c> for <c>auto</c>.</summary>
+        public Double? Height { get; }
+
+        /// <summary>Gets the requested workspace-relative width, or <c>null</c> for <c>auto</c>.</summary>
+        public Double? Width { get; }
     }
 }

@@ -1,4 +1,4 @@
-﻿// Copyright (C) Scott Kupec. All rights reserved.
+// Copyright (C) Scott Kupec. All rights reserved.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -19,11 +19,7 @@ namespace HelloWorkspace.ViewModels
         {
             EventLogControl eventLog = new();
 
-            // The geometry below is expressed in workspace-relative ratios. The pixel values from
-            // the design (a 1080x600 workspace) are converted to ratios here, since the
-            // application is responsible for that conversion. A null coordinate or dimension is
-            // "auto": an auto X/Y snaps to the nearest non-overlapping edge and an auto width/
-            // height extends to the right/bottom edge of the workspace.
+            // The geometry below is expressed in workspace-relative ratios.
             this.WorkspaceManager = WorkspaceBuilder.Workspace(
                 WorkspaceBuilder.Window(
                     "main",
@@ -34,22 +30,24 @@ namespace HelloWorkspace.ViewModels
                         title: "Main",
                         context: eventLog)),
                 WorkspaceBuilder.Window(
-                    "room",
+                    "right",
                     WorkspaceBuilder.Position(540.0 / 1080.0, null),
                     WorkspaceBuilder.Size(162.0 / 600.0, null),
                     WorkspaceBuilder.Pane(
-                        id: "room-id",
-                        title: "Room",
-                        context: new TextBlock { Text = "Room", Margin = new Thickness(8) })),
+                        id: "right-id",
+                        title: "Right",
+                        context: new TextBlock { Text = "Right", Margin = new Thickness(8) })),
                 WorkspaceBuilder.Window(
-                    "thoughts",
+                    "left",
                     WorkspaceBuilder.Position(null, null),
                     WorkspaceBuilder.Size(164.0 / 600.0, 532.0 / 1080.0),
                     WorkspaceBuilder.Pane(
-                        id: "thoughts-id",
-                        title: "Thoughts",
-                        context: new TextBlock { Text = "Thoughts", Margin = new Thickness(8) })));
+                        id: "left-id",
+                        title: "Left",
+                        context: new TextBlock { Text = "Left", Margin = new Thickness(8) })));
 
+            // A second, independent workspace beside the first. Windows can be dragged from one
+            // workspace to the other by their title bar; the event log shows the transfer.
             this.WorkspaceManagerToo = WorkspaceBuilder.Workspace(
                 WorkspaceBuilder.Window(
                     "secondary",
@@ -60,7 +58,7 @@ namespace HelloWorkspace.ViewModels
                         title: "Secondary Pane",
                         context: new TextBlock { Text = "This is in a second workspace", Margin = new Thickness(8) })));
 
-            eventLog.DataContext = new EventLogViewModel(this.WorkspaceManager);
+            eventLog.DataContext = new EventLogViewModel(this.WorkspaceManager, this.WorkspaceManagerToo);
         }
 
         /// <summary>Gets the <see cref="WorkspaceManager"/> managing the control instance.</summary>

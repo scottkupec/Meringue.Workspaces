@@ -90,7 +90,7 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
                 .ShouldBeNull($"The default value for {nameof(WorkspaceWindowViewModel.Selected)} should be correct");
 
             window.State
-                .ShouldBe(WindowState.Normal, $"The default value for {nameof(WorkspaceWindowViewModel.State)} should be correct");
+                .ShouldBe(WorkspaceWindowState.Normal, $"The default value for {nameof(WorkspaceWindowViewModel.State)} should be correct");
 
             window.Width
                 .ShouldBe(0.5, $"The default value for {nameof(WorkspaceWindowViewModel.Width)} should be correct");
@@ -138,8 +138,8 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
             List<String> changed = [];
             window.PropertyChanged += (_, args) => changed.Add(args.PropertyName!);
 
-            window.State = WindowState.Minimized;
-            window.State = WindowState.Normal;
+            window.State = WorkspaceWindowState.Minimized;
+            window.State = WorkspaceWindowState.Normal;
 
             changed
                 .ShouldContain(
@@ -153,7 +153,7 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
             WorkspaceWindowViewModel window = new();
             WindowPaneViewModel pane = new() { Id = "pane1" };
             window.AddTab(pane);
-            window.State = WindowState.Minimized;
+            window.State = WorkspaceWindowState.Minimized;
 
             window.PresentedSelected
                 .ShouldBeNull($"{nameof(WorkspaceWindowViewModel.PresentedSelected)} should be null while the window is minimized");
@@ -304,6 +304,30 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
 
             received
                 .ShouldNotBeNull($"{nameof(window.CloseRequested)} should be raised by {nameof(window.RequestClose)}");
+        }
+
+        [Fact]
+        public void RequestFloat_RaisesFloatRequestedWithLocationAndSize()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowFloatRequestedEventArgs? received = null;
+            PixelPoint location = new(10, 20);
+            Size size = new(300, 200);
+
+            window.FloatRequested += (_, args) => received = args;
+            window.RequestFloat(location, size);
+
+            received
+                .ShouldNotBeNull($"{nameof(window.FloatRequested)} should be raised by {nameof(window.RequestFloat)}");
+
+            received.Window
+                .ShouldBe(window, $"{nameof(WindowFloatRequestedEventArgs.Window)} should reference the requesting window");
+
+            received.ScreenLocation
+                .ShouldBe(location, $"{nameof(WindowFloatRequestedEventArgs.ScreenLocation)} should carry the requested location");
+
+            received.WindowSize
+                .ShouldBe(size, $"{nameof(WindowFloatRequestedEventArgs.WindowSize)} should carry the requested size");
         }
 
         [Fact]

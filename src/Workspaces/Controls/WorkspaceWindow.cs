@@ -56,6 +56,9 @@ namespace Meringue.Workspaces.Controls
         /// <summary>The pointer's screen position at the start of the current drag.</summary>
         private PixelPoint dragStartScreenPoint;
 
+        /// <summary>The window's top-left screen position at the start of the current drag.</summary>
+        private PixelPoint dragStartWindowScreenOrigin;
+
         /// <summary>The workspace-relative bounds captured at the start of the current drag.</summary>
         private Rect dragStartBounds;
 
@@ -132,6 +135,17 @@ namespace Meringue.Workspaces.Controls
         }
 
         /// <summary>
+        /// Gets the drag ghost window shown for the current drag, or <c>null</c> when no ghost
+        /// is shown.
+        /// </summary>
+        /// <remarks>
+        /// Exposed for tests so the ghost lifecycle can be observed without simulating the
+        /// operating system's window manager.
+        /// </remarks>
+        // TODO: Remove once the ghost lifecycle is observable through public behavior.
+        internal DragGhostWindow? DragGhost { get; private set; }
+
+        /// <summary>
         /// Enables or disables the title bar menu items based on whether the window
         /// is floating so that unavailable options are greyed out.
         /// </summary>
@@ -145,6 +159,14 @@ namespace Meringue.Workspaces.Controls
             attachItem.IsEnabled = isFloating;
         }
 
+        /// <summary>
+        /// Gets the drag ghost window shown for the current drag, or <c>null</c> when no ghost
+        /// is shown.
+        /// </summary>
+        /// <remarks>
+        /// Exposed for tests so the ghost lifecycle can be observed without simulating the
+        /// operating system's window manager.
+        /// </remarks>
         /// <inheritdoc/>
         protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
         {
@@ -231,6 +253,39 @@ namespace Meringue.Workspaces.Controls
             base.OnPointerReleased(e);
 
             this.OnDragPointerReleased(e);
+        }
+
+        /// <inheritdoc/>
+        protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+        {
+            base.OnPointerCaptureLost(e);
+
+            // A lost capture ends the drag without a release event, so the drag state and the
+            // ghost window shown for a move drag must be cleaned up here. The release path has
+            // already cleared the drag state by the time it drops the capture, which makes this
+            // a no-op for normal drags.
+            this.dragMode = DragMode.None;
+            this.resizeEdge = ResizeEdge.None;
+            this.dragCoordinateSpace = null;
+            this.CloseDragGhost();
+        }
+
+        /// <inheritdoc/>
+        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            base.OnDetachedFromVisualTree(e);
+
+            // A drag in progress is abandoned if this control is taken off the visual tree before
+            // a release arrives (for example, when a cross-workspace move removes the window from
+            // the source canvas). Clear the drag state and close the ghost window here so a ghost
+            // cannot be stranded on a discarded control and stay visible on screen.
+            if (this.dragMode != DragMode.None)
+            {
+                this.dragMode = DragMode.None;
+                this.resizeEdge = ResizeEdge.None;
+                this.dragCoordinateSpace = null;
+                this.CloseDragGhost();
+            }
         }
 
         /// <summary>
@@ -432,10 +487,10 @@ namespace Meringue.Workspaces.Controls
 
             if (!args.Cancel)
             {
-                window.X = x;
-                window.Y = y;
                 window.IsAutoX = false;
                 window.IsAutoY = false;
+                window.X = x;
+                window.Y = y;
             }
         }
 
@@ -586,6 +641,7 @@ namespace Meringue.Workspaces.Controls
             this.dragCoordinateSpace = coordinateSpace;
             this.dragStartPoint = e.GetPosition(coordinateSpace);
             this.dragStartScreenPoint = this.PointToScreen(e.GetPosition(this));
+            this.dragStartWindowScreenOrigin = this.PointToScreen(new Point(0, 0));
             this.dragStartBounds = this.boundWindow!.Bounds;
 
             if (this.GetFloatingWindow() is { } floating)
@@ -596,6 +652,16 @@ namespace Meringue.Workspaces.Controls
             }
 
             e.Pointer.Capture(this);
+
+            // Canvas-hosted move drags also show a drag ghost: the in-canvas preview cannot
+            // paint beyond the source workspace, so a borderless topmost window carrying a
+            // snapshot of the dragged window keeps the preview visible while the drag
+            // crosses into an adjacent workspace or leaves the application window. A
+            // floating drag is already hosted by a top-level OS window.
+            if (mode == DragMode.Move && this.GetFloatingWindow() is null)
+            {
+                this.CreateDragGhost();
+            }
         }
 
         /// <summary>Binds the window chrome buttons to the view model's request events.</summary>
@@ -618,11 +684,11 @@ namespace Meringue.Workspaces.Controls
                 {
                     if (this.GetFloatingWindow() is { } floating)
                     {
-                        floating.WindowState = floating.WindowState == Avalonia.Controls.WindowState.Maximized
-                            ? Avalonia.Controls.WindowState.Normal
-                            : Avalonia.Controls.WindowState.Maximized;
+                        floating.WindowState = floating.WindowState == WindowState.Maximized
+                            ? WindowState.Normal
+                            : WindowState.Maximized;
                     }
-                    else if (window.State == WindowState.Maximized)
+                    else if (window.State == WorkspaceWindowState.Maximized)
                     {
                         window.RequestRestore();
                     }
@@ -794,6 +860,90 @@ namespace Meringue.Workspaces.Controls
             }
         }
 
+        /// <summary>
+        /// Determines whether the pointer position for the given event is inside the workspace
+        /// canvas, so an in-progress drag can be told apart from a drag-to-float.
+        /// </summary>
+        /// <param name="e">The <see cref="PointerEventArgs"/> to inspect.</param>
+        /// <returns><c>true</c> when the pointer is inside the canvas; otherwise <c>false</c>.</returns>
+        private Boolean IsPointerInsideCanvas(PointerEventArgs e)
+        {
+            if (this.dragCoordinateSpace is not Workspace canvas)
+            {
+                return true;
+            }
+
+            return canvas.Bounds.Contains(e.GetPosition(canvas));
+        }
+
+        /// <summary>
+        /// Creates and shows the drag ghost window for the current move drag so the dragged
+        /// window's preview stays visible outside the source workspace.
+        /// </summary>
+        /// <remarks>
+        /// The ghost is skipped when the window is maximized, because a maximized window never
+        /// moves during a drag, or when it has not been laid out, because there is nothing to
+        /// capture yet.
+        /// </remarks>
+        private void CreateDragGhost()
+        {
+            // A ghost left over from an earlier interrupted drag would otherwise be orphaned when
+            // this reference is overwritten, so close any existing ghost before creating a new one.
+            this.CloseDragGhost();
+
+            if (this.boundWindow is null
+                || this.boundWindow.State == WorkspaceWindowState.Maximized
+                || TopLevel.GetTopLevel(this) is not Window owner
+                || this.Bounds.Size is not { Width: > 0, Height: > 0 })
+            {
+                return;
+            }
+
+            this.DragGhost = new DragGhostWindow(owner, this);
+
+            // Start the ghost exactly over the dragged window so it does not flash at the
+            // screen origin before the first pointer move repositions it.
+            this.DragGhost.Position = this.dragStartWindowScreenOrigin;
+            this.DragGhost.Show();
+        }
+
+        /// <summary>
+        /// Updates the drag ghost's position so it stays exactly over the dragged window.
+        /// </summary>
+        /// <param name="x">The window's current workspace-relative X, after clamping.</param>
+        /// <param name="y">The window's current workspace-relative Y, after clamping.</param>
+        /// <remarks>
+        /// The ghost is positioned from the window's intended position rather than from the raw
+        /// pointer. When the in-canvas clamp holds the window at the canvas edge, positioning
+        /// the ghost from the raw pointer would let it run ahead of the window, and the two
+        /// previews read as a duplicated window; deriving the ghost's position from the same
+        /// clamped coordinates the window uses keeps them aligned. Because the scale is the
+        /// canvas size, an unclamped drag still tracks the pointer 1:1.
+        /// </remarks>
+        private void UpdateDragGhostPosition(Double x, Double y)
+        {
+            if (this.DragGhost is not { } ghost)
+            {
+                return;
+            }
+
+            (Double scaleWidth, Double scaleHeight) = this.GetScale();
+
+            ghost.Position = new PixelPoint(
+                (Int32)Math.Round(this.dragStartWindowScreenOrigin.X + ((x - this.dragStartBounds.X) * scaleWidth)),
+                (Int32)Math.Round(this.dragStartWindowScreenOrigin.Y + ((y - this.dragStartBounds.Y) * scaleHeight)));
+        }
+
+        /// <summary>Closes the drag ghost window, if one was shown for the current drag.</summary>
+        private void CloseDragGhost()
+        {
+            if (this.DragGhost is { } ghost)
+            {
+                this.DragGhost = null;
+                ghost.Close();
+            }
+        }
+
         /// <summary>Applies the in-progress drag to the view model.</summary>
         /// <param name="e">The <see cref="PointerEventArgs"/>.</param>
         private void OnDragPointerMoved(PointerEventArgs e)
@@ -822,16 +972,23 @@ namespace Meringue.Workspaces.Controls
 
             if (this.dragMode == DragMode.Move)
             {
-                Double newX = Math.Clamp(
-                    this.dragStartBounds.X + relativeDeltaX,
-                    0,
-                    1 - this.boundWindow.Width);
-                Double newY = Math.Clamp(
-                    this.dragStartBounds.Y + relativeDeltaY,
-                    0,
-                    1 - this.boundWindow.Height);
+                Double newX = this.dragStartBounds.X + relativeDeltaX;
+                Double newY = this.dragStartBounds.Y + relativeDeltaY;
+
+                // While the pointer is inside the canvas, the window is clamped to the canvas.
+                // Outside, the preview follows the pointer 1:1 so a release can float the
+                // window at the pointer location. Maximized windows never move.
+                if (this.boundWindow.State == WorkspaceWindowState.Maximized || this.IsPointerInsideCanvas(e))
+                {
+                    newX = Math.Clamp(newX, 0, 1 - this.boundWindow.Width);
+                    newY = Math.Clamp(newY, 0, 1 - this.boundWindow.Height);
+                }
 
                 this.ApplyMove(newX, newY);
+
+                // Position the ghost from the applied (possibly clamped) window position so it
+                // never runs ahead of the window when the clamp holds it at the canvas edge.
+                this.UpdateDragGhostPosition(this.boundWindow.X, this.boundWindow.Y);
             }
             else
             {
@@ -850,15 +1007,20 @@ namespace Meringue.Workspaces.Controls
 
             if (this.dragMode == DragMode.Move)
             {
-                if (!this.TryStackOnTitleBarDrop(e))
+                // Claim the drop in priority order: stacking onto another window in the same
+                // workspace, then moving to another workspace, then floating. The first handler to
+                // claim the drop wins, so a cross-workspace drop is not floated by the fallback.
+                if (!this.TryStackOnTitleBarDrop(e)
+                    && !this.TryMoveToWorkspaceOnRelease(e))
                 {
-                    this.TryMoveToWorkspaceOnRelease(e);
+                    _ = this.TryFloatOnOutsideRelease(e);
                 }
             }
 
             this.dragMode = DragMode.None;
             this.resizeEdge = ResizeEdge.None;
             this.dragCoordinateSpace = null;
+            this.CloseDragGhost();
             e.Pointer.Capture(null);
         }
 
@@ -944,6 +1106,34 @@ namespace Meringue.Workspaces.Controls
         }
 
         /// <summary>
+        /// Floats the current window at the pointer location when a title bar drag ends outside
+        /// the workspace canvas.
+        /// </summary>
+        /// <param name="e">The <see cref="PointerReleasedEventArgs"/> that ended the drag.</param>
+        /// <returns><c>true</c> when a float request was made; otherwise <c>false</c>.</returns>
+        private Boolean TryFloatOnOutsideRelease(PointerReleasedEventArgs e)
+        {
+            if (this.boundWindow is not { } window
+                || window.State == WorkspaceWindowState.Maximized
+                || this.GetFloatingWindow() is not null
+                || this.IsPointerInsideCanvas(e))
+            {
+                return false;
+            }
+
+            // Position the floated window where the preview is: the release point offset by
+            // the grab offset captured at the start of the drag, so the title bar stays under
+            // the pointer.
+            PixelPoint releaseScreen = this.PointToScreen(e.GetPosition(this));
+            PixelPoint location = new(
+                releaseScreen.X - (this.dragStartScreenPoint.X - this.dragStartWindowScreenOrigin.X),
+                releaseScreen.Y - (this.dragStartScreenPoint.Y - this.dragStartWindowScreenOrigin.Y));
+
+            window.RequestFloat(location, this.Bounds.Size);
+            return true;
+        }
+
+        /// <summary>
         /// Requests that the current window's tabs be stacked onto another window when the
         /// title bar drag ends over that window's title bar.
         /// </summary>
@@ -986,15 +1176,18 @@ namespace Meringue.Workspaces.Controls
         /// </summary>
         /// <remarks>
         /// The drop point is hit-tested against every <see cref="WorkspaceControl"/> in the
-        /// application; when the hit control is owned by a different <see cref="Managers.WorkspaceManager"/>
-        /// than the current window, the window is moved there and repositioned at the drop point.
+        /// application; when the hit control is owned by a different
+        /// <see cref="Managers.WorkspaceManager"/> than the current window, the window is moved
+        /// there and repositioned at the drop point. Claiming the drop prevents the float fallback
+        /// from running for a cross-workspace release.
         /// </remarks>
         /// <param name="e">The <see cref="PointerReleasedEventArgs"/> ending the drag.</param>
-        private void TryMoveToWorkspaceOnRelease(PointerReleasedEventArgs e)
+        /// <returns><c>true</c> when the window was moved to another workspace; otherwise <c>false</c>.</returns>
+        private Boolean TryMoveToWorkspaceOnRelease(PointerReleasedEventArgs e)
         {
             if (this.boundWindow is not { } window || window.Manager is not { } sourceManager)
             {
-                return;
+                return false;
             }
 
             PixelPoint screenPoint = this.PointToScreen(e.GetPosition(this));
@@ -1005,14 +1198,14 @@ namespace Meringue.Workspaces.Controls
             // A press and release without meaningful movement is a click, not a drop.
             if (distance < StackDropMinimumDragDistance)
             {
-                return;
+                return false;
             }
 
             if (WorkspaceWindow.FindWorkspaceControlUnderPointer(screenPoint) is not { } target
                 || target.Manager is not { } targetManager
                 || ReferenceEquals(targetManager, sourceManager))
             {
-                return;
+                return false;
             }
 
             // MoveWindow removes this control from the source canvas (or clears the floating
@@ -1021,7 +1214,10 @@ namespace Meringue.Workspaces.Controls
             if (sourceManager.MoveWindow(window, targetManager))
             {
                 WorkspaceWindow.PositionWindowAtDropPoint(window, target, screenPoint);
+                return true;
             }
+
+            return false;
         }
     }
 }

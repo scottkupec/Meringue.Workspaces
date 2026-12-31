@@ -66,6 +66,9 @@ namespace Meringue.Workspaces.Services
         }
 
         /// <inheritdoc/>
+        public Boolean IsActive => this.Window.IsActive;
+
+        /// <inheritdoc/>
         public Boolean IsVisible
         {
             get => this.Window.IsVisible;
@@ -107,8 +110,18 @@ namespace Meringue.Workspaces.Services
             set => this.Window.WindowStartupLocation = value;
         }
 
+        /// <inheritdoc/>
+        public WindowState WindowState
+        {
+            get => this.Window.WindowState;
+            set => this.Window.WindowState = value;
+        }
+
         /// <summary>Gets the <see cref="Avalonia.Controls.Window"/> being adapted to <see cref="IWindow"/>.</summary>
         public Window Window { get; }
+
+        /// <inheritdoc/>
+        public void Activate() => this.Window.Activate();
 
         /// <inheritdoc/>
         public void Close() => this.Window.Close();

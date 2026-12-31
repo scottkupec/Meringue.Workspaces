@@ -103,7 +103,7 @@
   </Style>
 
   <Style Selector="controls|TabPanel TabItem">
-    <Setter Property="Foreground" Value="{DynamicResource WorkspaceAccentColor}" />
+    <Setter Property="Foreground" Value="{DynamicResource WorkspaceTabTextColor}" />
   </Style>
 
   <Style Selector="controls|TabPanel TabItem Button.tab-close">

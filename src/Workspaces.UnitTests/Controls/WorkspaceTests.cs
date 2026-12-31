@@ -41,14 +41,14 @@ namespace Meringue.Workspaces.Controls.UnitTests
             Window window = new() { Content = canvas, Height = 600, Width = 800, };
             window.Show();
 
-            WorkspaceWindowViewModel viewModel = new() { State = WindowState.Minimized, };
+            WorkspaceWindowViewModel viewModel = new() { State = WorkspaceWindowState.Minimized, };
             windows.Add(viewModel);
 
             WorkspaceWindow child = canvas.Children.OfType<WorkspaceWindow>().First();
             child.IsVisible
                 .ShouldBeFalse($"A minimized window should have {nameof(child.IsVisible)} false");
 
-            viewModel.State = WindowState.Normal;
+            viewModel.State = WorkspaceWindowState.Normal;
             child.IsVisible
                 .ShouldBeTrue($"A restored window should have {nameof(child.IsVisible)} true");
         }
@@ -76,6 +76,39 @@ namespace Meringue.Workspaces.Controls.UnitTests
 
             Canvas.GetTop(child)
                 .ShouldBe(150, $"The {nameof(Canvas.GetTop)} should be 25% of the 600px canvas");
+        }
+
+        [AvaloniaFact]
+        public void PositionWindow_AutoDimension_DraggedOutsideCanvas_KeepsLastPixelSize()
+        {
+            ObservableCollection<WorkspaceWindowViewModel> windows = [];
+            Workspace canvas = new() { Windows = windows, };
+            Window window = new() { Content = canvas, Height = 600, Width = 800, };
+            window.Show();
+
+            WorkspaceWindowViewModel viewModel = new() { IsAutoWidth = true, IsAutoHeight = true, X = 0.25, Y = 0.25, };
+            windows.Add(viewModel);
+
+            WorkspaceWindow child = canvas.Children.OfType<WorkspaceWindow>().First();
+            child.Width
+                .ShouldBe(600, $"An auto-width window at X = 0.25 should be 75% of the 800px canvas wide");
+            child.Height
+                .ShouldBe(450, $"An auto-height window at Y = 0.25 should be 75% of the 600px canvas tall");
+
+            // Simulate a move drag preview carried outside the canvas, as happens when a drag
+            // crosses into an adjacent workspace: relative coordinates past the workspace edge
+            // used to make the auto dimension computation negative and throw when assigned to
+            // the control.
+            viewModel.X = 1.2;
+            viewModel.Y = 1.42;
+
+            child.Width
+                .ShouldBe(600, $"An out-of-range drag should keep the last pixel {nameof(child.Width)} instead of going negative or collapsing");
+            child.Height
+                .ShouldBe(450, $"An out-of-range drag should keep the last pixel {nameof(child.Height)} instead of going negative or collapsing");
+
+            Canvas.GetTop(child)
+                .ShouldBe(1.42 * 600, $"The drag preview position should still follow the pointer 1:1 outside the canvas");
         }
 
         [AvaloniaFact]

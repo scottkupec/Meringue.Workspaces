@@ -21,12 +21,6 @@ namespace Meringue.Workspaces.Events
             this.Y = y;
         }
 
-        /// <summary>Gets the requested workspace-relative X coordinate, or <c>null</c> for <c>auto</c>.</summary>
-        public Double? X { get; }
-
-        /// <summary>Gets the requested workspace-relative Y coordinate, or <c>null</c> for <c>auto</c>.</summary>
-        public Double? Y { get; }
-
         /// <summary>Gets or sets a value indicating whether the move should be cancelled.</summary>
         /// <remarks>
         /// Set by a <see cref="Workspaces.Managers.WorkspaceManager"/> (or other handler)
@@ -34,5 +28,11 @@ namespace Meringue.Workspaces.Events
         /// move to the view model.
         /// </remarks>
         public Boolean Cancel { get; set; }
+
+        /// <summary>Gets the requested workspace-relative X coordinate, or <c>null</c> for <c>auto</c>.</summary>
+        public Double? X { get; }
+
+        /// <summary>Gets the requested workspace-relative Y coordinate, or <c>null</c> for <c>auto</c>.</summary>
+        public Double? Y { get; }
     }
 }
