@@ -128,9 +128,10 @@ namespace Meringue.Workspaces.UnitTests
                 WorkspaceWindowViewModel viewModel = new() { Id = "normal", X = 0.1, Y = 0.1, Width = 0.5, Height = 0.5, };
                 windows.Add(viewModel);
 
-                capture.Messages.ShouldNotContain(
-                    m => m.Contains("normal", StringComparison.Ordinal),
-                    $"A window at or above the 30px minimum should not emit a debug message.");
+                capture.Messages
+                    .ShouldNotContain(
+                        message => message.Contains("normal", StringComparison.Ordinal),
+                        $"A window at or above the 30px minimum should not emit a debug message.");
             }
             finally
             {
@@ -155,9 +156,10 @@ namespace Meringue.Workspaces.UnitTests
                 WorkspaceWindowViewModel viewModel = new() { Id = "tiny", X = 0.1, Y = 0.1, Width = 0.01, Height = 0.5, };
                 windows.Add(viewModel);
 
-                capture.Messages.ShouldContain(
-                    m => m.Contains("tiny", StringComparison.Ordinal) && m.Contains("width", StringComparison.Ordinal),
-                    $"A window narrower than 30px should emit a debug message about its width.");
+                capture.Messages
+                    .ShouldContain(
+                        message => message.Contains("tiny", StringComparison.Ordinal) && message.Contains("width", StringComparison.Ordinal),
+                        $"A window narrower than 30px should emit a debug message about its width.");
             }
             finally
             {
@@ -186,7 +188,8 @@ namespace Meringue.Workspaces.UnitTests
                 viewModel.X = 0.2;
 
                 Int32 count = capture.Messages.Count(m => m.Contains("tiny", StringComparison.Ordinal) && m.Contains("width", StringComparison.Ordinal));
-                count.ShouldBe(1, $"The small-width debug message should be emitted once while the window stays below the minimum.");
+                count
+                    .ShouldBe(1, $"The small-width debug message should be emitted once while the window stays below the minimum.");
             }
             finally
             {

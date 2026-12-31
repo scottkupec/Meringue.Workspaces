@@ -70,6 +70,26 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
+        public void AddPane_ShouldCreateWindowWhenNoWindowsExist()
+        {
+            WindowPaneViewModel pane = new() { Title = "Fallback Tab Pane" };
+            WorkspaceManager manager = new();
+            manager.Windows.Count
+                .ShouldBe(0, $"Sanity: Initial workspace should not contain any {nameof(WorkspaceWindowViewModel)}.");
+
+            Boolean result = manager.AddPane(pane);
+            result
+                .ShouldBeTrue($"{nameof(WorkspaceManager.AddPane)} should succeed even when no windows exist.");
+
+            WorkspaceWindowViewModel? insertedWindow = pane.Window;
+            insertedWindow
+                .ShouldNotBeNull($"Workspace should contain a new {nameof(WorkspaceWindowViewModel)}.");
+
+            insertedWindow.Tabs
+                .ShouldContain(pane, $"New {nameof(WorkspaceWindowViewModel)} should contain the inserted tab.");
+        }
+
+        [Fact]
         public void AddPane_ShouldInsertPaneUsingPreferredWindowId()
         {
             WindowPaneViewModel pane = new() { Title = "Preferred Tab" };
@@ -122,26 +142,6 @@ namespace Meringue.Workspaces.Managers.UnitTests
 
             pane.PreferredWindowId
                 .ShouldBeNull($"{nameof(pane.PreferredWindowId)} should be cleared after insertion.");
-        }
-
-        [Fact]
-        public void AddPane_ShouldCreateWindowWhenNoWindowsExist()
-        {
-            WindowPaneViewModel pane = new() { Title = "Fallback Tab Pane" };
-            WorkspaceManager manager = new();
-            manager.Windows.Count
-                .ShouldBe(0, $"Sanity: Initial workspace should not contain any {nameof(WorkspaceWindowViewModel)}.");
-
-            Boolean result = manager.AddPane(pane);
-            result
-                .ShouldBeTrue($"{nameof(WorkspaceManager.AddPane)} should succeed even when no windows exist.");
-
-            WorkspaceWindowViewModel? insertedWindow = pane.Window;
-            insertedWindow
-                .ShouldNotBeNull($"Workspace should contain a new {nameof(WorkspaceWindowViewModel)}.");
-
-            insertedWindow.Tabs
-                .ShouldContain(pane, $"New {nameof(WorkspaceWindowViewModel)} should contain the inserted tab.");
         }
 
         [AvaloniaFact]
@@ -454,19 +454,6 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
-        public void EventRaised_WhenWindowCreated()
-        {
-            TestWorkspaceManager manager = new();
-            Boolean raised = false;
-            WorkspaceWindowViewModel window = new();
-            manager.WindowCreated += (_, _) => raised = true;
-
-            manager.RaiseWindowCreated(window);
-            raised
-                .ShouldBeTrue($"{nameof(manager.WindowCreated)} should be raised on the control manager.");
-        }
-
-        [Fact]
         public void EventRaised_WhenWindowClosed()
         {
             TestWorkspaceManager manager = new();
@@ -477,6 +464,19 @@ namespace Meringue.Workspaces.Managers.UnitTests
             manager.RaiseWindowClosed(window);
             raised
                 .ShouldBeTrue($"{nameof(manager.WindowClosed)} should be raised on the control manager.");
+        }
+
+        [Fact]
+        public void EventRaised_WhenWindowCreated()
+        {
+            TestWorkspaceManager manager = new();
+            Boolean raised = false;
+            WorkspaceWindowViewModel window = new();
+            manager.WindowCreated += (_, _) => raised = true;
+
+            manager.RaiseWindowCreated(window);
+            raised
+                .ShouldBeTrue($"{nameof(manager.WindowCreated)} should be raised on the control manager.");
         }
 
         [Fact]
@@ -645,6 +645,85 @@ namespace Meringue.Workspaces.Managers.UnitTests
                 .ShouldBeTrue($"The window should be {nameof(window.IsFloating)} again after the second float.");
         }
 
+        [AvaloniaFact]
+        public void HideWindow_FloatingWindow_ParksOsHostOffScreenInsteadOfHiding()
+        {
+            WorkspaceManager manager = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+
+            WindowPaneViewModel pane = new() { Id = "pane", Title = "Pane" };
+            _ = manager.AddPane(pane);
+
+            manager.FloatWindow(pane, new PixelPoint(100, 50), new Size(300, 200));
+            Dispatcher.UIThread.RunJobs();
+
+            WorkspaceWindowViewModel? window = pane.Window;
+            window
+                .ShouldNotBeNull($"Sanity: the floated pane should be in a {nameof(pane.Window)}.");
+
+            IWindow? host = manager.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
+            host
+                .ShouldNotBeNull("Sanity: the floating window should have an OS host.");
+
+            host.IsVisible
+                .ShouldBeTrue($"Sanity: the floating OS host should be visible while the window is shown.");
+
+            _ = manager.HideWindow(window);
+            Dispatcher.UIThread.RunJobs();
+
+            host.IsVisible
+                .ShouldBeTrue($"Hiding a floating window should park its OS host off-screen rather than hide it, so the host stays owned by the main window and closes with it instead of outliving it and keeping the process alive.");
+
+            host.WindowState
+                .ShouldNotBe(Avalonia.Controls.WindowState.Minimized, $"Hiding a floating window should not minimize its OS host: a minimized window without a taskbar button shows up as a thumbnail in the corner of the whole screen.");
+
+            host.Position
+                .ShouldBe(new PixelPoint(-32000, -32000), $"Hiding a floating window should park its OS host off-screen through its {nameof(host.Position)}.");
+        }
+
+        [AvaloniaFact]
+        public void IsPreviewing_TogglesFloatingOsHostBetweenParkedAndSavedBounds()
+        {
+            WorkspaceManager manager = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+
+            WindowPaneViewModel pane = new() { Id = "pane", Title = "Pane" };
+            _ = manager.AddPane(pane);
+
+            manager.FloatWindow(pane, new PixelPoint(100, 50), new Size(300, 200));
+            Dispatcher.UIThread.RunJobs();
+
+            WorkspaceWindowViewModel? window = pane.Window;
+            window
+                .ShouldNotBeNull($"Sanity: the floated pane should be in a {nameof(pane.Window)}.");
+
+            IWindow? host = manager.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
+            host
+                .ShouldNotBeNull("Sanity: the floating window should have an OS host.");
+
+            _ = manager.MinimizeWindow(window);
+            Dispatcher.UIThread.RunJobs();
+
+            host.Position
+                .ShouldBe(new PixelPoint(-32000, -32000), $"Sanity: the OS host should be parked off-screen after the window is minimized.");
+
+            window.IsPreviewing = true;
+            Dispatcher.UIThread.RunJobs();
+
+            host.Position
+                .ShouldBe(new PixelPoint(100, 50), $"Previewing a minimized floating window should return its OS host to its saved bounds so the preview is visible.");
+
+            window.IsPreviewing = false;
+            Dispatcher.UIThread.RunJobs();
+
+            host.Position
+                .ShouldBe(new PixelPoint(-32000, -32000), $"Ending the preview should park the OS host off-screen again.");
+        }
+
         [Fact]
         public void LayoutChangedRaised_WhenPaneClosed()
         {
@@ -771,6 +850,114 @@ namespace Meringue.Workspaces.Managers.UnitTests
                 .ShouldBeTrue($"Window {nameof(window.IsActive)} flag should be true after activation.");
         }
 
+        [AvaloniaFact]
+        public void MinimizeWindow_FloatingWindow_ParksOsHostOffScreenInsteadOfMinimizing()
+        {
+            WorkspaceManager manager = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+
+            WindowPaneViewModel pane = new() { Id = "pane", Title = "Pane" };
+            _ = manager.AddPane(pane);
+
+            manager.FloatWindow(pane, new PixelPoint(100, 50), new Size(300, 200));
+            Dispatcher.UIThread.RunJobs();
+
+            WorkspaceWindowViewModel? window = pane.Window;
+            window
+                .ShouldNotBeNull($"Sanity: the floated pane should be in a {nameof(pane.Window)}.");
+
+            IWindow? host = manager.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
+            host
+                .ShouldNotBeNull("Sanity: the floating window should have an OS host.");
+
+            host.IsVisible
+                .ShouldBeTrue($"Sanity: the floating OS host should be visible while the window is shown.");
+
+            _ = manager.MinimizeWindow(window);
+            Dispatcher.UIThread.RunJobs();
+
+            host.IsVisible
+                .ShouldBeTrue($"Minimizing a floating window should park its OS host off-screen rather than hide it, so the host stays owned by the main window and closes with it instead of outliving it and keeping the process alive.");
+
+            host.WindowState
+                .ShouldNotBe(Avalonia.Controls.WindowState.Minimized, $"Minimizing a floating window should not minimize its OS host: a minimized window without a taskbar button shows up as a thumbnail in the corner of the whole screen.");
+
+            host.Position
+                .ShouldBe(new PixelPoint(-32000, -32000), $"Minimizing a floating window should park its OS host off-screen through its {nameof(host.Position)}.");
+        }
+
+        [AvaloniaFact]
+        public void MinimizeWindow_FloatingWindow_RedirectsFocusToMainWindowWhenHostIsActive()
+        {
+            WorkspaceManager manager = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+
+            WindowPaneViewModel pane = new() { Id = "pane", Title = "Pane" };
+            _ = manager.AddPane(pane);
+
+            manager.FloatWindow(pane, new PixelPoint(100, 50), new Size(300, 200));
+            Dispatcher.UIThread.RunJobs();
+
+            WorkspaceWindowViewModel? window = pane.Window;
+            window
+                .ShouldNotBeNull($"Sanity: the floated pane should be in a {nameof(pane.Window)}.");
+
+            IWindow? host = manager.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
+            host
+                .ShouldNotBeNull("Sanity: the floating window should have an OS host.");
+
+            IWindow? mainWindow = manager.WindowManager.MainWindow;
+            mainWindow
+                .ShouldNotBeNull("Sanity: the factory should provide a main window.");
+
+            TestWindow testHost = (TestWindow)host;
+            testHost.IsActive = true;
+
+            _ = manager.MinimizeWindow(window);
+            Dispatcher.UIThread.RunJobs();
+
+            mainWindow.IsActive
+                .ShouldBeTrue($"Parking the active host off-screen should hand focus back to the main window, because an off-screen window keeps the OS focus that minimizing would have moved away.");
+        }
+
+        [AvaloniaFact]
+        public void MinimizeWindow_MaximizedFloatingHost_ParksOffScreenAfterNormalizing()
+        {
+            WorkspaceManager manager = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+
+            WindowPaneViewModel pane = new() { Id = "pane", Title = "Pane" };
+            _ = manager.AddPane(pane);
+
+            manager.FloatWindow(pane, new PixelPoint(100, 50), new Size(300, 200));
+            Dispatcher.UIThread.RunJobs();
+
+            WorkspaceWindowViewModel? window = pane.Window;
+            window
+                .ShouldNotBeNull($"Sanity: the floated pane should be in a {nameof(pane.Window)}.");
+
+            IWindow? host = manager.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
+            host
+                .ShouldNotBeNull("Sanity: the floating window should have an OS host.");
+
+            host.WindowState = Avalonia.Controls.WindowState.Maximized;
+
+            _ = manager.MinimizeWindow(window);
+            Dispatcher.UIThread.RunJobs();
+
+            host.WindowState
+                .ShouldBe(Avalonia.Controls.WindowState.Normal, $"A maximized host cannot be repositioned reliably, so parking it should return it to {nameof(Avalonia.Controls.WindowState.Normal)} first.");
+
+            host.Position
+                .ShouldBe(new PixelPoint(-32000, -32000), $"Sanity: the host should still be parked off-screen.");
+        }
+
         [Fact]
         public void MinimizeWindow_ShouldAddWindowToMinimizedWindows()
         {
@@ -879,25 +1066,6 @@ namespace Meringue.Workspaces.Managers.UnitTests
                 .ShouldBe(pane1, "pane1 should be second after the reorder.");
         }
 
-        [Fact]
-        public void PaneClosing_CancelPreventsClose()
-        {
-            WindowPaneViewModel pane = new() { Title = "Closeable" };
-            WorkspaceManager manager = new();
-            manager.AddPane(pane);
-
-            Boolean closedRaised = false;
-            manager.PaneClosing += (_, e) => e.Cancel = true;
-            manager.PaneClosed += (_, _) => closedRaised = true;
-
-            pane.CloseCommand.Execute(null);
-            pane.Window
-                .ShouldNotBeNull($"Pane should remain in a {nameof(pane.Window)} when closing is cancelled.");
-
-            closedRaised
-                .ShouldBeFalse($"{nameof(manager.PaneClosed)} should not be raised when closing is cancelled.");
-        }
-
         [AvaloniaFact]
         public void MoveWindow_AttachesFloatingWindowBeforeMoving()
         {
@@ -937,16 +1105,80 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
-        public void MoveWindow_ReturnsFalseWhenWindowIsNotInSource()
+        public void MoveWindow_DoesNotRaiseCloseEvents()
         {
             WorkspaceManager source = new();
             WorkspaceManager target = new();
             WorkspaceWindowViewModel window = new();
-            _ = target.AddWindow(window);
+            WindowPaneViewModel pane = new() { Id = "pane", Title = "Pane" };
+            _ = source.AddWindow(window);
+            window.AddTab(pane);
+
+            Boolean closingRaised = false;
+            Boolean closedRaised = false;
+            source.WindowClosing += (s, e) => closingRaised = true;
+            source.WindowClosed += (s, e) => closedRaised = true;
+            source.PaneClosing += (s, e) => closingRaised = true;
+            source.PaneClosed += (s, e) => closedRaised = true;
+            target.WindowClosing += (s, e) => closingRaised = true;
+            target.WindowClosed += (s, e) => closedRaised = true;
+            target.PaneClosing += (s, e) => closingRaised = true;
+            target.PaneClosed += (s, e) => closedRaised = true;
+
+            _ = source.MoveWindow(window, target);
+
+            closingRaised
+                .ShouldBeFalse($"A cross-workspace move should not raise any closing event; the window and its panes stay open.");
+
+            closedRaised
+                .ShouldBeFalse($"A cross-workspace move should not raise any closed event; the window and its panes stay open.");
+        }
+
+        [Fact]
+        public void MoveWindow_HonorsWindowMovingCancellation()
+        {
+            WorkspaceManager source = new();
+            WorkspaceManager target = new();
+            WorkspaceWindowViewModel window = new();
+            _ = source.AddWindow(window);
+            source.WindowMoving += (_, eventArgs) => eventArgs.Cancel = true;
 
             Boolean result = source.MoveWindow(window, target);
             result
-                .ShouldBeFalse($"{nameof(WorkspaceManager.MoveWindow)} should fail when the window is not owned by the source manager.");
+                .ShouldBeFalse($"{nameof(WorkspaceManager.MoveWindow)} should fail when {nameof(source.WindowMoving)} is cancelled.");
+
+            source.Windows
+                .ShouldContain(window, $"The window should remain in the source manager when {nameof(source.WindowMoving)} is cancelled.");
+
+            target.Windows
+                .ShouldNotContain(window, $"The window should not be added to the target manager when {nameof(source.WindowMoving)} is cancelled.");
+        }
+
+        [Fact]
+        public void MoveWindow_RaisesMovingAndMovedOnSourceAndCreatedOnTarget()
+        {
+            WorkspaceManager source = new();
+            WorkspaceManager target = new();
+            WorkspaceWindowViewModel window = new();
+            _ = source.AddWindow(window);
+
+            Boolean movingRaised = false;
+            Boolean movedRaised = false;
+            Boolean createdRaised = false;
+            source.WindowMoving += (s, e) => movingRaised = true;
+            source.WindowMoved += (s, e) => movedRaised = true;
+            target.WindowCreated += (s, e) => createdRaised = true;
+
+            _ = source.MoveWindow(window, target);
+
+            movingRaised
+                .ShouldBeTrue($"{nameof(WorkspaceManager.WindowMoving)} should be raised on the source manager.");
+
+            movedRaised
+                .ShouldBeTrue($"{nameof(WorkspaceManager.WindowMoved)} should be raised on the source manager.");
+
+            createdRaised
+                .ShouldBeTrue($"{nameof(WorkspaceManager.WindowCreated)} should be raised on the target manager for the transferred window.");
         }
 
         [AvaloniaFact]
@@ -983,6 +1215,21 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
+        public void MoveWindow_ReturnsFalseWhenSourceAndTargetAreTheSame()
+        {
+            WorkspaceManager manager = new();
+            WorkspaceWindowViewModel window = new();
+            _ = manager.AddWindow(window);
+
+            Boolean result = manager.MoveWindow(window, manager);
+            result
+                .ShouldBeFalse($"{nameof(WorkspaceManager.MoveWindow)} should fail when the source and target are the same manager.");
+
+            manager.Windows
+                .ShouldContain(window, $"The window should remain in the manager when the move is rejected.");
+        }
+
+        [Fact]
         public void MoveWindow_ReturnsFalseWhenWindowIsAlreadyInTarget()
         {
             WorkspaceManager source = new();
@@ -997,18 +1244,16 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
-        public void MoveWindow_ReturnsFalseWhenSourceAndTargetAreTheSame()
+        public void MoveWindow_ReturnsFalseWhenWindowIsNotInSource()
         {
-            WorkspaceManager manager = new();
+            WorkspaceManager source = new();
+            WorkspaceManager target = new();
             WorkspaceWindowViewModel window = new();
-            _ = manager.AddWindow(window);
+            _ = target.AddWindow(window);
 
-            Boolean result = manager.MoveWindow(window, manager);
+            Boolean result = source.MoveWindow(window, target);
             result
-                .ShouldBeFalse($"{nameof(WorkspaceManager.MoveWindow)} should fail when the source and target are the same manager.");
-
-            manager.Windows
-                .ShouldContain(window, $"The window should remain in the manager when the move is rejected.");
+                .ShouldBeFalse($"{nameof(WorkspaceManager.MoveWindow)} should fail when the window is not owned by the source manager.");
         }
 
         [AvaloniaFact]
@@ -1053,19 +1298,22 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [Fact]
-        public void ReleaseWindow_HonorsWindowClosingCancellation()
+        public void PaneClosing_CancelPreventsClose()
         {
+            WindowPaneViewModel pane = new() { Title = "Closeable" };
             WorkspaceManager manager = new();
-            WorkspaceWindowViewModel window = new();
-            _ = manager.AddWindow(window);
-            manager.WindowClosing += (_, eventArgs) => eventArgs.Cancel = true;
+            manager.AddPane(pane);
 
-            Boolean result = manager.ReleaseWindow(window);
-            result
-                .ShouldBeFalse($"{nameof(WorkspaceManager.ReleaseWindow)} should fail when {nameof(manager.WindowClosing)} is cancelled.");
+            Boolean closedRaised = false;
+            manager.PaneClosing += (_, e) => e.Cancel = true;
+            manager.PaneClosed += (_, _) => closedRaised = true;
 
-            manager.Windows
-                .ShouldContain(window, $"The window should remain in the manager when {nameof(manager.WindowClosing)} is cancelled.");
+            pane.CloseCommand.Execute(null);
+            pane.Window
+                .ShouldNotBeNull($"Pane should remain in a {nameof(pane.Window)} when closing is cancelled.");
+
+            closedRaised
+                .ShouldBeFalse($"{nameof(manager.PaneClosed)} should not be raised when closing is cancelled.");
         }
 
         [Fact]
@@ -1184,6 +1432,53 @@ namespace Meringue.Workspaces.Managers.UnitTests
                 .ShouldBeNull($"Pane should not exist in the {nameof(WorkspaceManager)}.");
         }
 
+        [AvaloniaFact]
+        public void RestoreWindow_FloatingWindow_ReturnsParkedOsHostToSavedBounds()
+        {
+            WorkspaceManager manager = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+
+            WindowPaneViewModel pane = new() { Id = "pane", Title = "Pane" };
+            _ = manager.AddPane(pane);
+
+            manager.FloatWindow(pane, new PixelPoint(100, 50), new Size(300, 200));
+            Dispatcher.UIThread.RunJobs();
+
+            WorkspaceWindowViewModel? window = pane.Window;
+            window
+                .ShouldNotBeNull($"Sanity: the floated pane should be in a {nameof(pane.Window)}.");
+
+            IWindow? host = manager.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
+            host
+                .ShouldNotBeNull("Sanity: the floating window should have an OS host.");
+
+            _ = manager.MinimizeWindow(window);
+            Dispatcher.UIThread.RunJobs();
+
+            host.Position
+                .ShouldBe(new PixelPoint(-32000, -32000), $"Sanity: the OS host should be parked off-screen after the window is minimized.");
+
+            _ = manager.RestoreWindow(window);
+            Dispatcher.UIThread.RunJobs();
+
+            host.IsVisible
+                .ShouldBeTrue($"Restoring the window should leave its OS host visible.");
+
+            host.Position
+                .ShouldBe(new PixelPoint(100, 50), $"Restoring the window should return its OS host to the position it had when it was parked.");
+
+            host.Width
+                .ShouldBe(300, $"Restoring the window should return its OS host to the width it had when it was parked.");
+
+            host.Height
+                .ShouldBe(200, $"Restoring the window should return its OS host to the height it had when it was parked.");
+
+            host.WindowState
+                .ShouldBe(Avalonia.Controls.WindowState.Normal, $"Restoring the window should leave its OS host in the {nameof(Avalonia.Controls.WindowState.Normal)} state.");
+        }
+
         [Fact]
         public void RestoreWindow_ShouldRemoveWindowFromMinimizedWindows()
         {
@@ -1206,6 +1501,53 @@ namespace Meringue.Workspaces.Managers.UnitTests
         }
 
         [AvaloniaFact]
+        public void ShowWindow_FloatingWindow_ReturnsParkedOsHostToSavedBounds()
+        {
+            WorkspaceManager manager = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+
+            WindowPaneViewModel pane = new() { Id = "pane", Title = "Pane" };
+            _ = manager.AddPane(pane);
+
+            manager.FloatWindow(pane, new PixelPoint(100, 50), new Size(300, 200));
+            Dispatcher.UIThread.RunJobs();
+
+            WorkspaceWindowViewModel? window = pane.Window;
+            window
+                .ShouldNotBeNull($"Sanity: the floated pane should be in a {nameof(pane.Window)}.");
+
+            IWindow? host = manager.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
+            host
+                .ShouldNotBeNull("Sanity: the floating window should have an OS host.");
+
+            _ = manager.HideWindow(window);
+            Dispatcher.UIThread.RunJobs();
+
+            host.Position
+                .ShouldBe(new PixelPoint(-32000, -32000), $"Sanity: the OS host should be parked off-screen after the window is hidden.");
+
+            _ = manager.ShowWindow(window);
+            Dispatcher.UIThread.RunJobs();
+
+            host.IsVisible
+                .ShouldBeTrue($"Showing the window should leave its OS host visible.");
+
+            host.Position
+                .ShouldBe(new PixelPoint(100, 50), $"Showing the window should return its OS host to the position it had when it was parked.");
+
+            host.Width
+                .ShouldBe(300, $"Showing the window should return its OS host to the width it had when it was parked.");
+
+            host.Height
+                .ShouldBe(200, $"Showing the window should return its OS host to the height it had when it was parked.");
+
+            host.WindowState
+                .ShouldBe(Avalonia.Controls.WindowState.Normal, $"Showing the window should leave its OS host in the {nameof(Avalonia.Controls.WindowState.Normal)} state.");
+        }
+
+        [AvaloniaFact]
         public void StackRequest_FromAttachedToFloating_MovesTabsToFloatingWindow()
         {
             WorkspaceManager manager = new()
@@ -1221,7 +1563,8 @@ namespace Meringue.Workspaces.Managers.UnitTests
             _ = manager.AddPane(thirdPane);
 
             WorkspaceWindowViewModel? allPanesWindow = firstPane.Window;
-            allPanesWindow.ShouldNotBeNull("Sanity: the panes should be in a window.");
+            allPanesWindow
+                .ShouldNotBeNull("Sanity: the panes should be in a window.");
 
             // Split the third pane into its own window, then float it to create a floating
             // target window, leaving the other tabs in the manager.
@@ -1546,6 +1889,69 @@ namespace Meringue.Workspaces.Managers.UnitTests
             window.RequestAttach();
             attachedWindow
                 .ShouldBe(window, $"{nameof(manager.WindowAttachRequested)} should be raised with the requesting window.");
+        }
+
+        [AvaloniaFact]
+        public void WindowFloatRequested_FloatsWindowAtRequestedLocationAndSize()
+        {
+            WorkspaceManager manager = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+            WorkspaceWindowViewModel window = new();
+            _ = manager.AddWindow(window);
+
+            WorkspaceWindowViewModel? floatedWindow = null;
+            manager.WindowFloatRequested += (_, eventArgs) => floatedWindow = eventArgs.Window;
+
+            window.RequestFloat(new PixelPoint(120, 80), new Size(320, 240));
+            Dispatcher.UIThread.RunJobs();
+
+            floatedWindow
+                .ShouldBe(window, $"{nameof(manager.WindowFloatRequested)} should be raised with the requesting window.");
+
+            window.IsFloating
+                .ShouldBeTrue($"The window should be {nameof(window.IsFloating)} after a float request.");
+
+            IWindow? host = manager.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
+            host
+                .ShouldNotBeNull("The floated window should be hosted in a new OS window.");
+
+            host.Position
+                .ShouldBe(new PixelPoint(120, 80), $"The floated window should be positioned at the requested {nameof(host.Position)}.");
+
+            host.Width
+                .ShouldBe(320, $"The floated window should use the requested {nameof(host.Width)}.");
+
+            host.Height
+                .ShouldBe(240, $"The floated window should use the requested {nameof(host.Height)}.");
+        }
+
+        [AvaloniaFact]
+        public void WindowFloatRequested_WithoutLocationOrSize_UsesDefaults()
+        {
+            WorkspaceManager manager = new()
+            {
+                WindowManager = new WindowManager(new TestWindowFactory()),
+            };
+            WorkspaceWindowViewModel window = new();
+            _ = manager.AddWindow(window);
+
+            window.RequestFloat(null, null);
+            Dispatcher.UIThread.RunJobs();
+
+            window.IsFloating
+                .ShouldBeTrue($"The window should be {nameof(window.IsFloating)} after a float request.");
+
+            IWindow? host = manager.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
+            host
+                .ShouldNotBeNull("The floated window should be hosted in a new OS window.");
+
+            host.Width
+                .ShouldBe(300, $"The floated window should use the default {nameof(host.Width)}.");
+
+            host.Height
+                .ShouldBe(200, $"The floated window should use the default {nameof(host.Height)}.");
         }
 
         /// <summary>

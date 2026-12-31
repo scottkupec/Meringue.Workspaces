@@ -307,6 +307,30 @@ namespace Meringue.Workspaces.ViewModels.UnitTests
         }
 
         [Fact]
+        public void RequestFloat_RaisesFloatRequestedWithLocationAndSize()
+        {
+            WorkspaceWindowViewModel window = new();
+            WindowFloatRequestedEventArgs? received = null;
+            PixelPoint location = new(10, 20);
+            Size size = new(300, 200);
+
+            window.FloatRequested += (_, args) => received = args;
+            window.RequestFloat(location, size);
+
+            received
+                .ShouldNotBeNull($"{nameof(window.FloatRequested)} should be raised by {nameof(window.RequestFloat)}");
+
+            received.Window
+                .ShouldBe(window, $"{nameof(WindowFloatRequestedEventArgs.Window)} should reference the requesting window");
+
+            received.ScreenLocation
+                .ShouldBe(location, $"{nameof(WindowFloatRequestedEventArgs.ScreenLocation)} should carry the requested location");
+
+            received.WindowSize
+                .ShouldBe(size, $"{nameof(WindowFloatRequestedEventArgs.WindowSize)} should carry the requested size");
+        }
+
+        [Fact]
         public void RequestMaximize_RaisesMaximizeRequested()
         {
             WorkspaceWindowViewModel window = new();

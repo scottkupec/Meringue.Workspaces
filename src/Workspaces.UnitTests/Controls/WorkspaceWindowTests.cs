@@ -9,7 +9,9 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.VisualTree;
+using Meringue.Workspaces.Events;
 using Meringue.Workspaces.Managers;
 using Meringue.Workspaces.ViewModels;
 using Shouldly;
@@ -288,6 +290,119 @@ namespace Meringue.Workspaces.Controls.UnitTests
         }
 
         [AvaloniaFact]
+        public void TitleBarDrag_OutsideThenBackInside_MovesWindowWithoutFloating()
+        {
+            (Window window, WorkspaceWindow workspaceWindow, Size canvasSize) = CreateCanvasWindow(0.1, 0.1, 0.4, 0.4);
+            WorkspaceWindowViewModel viewModel = (WorkspaceWindowViewModel)workspaceWindow.DataContext!;
+
+            WindowFloatRequestedEventArgs? floatArgs = null;
+            viewModel.FloatRequested += (_, args) => floatArgs = args;
+
+            // The window spans x 80-400, y 60-300; the title bar is its top 28px. Press at
+            // the title bar's horizontal center, 14px down.
+            Point start = new(240, 74);
+
+            // Drag outside the canvas (beyond the OS window; the drag holds pointer capture
+            // so moves keep arriving), then back inside before releasing.
+            Point outside = new(900, 700);
+            Point insideEnd = new(400, 300);
+
+            window.MouseDown(start, MouseButton.Left);
+            window.MouseMove(outside);
+            window.MouseMove(insideEnd);
+            window.MouseUp(insideEnd, MouseButton.Left);
+
+            floatArgs
+                .ShouldBeNull($"Dragging outside the canvas and back inside should not raise {nameof(viewModel.FloatRequested)}.");
+
+            Double expectedX = 0.1 + ((insideEnd.X - start.X) / canvasSize.Width);
+            Double expectedY = 0.1 + ((insideEnd.Y - start.Y) / canvasSize.Height);
+
+            viewModel.X
+                .ShouldBe(expectedX, 0.001, $"A drag that ends inside the canvas should move the window as a normal in-canvas drag.");
+
+            viewModel.Y
+                .ShouldBe(expectedY, 0.001, $"A drag that ends inside the canvas should move the window as a normal in-canvas drag.");
+        }
+
+        [AvaloniaFact]
+        public void TitleBarDrag_ReleasedOutsideCanvas_RequestsFloat()
+        {
+            (Window window, WorkspaceWindow workspaceWindow, Size canvasSize) = CreateCanvasWindow(0.1, 0.1, 0.4, 0.4);
+            WorkspaceWindowViewModel viewModel = (WorkspaceWindowViewModel)workspaceWindow.DataContext!;
+
+            WindowFloatRequestedEventArgs? floatArgs = null;
+            viewModel.FloatRequested += (_, args) => floatArgs = args;
+
+            // The window spans x 80-400, y 60-300; the title bar is its top 28px. Press at
+            // the title bar's horizontal center, 14px down.
+            Point start = new(240, 74);
+
+            // Drag so the pointer ends outside the canvas (beyond the OS window; the drag
+            // holds pointer capture so moves keep arriving).
+            Point end = new(900, 700);
+
+            window.MouseDown(start, MouseButton.Left);
+            window.MouseMove(end);
+
+            // While the pointer is outside the canvas, the preview follows the pointer unclamped.
+            Double expectedX = 0.1 + ((end.X - start.X) / canvasSize.Width);
+            Double expectedY = 0.1 + ((end.Y - start.Y) / canvasSize.Height);
+
+            viewModel.X
+                .ShouldBe(expectedX, 0.001, $"The preview should follow the pointer outside the canvas without clamping.");
+
+            viewModel.Y
+                .ShouldBe(expectedY, 0.001, $"The preview should follow the pointer outside the canvas without clamping.");
+
+            window.MouseUp(end, MouseButton.Left);
+            window.UpdateLayout();
+
+            floatArgs
+                .ShouldNotBeNull($"Releasing a title bar drag outside the canvas should raise {nameof(viewModel.FloatRequested)}.");
+
+            // The window keeps the grab offset under the pointer, so at release its top-left
+            // (where the preview is) is the floated window's location.
+            PixelPoint expectedLocation = workspaceWindow.PointToScreen(new Point(0, 0));
+            floatArgs.ScreenLocation
+                .ShouldBe(expectedLocation, $"The floated window should be positioned where the preview is.");
+
+            floatArgs.WindowSize
+                .ShouldBe(new Size(320, 240), $"The floated window should use the preview's {nameof(floatArgs.WindowSize)}.");
+        }
+
+        [AvaloniaFact]
+        public void TitleBar_UsesDistinctColor_WhenWindowIsActive()
+        {
+            (Window window, WorkspaceWindow workspaceWindow, Size _) = CreateCanvasWindow(0.25, 0.25, 0.5, 0.5);
+            window.TryFindResource("WindowTitleBarColor", window.ActualThemeVariant, out Object? inactiveResource)
+                .ShouldBeTrue("Sanity: The WindowTitleBarColor theme resource must be defined.");
+
+            window.TryFindResource("WindowActiveTitleBarColor", window.ActualThemeVariant, out Object? activeResource)
+                .ShouldBeTrue("Sanity: The WindowActiveTitleBarColor theme resource must be defined.");
+
+            WorkspaceWindowViewModel viewModel = (WorkspaceWindowViewModel)workspaceWindow.DataContext!;
+            Border titleBar = GetPart<Border>(workspaceWindow, "PART_TitleBar");
+            Color inactiveColor = (Color)inactiveResource!;
+            Color activeColor = (Color)activeResource!;
+
+            ((ISolidColorBrush)titleBar.Background!).Color
+                .ShouldBe(inactiveColor, "The title bar should use the default color while the window is inactive.");
+
+            viewModel.IsActive = true;
+            window.UpdateLayout();
+
+            ((ISolidColorBrush)titleBar.Background!).Color
+                .ShouldBe(activeColor, "The title bar should use the distinct active color while the window is active.");
+
+            viewModel.IsActive = false;
+            window.UpdateLayout();
+
+            ((ISolidColorBrush)titleBar.Background!).Color
+                .ShouldBe(inactiveColor, "The title bar should return to the default color when the window is deactivated.");
+        }
+
+        [AvaloniaFact]
         public void TitleBarDrop_MovesTabIntoWindowAndSelectsIt()
         {
             WorkspaceManager manager = new();
@@ -395,6 +510,136 @@ namespace Meringue.Workspaces.Controls.UnitTests
         }
 
         [AvaloniaFact]
+        public void TitleBarPress_ShowsDragGhost_UntilRelease()
+        {
+            WorkspaceManager manager = new();
+            Workspace canvas = new() { Windows = manager.Windows };
+            Window window = new() { Content = canvas, Height = 600, Width = 800 };
+            window.Show();
+
+            WorkspaceWindowViewModel viewModel = new() { X = 0.1, Y = 0.1, Width = 0.5, Height = 0.5, ZIndex = 0 };
+            _ = manager.AddWindow(viewModel);
+            window.UpdateLayout();
+
+            WorkspaceWindow workspaceWindow = canvas.Children.OfType<WorkspaceWindow>().First();
+
+            Point titleBarPoint = new((0.1 * 800) + 20, (0.1 * 600) + 14);
+            window.MouseDown(titleBarPoint, MouseButton.Left);
+
+            DragGhostWindow? ghost = workspaceWindow.DragGhost;
+            ghost
+                .ShouldNotBeNull($"A canvas-hosted move drag should show a drag ghost so the preview stays visible outside the source workspace.");
+
+            ghost.Topmost
+                .ShouldBeTrue($"The drag ghost should be topmost so it paints over adjacent workspaces.");
+
+            ghost.ShowActivated
+                .ShouldBeFalse($"The drag ghost should not steal activation from the window being dragged.");
+
+            ghost.ShowInTaskbar
+                .ShouldBeFalse($"The drag ghost should not appear in the taskbar.");
+
+            window.MouseUp(titleBarPoint, MouseButton.Left);
+
+            workspaceWindow.DragGhost
+                .ShouldBeNull($"Releasing the drag should close the drag ghost.");
+        }
+
+        [AvaloniaFact]
+        public void TitleBarDrag_GhostStaysOverClampedWindow()
+        {
+            (Window window, WorkspaceWindow workspaceWindow, Size canvasSize) = CreateCanvasWindow(0.25, 0.25, 0.5, 0.5);
+            WorkspaceWindowViewModel viewModel = (WorkspaceWindowViewModel)workspaceWindow.DataContext!;
+
+            // The window spans x 200-600, y 150-450. Press the title bar's horizontal midpoint,
+            // 14px down (half the 28px title bar height).
+            Point start = new((0.25 * canvasSize.Width) + (0.5 * canvasSize.Width / 2), (0.25 * canvasSize.Height) + 14);
+
+            window.MouseDown(start, MouseButton.Left);
+
+            DragGhostWindow? ghost = workspaceWindow.DragGhost;
+            ghost
+                .ShouldNotBeNull($"A canvas-hosted move drag should show a drag ghost.");
+
+            PixelPoint ghostStart = ghost.Position;
+
+            // Drag the pointer to x 700, still inside the 800px canvas. This pushes the window's
+            // intended position (x 500) beyond the clamped maximum (x 400), so the window is held
+            // at the canvas edge while the pointer keeps moving.
+            Point end = new(700, start.Y);
+            window.MouseMove(end);
+
+            viewModel.X
+                .ShouldBe(0.5, 0.001, $"Sanity: dragging inside the canvas should clamp the window at the canvas edge.");
+
+            // The ghost must stay pinned to the clamped window position rather than follow the raw
+            // pointer. The window moved 0.25 relative (200px) but the pointer moved 300px; a ghost
+            // positioned from the raw pointer would sit 100px ahead, and the two previews would
+            // read as a duplicated window.
+            Int32 expectedX = (Int32)Math.Round(ghostStart.X + ((viewModel.X - 0.25) * canvasSize.Width));
+            Int32 expectedY = (Int32)Math.Round(ghostStart.Y + ((viewModel.Y - 0.25) * canvasSize.Height));
+
+            ghost.Position.X
+                .ShouldBe(expectedX, $"The drag ghost must stay over the clamped window instead of running ahead of it with the raw pointer.");
+            ghost.Position.Y
+                .ShouldBe(expectedY, $"The drag ghost's vertical position must also stay pinned to the window.");
+
+            window.MouseUp(end, MouseButton.Left);
+        }
+
+        [AvaloniaFact]
+        public void TitleBarPress_DetachDuringDrag_ClosesDragGhost()
+        {
+            WorkspaceManager manager = new();
+            Workspace canvas = new() { Windows = manager.Windows };
+            Window window = new() { Content = canvas, Height = 600, Width = 800 };
+            window.Show();
+
+            WorkspaceWindowViewModel viewModel = new() { X = 0.1, Y = 0.1, Width = 0.5, Height = 0.5, ZIndex = 0 };
+            _ = manager.AddWindow(viewModel);
+            window.UpdateLayout();
+
+            WorkspaceWindow workspaceWindow = canvas.Children.OfType<WorkspaceWindow>().First();
+
+            Point titleBarPoint = new((0.1 * 800) + 20, (0.1 * 600) + 14);
+            window.MouseDown(titleBarPoint, MouseButton.Left);
+
+            workspaceWindow.DragGhost
+                .ShouldNotBeNull($"A canvas-hosted move drag should show a drag ghost.");
+
+            // Simulate the source canvas taking the window off the visual tree mid-drag, as a
+            // cross-workspace move does. The ghost must close so it is not stranded on the
+            // discarded control and left visible on screen.
+            _ = canvas.Children.Remove(workspaceWindow);
+
+            workspaceWindow.DragGhost
+                .ShouldBeNull($"Detaching the window mid-drag should close the drag ghost instead of stranding it on the discarded control.");
+        }
+
+        [AvaloniaFact]
+        public void TitleBarPress_MaximizedWindow_ShowsNoDragGhost()
+        {
+            WorkspaceManager manager = new();
+            Workspace canvas = new() { Windows = manager.Windows };
+            Window window = new() { Content = canvas, Height = 600, Width = 800 };
+            window.Show();
+
+            WorkspaceWindowViewModel viewModel = new() { X = 0, Y = 0, Width = 1, Height = 1, ZIndex = 0, State = WindowState.Maximized };
+            _ = manager.AddWindow(viewModel);
+            window.UpdateLayout();
+
+            WorkspaceWindow workspaceWindow = canvas.Children.OfType<WorkspaceWindow>().First();
+
+            Point titleBarPoint = new(20, 14);
+            window.MouseDown(titleBarPoint, MouseButton.Left);
+
+            workspaceWindow.DragGhost
+                .ShouldBeNull($"A maximized window never moves during a drag, so no drag ghost should be shown.");
+
+            window.MouseUp(titleBarPoint, MouseButton.Left);
+        }
+
+        [AvaloniaFact]
         public void UpdateTitleBarMenuItems_WhenAttached_FloatEnabledAttachDisabled()
         {
             WorkspaceWindowViewModel viewModel = new();
@@ -405,7 +650,8 @@ namespace Meringue.Workspaces.Controls.UnitTests
 
             Control titleBar = GetPart<Control>(workspaceWindow, "PART_TitleBar");
             ContextMenu contextMenu = titleBar.ContextMenu!;
-            contextMenu.ShouldNotBeNull($"The title bar should have a {nameof(titleBar.ContextMenu)}");
+            contextMenu
+                .ShouldNotBeNull($"The title bar should have a {nameof(titleBar.ContextMenu)}");
 
             MenuItem floatItem = contextMenu.Items.OfType<MenuItem>().First(m => (String)m.Header! == "Detach");
             MenuItem attachItem = contextMenu.Items.OfType<MenuItem>().First(m => (String)m.Header! == "Attach");
@@ -480,7 +726,9 @@ namespace Meringue.Workspaces.Controls.UnitTests
             where T : Control
         {
             T? part = root.GetVisualDescendants().OfType<T>().FirstOrDefault(c => c.Name == name);
-            part.ShouldNotBeNull($"Sanity: The {name} part must be found for the test to be valid.");
+            part
+                .ShouldNotBeNull($"Sanity: The {name} part must be found for the test to be valid.");
+
             return part;
         }
     }

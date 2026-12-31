@@ -42,6 +42,9 @@ namespace Meringue.Workspaces.UnitTests
         public String Id { get; } = Guid.NewGuid().ToString("N");
 
         /// <inheritdoc/>
+        public Boolean IsActive { get; set; }
+
+        /// <inheritdoc/>
         public Boolean IsVisible { get; set; }
 
         /// <inheritdoc/>
@@ -59,11 +62,17 @@ namespace Meringue.Workspaces.UnitTests
         /// <inheritdoc/>
         public WindowStartupLocation WindowStartupLocation { get; set; }
 
+        /// <inheritdoc/>
+        public Avalonia.Controls.WindowState WindowState { get; set; }
+
         /// <summary>Gets a collection of child windows owned by this window.</summary>
         private List<TestWindow> ChildWindows { get; } = [];
 
         /// <summary>Gets a collection of child windows owned by this window.</summary>
         private TestWindow? ParentWindow { get; set; }
+
+        /// <inheritdoc/>
+        public void Activate() => this.IsActive = true;
 
         /// <inheritdoc/>
         public void Close()

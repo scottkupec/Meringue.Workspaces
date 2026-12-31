@@ -9,13 +9,11 @@ using Meringue.Workspaces.ViewModels;
 namespace Meringue.Workspaces.Managers
 {
     /// <summary>
-    /// Implements auto-layout resolution for windows whose geometry was declared as
-    /// <c>auto</c> via the <see cref="WorkspaceBuilder"/>.
+    /// Implements auto-layout resolution for windows whose geometry was declared as <c>auto</c> via the <see cref="WorkspaceBuilder"/>.
     /// </summary>
     /// <remarks>
-    /// Auto coordinates are resolved when the window is added to the workspace, in
-    /// definition order, and again whenever <c>auto</c> is re-enabled at runtime via
-    /// <see cref="WorkspaceManager.MoveWindow(WorkspaceWindowViewModel, Double?, Double?)"/>
+    /// Auto coordinates are resolved when the window is added to the workspace, in definition order, and again whenever
+    /// <c>auto</c> is re-enabled at runtime via <see cref="WorkspaceManager.MoveWindow(WorkspaceWindowViewModel, Double?, Double?)"/>
     /// or <see cref="WorkspaceManager.ResizeWindow(WorkspaceWindowViewModel, Double?, Double?)"/>:
     /// <list type="bullet">
     /// <item>An <c>auto</c> X starts as far left as possible without overlapping another window.</item>
@@ -23,9 +21,8 @@ namespace Meringue.Workspaces.Managers
     /// <item>An <c>auto</c> width extends to the right edge of the workspace (dynamic, at render time).</item>
     /// <item>An <c>auto</c> height extends to the bottom edge of the workspace (dynamic, at render time).</item>
     /// </list>
-    /// When a row contains more than one auto-width window, or more than one auto-height window
-    /// whose overlap is unavoidable, the conflicting windows are balanced (the available space
-    /// is divided equally) and a debug message is emitted.
+    /// When a row contains more than one auto-width window, or more than one auto-height window whose overlap is unavoidable,
+    /// the conflicting windows are balanced (the available space is divided equally) and a debug message is emitted.
     /// </remarks>
     public partial class WorkspaceManager
     {
@@ -298,6 +295,14 @@ namespace Meringue.Workspaces.Managers
             return Math.Clamp(candidates.Max(), 0.0, 1.0 - height);
         }
 
+        /// <summary>Gets the other (non-floating) windows in the workspace, in definition order.</summary>
+        /// <param name="window">The window to exclude.</param>
+        /// <returns>The remaining windows.</returns>
+        private IEnumerable<WorkspaceWindowViewModel> Others(WorkspaceWindowViewModel window)
+        {
+            return this.windows.Where(o => !ReferenceEquals(o, window) && !o.IsFloating);
+        }
+
         /// <summary>
         /// Determines whether the window, placed at the given position, overlaps any other window.
         /// </summary>
@@ -323,14 +328,6 @@ namespace Meringue.Workspaces.Managers
             }
 
             return false;
-        }
-
-        /// <summary>Gets the other (non-floating) windows in the workspace, in definition order.</summary>
-        /// <param name="window">The window to exclude.</param>
-        /// <returns>The remaining windows.</returns>
-        private IEnumerable<WorkspaceWindowViewModel> Others(WorkspaceWindowViewModel window)
-        {
-            return this.windows.Where(o => !ReferenceEquals(o, window) && !o.IsFloating);
         }
     }
 }

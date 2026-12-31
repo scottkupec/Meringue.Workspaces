@@ -27,9 +27,7 @@ namespace ThemeTest.ViewModels
         /// <summary>Indicates whether the floating gallery workspace has already been created.</summary>
         private Boolean floatingGalleryOpen;
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="MainWindowViewModel"/> class.
-        /// </summary>
+        /// <summary>Initializes a new instance of the <see cref="MainWindowViewModel"/> class.</summary>
         /// <param name="window">The window whose theme this view model toggles.</param>
         public MainWindowViewModel(Window window)
         {
@@ -79,9 +77,7 @@ namespace ThemeTest.ViewModels
             this.WorkspaceManager.ShowAllWindows();
         }
 
-        /// <summary>
-        /// Gets the position and size for a floating window.
-        /// </summary>
+        /// <summary>Gets the position and size for a floating window.</summary>
         /// <returns> A tuple consisting of:
         /// <list type="bullet">
         /// <item>The <see cref="PixelPoint"/> for the upper left corner of the workspace.</item>

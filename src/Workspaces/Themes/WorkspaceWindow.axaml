@@ -21,16 +21,15 @@
               <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- Title bar: shows the active tab's title and the window buttons. -->
+            <!-- Title bar: shows the active tab's title and the window buttons. The background
+                 is set by style (see below) so the active window can use a distinct color. -->
             <Border
               Name="PART_TitleBar"
               Grid.Row="0"
-              Background="{DynamicResource WindowTitleBarColor}"
               Height="28">
               <DockPanel LastChildFill="True">
                 <StackPanel
                   DockPanel.Dock="Right"
-                  Background="{DynamicResource WindowButtonColor}"
                   Orientation="Horizontal">
                   <Button
                     Name="PART_MinimizeButton"
@@ -139,6 +138,17 @@
         </Border>
       </ControlTemplate>
     </Setter>
+  </Style>
+
+  <!-- Title bar background: the active window gets a distinct color so it is easy to tell
+       which window has focus. The active style is declared after the default so it wins
+       while IsActive is true (Avalonia applies matching styles in declaration order). -->
+  <Style Selector="controls|WorkspaceWindow /template/ Border#PART_TitleBar">
+    <Setter Property="Background" Value="{DynamicResource WindowTitleBarColor}" />
+  </Style>
+
+  <Style Selector="controls|WorkspaceWindow[IsActive=true] /template/ Border#PART_TitleBar">
+    <Setter Property="Background" Value="{DynamicResource WindowActiveTitleBarColor}" />
   </Style>
 
 </Styles>

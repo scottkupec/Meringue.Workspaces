@@ -115,6 +115,11 @@ namespace Meringue.Workspaces.ViewModels
         /// </remarks>
         public event EventHandler<WindowCloseRequestedEventArgs>? CloseRequested;
 
+        /// <summary>
+        /// Occurs when a request is made to float this window into its own OS window.
+        /// </summary>
+        public event EventHandler<WindowFloatRequestedEventArgs>? FloatRequested;
+
         /// <summary>Occurs when a request is made to maximize this window.</summary>
         public event EventHandler<WindowMaximizeRequestedEventArgs>? MaximizeRequested;
 
@@ -227,8 +232,7 @@ namespace Meringue.Workspaces.ViewModels
         /// </summary>
         /// <remarks>
         /// Maintained by the owning <see cref="WorkspaceManager"/>: set when the window is added and
-        /// cleared when it is closed or released. Used to resolve the source workspace during a
-        /// cross-workspace window move.
+        /// cleared when it is closed. Used to resolve the owning workspace for auto-layout.
         /// </remarks>
         internal WorkspaceManager? Manager { get; set; }
 
@@ -341,6 +345,20 @@ namespace Meringue.Workspaces.ViewModels
         {
             WindowCloseRequestedEventArgs args = new(this);
             this.CloseRequested?.Invoke(this, args);
+        }
+
+        /// <summary>
+        /// Requests that this window be floated into its own OS window.
+        /// </summary>
+        /// <param name="screenLocation">
+        /// The top-left position of the floated window in screen coordinates. If <c>null</c>,
+        /// the default OS positioning is used.
+        /// </param>
+        /// <param name="windowSize">The size of the floated window. If <c>null</c>, a default size is used.</param>
+        public void RequestFloat(PixelPoint? screenLocation, Size? windowSize)
+        {
+            WindowFloatRequestedEventArgs args = new(this, screenLocation, windowSize);
+            this.FloatRequested?.Invoke(this, args);
         }
 
         /// <summary>

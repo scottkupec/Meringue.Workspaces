@@ -214,7 +214,7 @@ namespace Meringue.Workspaces.Controls.UnitTests
 
             TextBox textBox = new() { Text = "hello", };
             WindowPaneViewModel pane = new() { Id = "t1", Title = "Tab 1", Context = textBox, };
-            source.AddPane(pane);
+            _ = source.AddPane(pane);
 
             WorkspaceControl sourceControl = new() { Manager = source, DataContext = source };
             WorkspaceControl targetControl = new() { Manager = target, DataContext = target };
@@ -232,7 +232,10 @@ namespace Meringue.Workspaces.Controls.UnitTests
             window
                 .ShouldNotBeNull($"Sanity: the pane should be in a {nameof(pane.Window)}.");
 
-            source.MoveWindow(window, target);
+            Boolean result = source.MoveWindow(window, target);
+            result
+                .ShouldBeTrue($"{nameof(WorkspaceManager.MoveWindow)} should succeed when moving to a second workspace.");
+
             Dispatcher.UIThread.RunJobs();
 
             WindowPaneReparentThemeTests.LayoutWindow(mainWindow);

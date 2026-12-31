@@ -121,6 +121,9 @@ namespace Meringue.Workspaces.Services.UnitTests
             public Double Height { get; set; }
 
             /// <inheritdoc/>
+            public Boolean IsActive { get; set; }
+
+            /// <inheritdoc/>
             public Boolean IsVisible { get; set; }
 
             /// <inheritdoc/>
@@ -137,6 +140,12 @@ namespace Meringue.Workspaces.Services.UnitTests
 
             /// <inheritdoc/>
             public WindowStartupLocation WindowStartupLocation { get; set; }
+
+            /// <inheritdoc/>
+            public Avalonia.Controls.WindowState WindowState { get; set; }
+
+            /// <inheritdoc/>
+            public void Activate() => this.IsActive = true;
 
             /// <inheritdoc/>
             public void Close()

@@ -32,12 +32,26 @@ namespace Meringue.Workspaces.Managers
     public partial class WorkspaceManager : ObservableObject
     {
         /// <summary>
+        /// The coordinate used to park a floating window's OS host off-screen while the window is
+        /// minimized or hidden. The value follows the classic Win32 convention of placing a window
+        /// far outside any screen so that it stays alive but out of sight.
+        /// </summary>
+        private const Int32 OffscreenPosition = -32000;
+
+        /// <summary>
         /// The maximum z-index value before z-index values are renormalized to a dense sequence.
         /// </summary>
         private const Int32 ZIndexRenormalizeThreshold = 1000;
 
         /// <summary>Mutatable backing field for <see cref="MinimizedWindows"/>.</summary>
         private readonly ObservableCollection<WorkspaceWindowViewModel> minimizedWindows = [];
+
+        /// <summary>
+        /// The on-screen bounds of each floating window whose OS host is parked off-screen, keyed
+        /// by the window. The bounds are captured when the host is parked and restore it when the
+        /// window is shown, restored, or previewed again.
+        /// </summary>
+        private readonly Dictionary<WorkspaceWindowViewModel, Rect> parkedBounds = [];
 
         /// <summary>
         /// The pre-maximize bounds of each maximized window, keyed by the window.
@@ -345,6 +359,49 @@ namespace Meringue.Workspaces.Managers
         }
 
         /// <summary>
+        /// Removes a <see cref="WorkspaceWindowViewModel"/> from the current instance without
+        /// closing it or its panes and without raising any window events.
+        /// </summary>
+        /// <remarks>
+        /// The window's panes remain open and continue to reference the window; the window simply
+        /// stops being owned by the current instance. This is the source-side half of a
+        /// cross-workspace move (see <see cref="MoveWindow(WorkspaceWindowViewModel, WorkspaceManager)"/>);
+        /// pair it with <see cref="AddWindow"/> on the target instance. Because no events are raised,
+        /// callers that need a cancellable check or a notification should use
+        /// <see cref="MoveWindow(WorkspaceWindowViewModel, WorkspaceManager)"/>, which raises
+        /// <see cref="WindowMoving"/> and <see cref="WindowMoved"/>.
+        /// </remarks>
+        /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to release.</param>
+        /// <returns><c>true</c> if the window was released; otherwise <c>false</c>.</returns>
+        [EditorBrowsable(EditorBrowsableState.Advanced)]
+        public Boolean ReleaseWindow(WorkspaceWindowViewModel window)
+        {
+            ArgumentNullException.ThrowIfNull(window);
+
+            if (!this.windows.Contains(window))
+            {
+                return false;
+            }
+
+            if (!this.windows.Remove(window))
+            {
+                return false;
+            }
+
+            window.IsPreviewing = false;
+            window.Manager = null;
+
+            this.UnhookWindow(window);
+
+            if (this.ActiveWindow == window)
+            {
+                this.ActiveWindow = null;
+            }
+
+            return true;
+        }
+
+        /// <summary>
         /// Finds a <see cref="WorkspaceWindowViewModel"/> by id.
         /// </summary>
         /// <param name="windowId">The id of the <see cref="WorkspaceWindowViewModel"/> to find.</param>
@@ -375,6 +432,11 @@ namespace Meringue.Workspaces.Managers
             ArgumentNullException.ThrowIfNull(window);
 
             IWindow child = this.WindowManager.CreateWindow();
+
+            // A fresh host starts on-screen; discard any bounds saved while this window was parked
+            // from an earlier floating session so the new host is not sent back to them.
+            _ = this.parkedBounds.Remove(window);
+
             child.Width = size.Width;
             child.Height = size.Height;
             child.WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -586,12 +648,13 @@ namespace Meringue.Workspaces.Managers
         /// <see cref="WorkspaceManager"/>, keeping the window and its panes open.
         /// </summary>
         /// <remarks>
-        /// If the window is floating, it is first attached to the current canvas so its OS host
-        /// is closed and its pixel size is converted to workspace-relative coordinates. A
-        /// minimized window is restored before the move so it does not remain in the source
-        /// taskbar. The source instance raises <see cref="WindowClosing"/> and
-        /// <see cref="WindowClosed"/>; the target instance raises <see cref="WindowCreated"/> and
-        /// activates the window.
+        /// If the window is floating, it is first attached to the current canvas so its OS host is
+        /// closed and its pixel size is converted to workspace-relative coordinates. A minimized
+        /// window is restored before the move so it does not remain in the source taskbar. The
+        /// current instance raises <see cref="WindowMoving"/> (which may cancel the move) before any
+        /// change and <see cref="WindowMoved"/> after the window is owned by the target instance;
+        /// the target instance raises <see cref="WindowCreated"/> for the transferred window and
+        /// activates it.
         /// </remarks>
         /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to move.</param>
         /// <param name="target">The <see cref="WorkspaceManager"/> that will own the window.</param>
@@ -602,6 +665,14 @@ namespace Meringue.Workspaces.Managers
             ArgumentNullException.ThrowIfNull(target);
 
             if (!this.windows.Contains(window) || ReferenceEquals(this, target) || target.windows.Contains(window))
+            {
+                return false;
+            }
+
+            WindowMovingEventArgs movingArgs = new(window);
+            this.OnWindowMoving(movingArgs);
+
+            if (movingArgs.Cancel)
             {
                 return false;
             }
@@ -623,6 +694,8 @@ namespace Meringue.Workspaces.Managers
 
             _ = target.AddWindow(window);
             _ = target.ActivateWindow(window);
+
+            this.OnWindowMoved(new WindowMovedEventArgs(window));
             return true;
         }
 
@@ -676,54 +749,6 @@ namespace Meringue.Workspaces.Managers
             this.ResolveAutoLayout(window);
             WorkspaceManager.RaisePaneAfterEvents(panes, (pane) => new PaneResizedEventArgs(pane), this.OnPaneResized);
             this.OnWindowResized(new Events.WindowResizedEventArgs(window));
-            return true;
-        }
-
-        /// <summary>
-        /// Removes a <see cref="WorkspaceWindowViewModel"/> from the current instance without
-        /// closing it or its panes.
-        /// </summary>
-        /// <remarks>
-        /// The window's panes remain open and continue to reference the window; the window simply
-        /// stops being owned by the current instance. This is the source-side half of a
-        /// cross-workspace move; pair it with <see cref="AddWindow"/> on the target instance. If
-        /// the <see cref="WindowClosing"/> event is cancelled, the window is not released.
-        /// </remarks>
-        /// <param name="window">The <see cref="WorkspaceWindowViewModel"/> to release.</param>
-        /// <returns><c>true</c> if the window was released; otherwise <c>false</c>.</returns>
-        public Boolean ReleaseWindow(WorkspaceWindowViewModel window)
-        {
-            ArgumentNullException.ThrowIfNull(window);
-
-            if (!this.windows.Contains(window))
-            {
-                return false;
-            }
-
-            Workspaces.Events.WindowClosingEventArgs closingArgs = new(window);
-            this.OnWindowClosing(closingArgs);
-
-            if (closingArgs.Cancel)
-            {
-                return false;
-            }
-
-            if (!this.windows.Remove(window))
-            {
-                return false;
-            }
-
-            window.IsPreviewing = false;
-            window.Manager = null;
-
-            this.UnhookWindow(window);
-
-            if (this.ActiveWindow == window)
-            {
-                this.ActiveWindow = null;
-            }
-
-            this.OnWindowClosed(new WindowClosedEventArgs(window));
             return true;
         }
 
@@ -868,17 +893,61 @@ namespace Meringue.Workspaces.Managers
         /// Updates the visibility of the floating OS window that hosts the specified window.
         /// </summary>
         /// <remarks>
-        /// The child window is hidden when the window is minimized and not being previewed, and
-        /// re-shown (at its previous location) when the window is restored or previewed from the
-        /// taskbar.
+        /// The child window is parked off-screen (through its position rather than by minimizing or
+        /// hiding it) when the window is minimized and not being previewed or is hidden, and returned
+        /// to its saved bounds when the window is restored, shown, or previewed from the taskbar.
+        /// Parking off-screen rather than hiding keeps the host owned by the main window: hiding it
+        /// clears the host's owner, which detaches it from the main window so it survives the main
+        /// window's close and keeps the process alive. Parking rather than minimizing keeps Windows
+        /// from showing the taskbar-less host as a thumbnail in the corner of the screen.
         /// </remarks>
         /// <param name="window">The floating <see cref="WorkspaceWindowViewModel"/> whose OS host to update.</param>
         private void UpdateFloatingWindowVisibility(WorkspaceWindowViewModel window)
         {
             IWindow? child = this.WindowManager.Windows.FirstOrDefault(w => ReferenceEquals(w.DataContext, window));
-            if (child is { } childWindow)
+            if (child is not { } childWindow)
             {
-                childWindow.IsVisible = window.State != WindowState.Minimized || window.IsPreviewing;
+                return;
+            }
+
+            Boolean shouldBeParked = (window.State == WindowState.Minimized && !window.IsPreviewing)
+                || window.IsHidden;
+
+            if (shouldBeParked)
+            {
+                if (!this.parkedBounds.ContainsKey(window))
+                {
+                    // A maximized host cannot be repositioned reliably, so return it to a normal
+                    // state before parking it; like the minimize behavior this replaces, the
+                    // maximized state is not preserved across the hide.
+                    if (childWindow.WindowState == Avalonia.Controls.WindowState.Maximized)
+                    {
+                        childWindow.WindowState = Avalonia.Controls.WindowState.Normal;
+                    }
+
+                    this.parkedBounds[window] = new Rect(
+                        childWindow.Position.X,
+                        childWindow.Position.Y,
+                        childWindow.Width,
+                        childWindow.Height);
+                }
+
+                childWindow.Position = new PixelPoint(OffscreenPosition, OffscreenPosition);
+
+                // Minimizing moved focus away from the host through the OS; parking leaves the host
+                // focused while it is out of sight, so hand focus back to the main window. Only when
+                // the host itself is active, so toggling visibility from another window (for example
+                // the workspace manager) does not steal focus from it.
+                if (childWindow.IsActive && this.WindowManager.MainWindow is { } mainWindow)
+                {
+                    mainWindow.Activate();
+                }
+            }
+            else if (this.parkedBounds.Remove(window, out Rect parked))
+            {
+                childWindow.Position = new PixelPoint((Int32)parked.X, (Int32)parked.Y);
+                childWindow.Width = parked.Width;
+                childWindow.Height = parked.Height;
             }
         }
 

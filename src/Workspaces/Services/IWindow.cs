@@ -33,6 +33,13 @@ namespace Meringue.Workspaces.Services
         /// <summary>Gets or sets the window's height.</summary>
         Double Height { get; set; }
 
+        /// <summary>Gets a value indicating whether the window is currently the active window.</summary>
+        /// <remarks>
+        /// Used to decide whether moving a window out of sight must hand focus back to another
+        /// window, because unlike minimizing, an off-screen window keeps the OS focus.
+        /// </remarks>
+        Boolean IsActive { get; }
+
         /// <summary>Gets or sets a value indicating whether the window is currently visible.</summary>
         Boolean IsVisible { get; set; }
 
@@ -50,6 +57,16 @@ namespace Meringue.Workspaces.Services
 
         /// <summary>Gets or sets the window's startup location.</summary>
         WindowStartupLocation WindowStartupLocation { get; set; }
+
+        /// <summary>Gets or sets the window's display state (normal, minimized, maximized, or fullscreen).</summary>
+        /// <remarks>
+        /// Minimizing through this property rather than by hiding the window keeps the window owned
+        /// by its owner, so it closes with its owner instead of outliving it.
+        /// </remarks>
+        Avalonia.Controls.WindowState WindowState { get; set; }
+
+        /// <summary>Activates the window, giving it focus and bringing it to the front.</summary>
+        void Activate();
 
         /// <summary>Closes the window.</summary>
         void Close();

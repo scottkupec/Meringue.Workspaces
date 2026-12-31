@@ -392,7 +392,9 @@ namespace Meringue.Workspaces.Controls.UnitTests
                         .OfType<Control>()
                         .FirstOrDefault(c => c.DataContext is WorkspaceWindowViewModel);
 
-                    visual.ShouldNotBeNull("Sanity: Visual tree not set up correctly.");
+                    visual
+                        .ShouldNotBeNull("Sanity: Visual tree not set up correctly.");
+
                     this.DropEventHandlerCalled = true;
                 });
             }

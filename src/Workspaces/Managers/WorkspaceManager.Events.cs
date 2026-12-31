@@ -88,6 +88,9 @@ namespace Meringue.Workspaces.Managers
         /// <summary>Occurs when a <see cref="WorkspaceWindowViewModel"/> is created and added to the workspace.</summary>
         public event EventHandler<WindowCreatedEventArgs>? WindowCreated;
 
+        /// <summary>Occurs when a <see cref="WorkspaceWindowViewModel"/> requests to be floated into its own window.</summary>
+        public event EventHandler<WindowFloatRequestedEventArgs>? WindowFloatRequested;
+
         /// <summary>Occurs when a <see cref="WorkspaceWindowViewModel"/> is hidden from the canvas.</summary>
         public event EventHandler<WindowHiddenEventArgs>? WindowHidden;
 
@@ -321,7 +324,19 @@ namespace Meringue.Workspaces.Managers
 
         /// <summary>Raises the <see cref="WindowHidden"/> event when a window has been hidden.</summary>
         /// <param name="eventArgs">The <see cref="WindowHiddenEventArgs"/> for the event.</param>
-        protected virtual void OnWindowHidden(WindowHiddenEventArgs eventArgs) => this.WindowHidden?.Invoke(this, eventArgs);
+        protected virtual void OnWindowHidden(WindowHiddenEventArgs eventArgs)
+        {
+            ArgumentNullException.ThrowIfNull(eventArgs);
+
+            // A hidden floating window must leave the screen like a hidden attached window (whose
+            // canvas control hides with the flag): its OS host is parked off-screen while it is hidden.
+            if (eventArgs.Window.IsFloating)
+            {
+                this.UpdateFloatingWindowVisibility(eventArgs.Window);
+            }
+
+            this.WindowHidden?.Invoke(this, eventArgs);
+        }
 
         /// <summary>Raises the <see cref="WindowHiding"/> event when a window is being hidden.</summary>
         /// <param name="eventArgs">The <see cref="WindowHidingEventArgs"/> for the event.</param>
@@ -346,7 +361,8 @@ namespace Meringue.Workspaces.Managers
             ArgumentNullException.ThrowIfNull(eventArgs);
 
             // A minimized floating window appears in the taskbar alongside attached minimized
-            // windows. Its OS host is hidden while the window is minimized (and not previewed).
+            // windows. Its OS host is parked off-screen while the window is minimized (and not
+            // previewed).
             if (eventArgs.Window.IsFloating)
             {
                 this.UpdateFloatingWindowVisibility(eventArgs.Window);
@@ -390,7 +406,8 @@ namespace Meringue.Workspaces.Managers
         {
             ArgumentNullException.ThrowIfNull(eventArgs);
 
-            // When a floating window is restored, its OS host is re-shown at its previous location.
+            // When a floating window is restored, its OS host is returned from its off-screen
+            // position to its previous bounds.
             if (eventArgs.Window.IsFloating)
             {
                 this.UpdateFloatingWindowVisibility(eventArgs.Window);
@@ -410,7 +427,19 @@ namespace Meringue.Workspaces.Managers
 
         /// <summary>Raises the <see cref="WindowShown"/> event when a window has been shown.</summary>
         /// <param name="eventArgs">The <see cref="WindowShownEventArgs"/> for the event.</param>
-        protected virtual void OnWindowShown(WindowShownEventArgs eventArgs) => this.WindowShown?.Invoke(this, eventArgs);
+        protected virtual void OnWindowShown(WindowShownEventArgs eventArgs)
+        {
+            ArgumentNullException.ThrowIfNull(eventArgs);
+
+            // Showing a floating window returns its OS host from the off-screen position hiding
+            // left it in, unless the window is still minimized in the model.
+            if (eventArgs.Window.IsFloating)
+            {
+                this.UpdateFloatingWindowVisibility(eventArgs.Window);
+            }
+
+            this.WindowShown?.Invoke(this, eventArgs);
+        }
 
         /// <summary>Raises the <see cref="WindowStacked"/> event when a window has been stacked onto another window.</summary>
         /// <param name="eventArgs">The <see cref="WindowStackedEventArgs"/> for the event.</param>
